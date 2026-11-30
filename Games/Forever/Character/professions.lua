@@ -816,10 +816,19 @@ local function EmbedProfessionsFrame()
         BringCraftingViewUp()
         UpdateCastOverlays()
     end)
+    -- blizzard only refreshes the tabs on open, the open trade skill can hide them all
+    local function RefreshTabs()
+        if InCombatLockdown() then
+            GW.CombatQueue:Queue("gw_professions_tabs", RefreshTabs)
+            return
+        end
+        ProfessionsFrame:RefreshRightTabs()
+    end
     ProfessionsFrame:HookScript("OnHide", function()
         if craftingContainer:IsShown() then
             ShowOverviewView()
         end
+        RefreshTabs()
         UpdateCastOverlays()
     end)
 
