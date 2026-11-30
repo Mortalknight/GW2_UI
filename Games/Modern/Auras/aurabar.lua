@@ -179,10 +179,16 @@ local function UpdateAuraHeader(header)
         elementHeight = height,
     }
 
-    -- shared ignore list for both player bars (PLAYER_IGNORED_AURAS)
-    local candidateFilters = {}
-    if GW.settings.playerAuras.ignoredAuras and next(GW.settings.playerAuras.ignoredAuras) then
-        candidateFilters.excludeSpellIDs = GW.settings.playerAuras.ignoredAuras
+    -- shared ignore list for both player bars (PLAYER_IGNORED_AURAS); setting the candidate filters
+    -- rebuilds all auras and replays their zoom in, so only when the list itself changed
+    local ignoredAuras = GW.settings.playerAuras.ignoredAuras
+    local candidateFilters
+    if header.gwIgnoredAuras ~= ignoredAuras then
+        header.gwIgnoredAuras = ignoredAuras
+        candidateFilters = {}
+        if ignoredAuras and next(ignoredAuras) then
+            candidateFilters.excludeSpellIDs = ignoredAuras
+        end
     end
 
     -- own/others split via the PLAYER filter token (cast by the player/their pet) —
@@ -192,7 +198,9 @@ local function UpdateAuraHeader(header)
     local baseIndexOwn = separate == -1 and 2 or 1
     local baseIndexOthers = separate == -1 and 1 or 2
     for _, info in ipairs(header.gwGroupInfo) do
-        header:SetAuraGroupCandidateFilters(info.key, candidateFilters)
+        if candidateFilters then
+            header:SetAuraGroupCandidateFilters(info.key, candidateFilters)
+        end
         header:SetAuraGroupSortMethod(info.key, sortMethod, sortDirection)
 
         local filter = header.filter

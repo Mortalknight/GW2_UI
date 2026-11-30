@@ -141,6 +141,16 @@ local function Construct_AuraIcon(self, button)
 end
 GW.Construct_AuraIcon = Construct_AuraIcon
 
+-- a button that changes size needs the whole row laid out again
+local function QueueReposition(self)
+    if self.gwRepositionQueued then return end
+    self.gwRepositionQueued = true
+    C_Timer.After(0, function()
+        self.gwRepositionQueued = nil
+        self:ForceUpdate()
+    end)
+end
+
 local function PostUpdateButton(self, button, unit, data, position)
     local parent = self:GetParent()
 
@@ -175,16 +185,15 @@ local function PostUpdateButton(self, button, unit, data, position)
         local sizeChanged = button.gwAuraSize ~= size
         button.gwAuraSize = size
         button:SetSize(size, size)
-        if sizeChanged and not self.gwRepositionQueued then
-            self.gwRepositionQueued = true
-            C_Timer.After(0, function()
-                self.gwRepositionQueued = nil
-                self:ForceUpdate()
-            end)
+        if sizeChanged then
+            QueueReposition(self)
         end
         button.background:Show()
         button.backdrop:Hide()
     else
+        if button.gwAuraSize then
+            QueueReposition(self)
+        end
         button.gwAuraSize = nil
         button.background:Hide()
         for _, edge in ipairs(button.gwDispelBorder) do

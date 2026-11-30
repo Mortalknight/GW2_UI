@@ -362,7 +362,7 @@ local function updateTalentTrees(self)
     self.bottomBar.unspentPoints:SetFormattedText(UNSPENT_TALENT_POINTS, UpdateTalentPoints())
     -- the cards start behind the points text and the learn and reset buttons
     local bar = self.bottomBar
-    local buttonsWidth = bar.prevLearn:GetWidth() + 10 + bar.prevCancel:GetWidth()
+    local buttonsWidth = bar.prevLearn:IsShown() and bar.prevLearn:GetWidth() + 10 + bar.prevCancel:GetWidth() or 0
     bar.specCards[1]:SetPoint("TOPLEFT", bar, "TOPLEFT", 10 + math.max(bar.unspentPoints:GetStringWidth(), buttonsWidth) + 20, -12)
 
     for f = 1, Data.GetNumTrees(isPetTalents) do
