@@ -767,7 +767,7 @@ local function evPlayerLogin(self)
 
     GW.LoadMarkers()
 
-    if GW.settings.classpower.enabled then
+    if GW.settings.classpower.enabled and GW.ClassPowers.setups[GW.myClassID] then
         GW.LoadClassPowers()
     end
 

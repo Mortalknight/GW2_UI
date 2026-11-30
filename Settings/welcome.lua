@@ -668,7 +668,7 @@ local MODULES = {
     { setting = "powerBar.enabled", name = L["Power Bar"], group = "unit", frames = function() return {GwPlayerPowerBar} end },
     { setting = "castingbar.enabled", name = L["Cast Bar"], group = "unit", preview = CAST_BAR_PREVIEW, frames = function() return {GwCastingBarPlayer} end },
     { setting = "playerAuras.enabled", name = L["Auras"], group = "unit", frames = function() return {GW2UIPlayerBuffs, GW2UIPlayerDebuffs} end },
-    { setting = "classpower.enabled", name = L["Class Power"], group = "unit", frames = function() return {GwPlayerClassPower} end },
+    { setting = "classpower.enabled", name = L["Class Power"], group = "unit", needsClassPower = true, frames = function() return {GwPlayerClassPower} end },
     { setting = "unitframes.target.enabled", name = TARGET, group = "unit", preview = UnitPreview("target", function() return GwTargetUnitFrame end),
         frames = function() return {UnitFrameOrCopy("target", GwTargetUnitFrame)} end },
     { setting = "unitframes.focus.enabled", name = FOCUS, group = "unit", hidden = GW.Classic, preview = UnitPreview("focus", function() return GwFocusUnitFrame end),
@@ -702,6 +702,7 @@ local MODULES = {
 -- the gamepad interface brings its own action bars and micro menu
 local function IsModuleShown(module)
     return not module.hidden and not (module.gamepadReplaced and GW.Gamepad.IsInterface())
+        and not (module.needsClassPower and not GW.ClassPowers.setups[GW.myClassID])
 end
 
 -- flavor gated steps drop out entirely, the step rail follows #STEPS

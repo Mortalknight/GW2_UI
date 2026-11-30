@@ -165,7 +165,7 @@ end
 CP.UpdateSettings = UpdateSettings
 
 local function UpdateExtraManabar()
-    if not GW.settings.classpower.enabled then return end
+    if not GwPlayerClassPower or not GW.settings.classpower.enabled then return end
 
     UpdateSettings(GwPlayerClassPower, true)
     if GW.settings.powerBar.enabled then

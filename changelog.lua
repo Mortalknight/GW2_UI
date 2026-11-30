@@ -17,6 +17,7 @@ addChange("12.1.12", {
     {GW.Enum.ChangelogType.feature, [=[Group frames: buff and debuff size per grid]=]},
     {GW.Enum.ChangelogType.feature, [=[Aura indicators: the remaining time shows as a dark swipe, as a white ring like on the auras, or not at all]=]},
     {GW.Enum.ChangelogType.change, [=[Move HUD: the grid remembers whether it was shown, per profile]=]},
+    {GW.Enum.ChangelogType.change, [=[Class Power: classes without a class power bar on their client no longer get its mover, settings and installer tile]=]},
     {GW.Enum.ChangelogType.change, [=[Legacy (Forever): the window can be moved by its header and remembers its place, the search results of the legacy tree are skinned]=]},
     {GW.Enum.ChangelogType.bug, [=[Trainer: spell names are no longer cut off until a spell is clicked]=]},
     {GW.Enum.ChangelogType.bug, [=[Upcoming level rewards: a requirement learned from a talent, like Penance, no longer shows as missing until the next trainer visit]=]},

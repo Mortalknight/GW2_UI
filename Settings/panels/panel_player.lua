@@ -281,6 +281,10 @@ local function LoadPlayerPanel(sWindow)
     powerBar:AddGroupHeader(L["Design Texts"])
     powerBar:AddOptionTagDesigner(L["Design Texts"], L["Build the text of the power bar from blocks."], {target = GW.GetPowerBarTextTarget(), dependence = {["powerBar.enabled"] = true}})
 
-    sWindow:AddSettingsPanel(p, PLAYER, L["Modify the player frame settings."], {{name = GENERAL, frame = p_player}, {name = L["Cast Bar"], frame = castbar}, {name = L["Auras"], frame = p_player_aura}, {name = L["Fader"], frame = fader}, {name = L["Class Power"], frame = classpower}, {name = L["Power Bar"], frame = powerBar},})
+    local subPanels = {{name = GENERAL, frame = p_player}, {name = L["Cast Bar"], frame = castbar}, {name = L["Auras"], frame = p_player_aura}, {name = L["Fader"], frame = fader}, {name = L["Power Bar"], frame = powerBar}}
+    if GW.ClassPowers.setups[GW.myClassID] then
+        tinsert(subPanels, 5, {name = L["Class Power"], frame = classpower})
+    end
+    sWindow:AddSettingsPanel(p, PLAYER, L["Modify the player frame settings."], subPanels)
 end
 GW.LoadPlayerPanel = LoadPlayerPanel
