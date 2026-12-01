@@ -1393,6 +1393,12 @@ local function LoadBag(helpers)
 
     -- update money when applicable
     f.moneyFrame:SetScript("OnEvent", function(self, event)
+        if event == "MODIFIER_STATE_CHANGED" then
+            if GameTooltip:IsOwned(self) then
+                GW.Money_OnEnter(self)
+            end
+            return
+        end
         if event == "PLAYER_ENTERING_WORLD" then
             self:UnregisterEvent("PLAYER_ENTERING_WORLD")
         end
@@ -1403,6 +1409,7 @@ local function LoadBag(helpers)
     end)
     f.moneyFrame:RegisterEvent("PLAYER_MONEY")
     f.moneyFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
+    f.moneyFrame:RegisterEvent("MODIFIER_STATE_CHANGED")
     if GW.isModern then
         f.moneyFrame:RegisterEvent("ACCOUNT_MONEY")
     end

@@ -10,6 +10,8 @@ local ALLIANCE_ICON = "|TInterface/AddOns/GW2_UI/Textures/social/GameIcons/Launc
 local HORDE_ICON = "|TInterface/AddOns/GW2_UI/Textures/social/GameIcons/Launcher/horde.png:13:13|t"
 local NEUTRAL_ICON = "|TInterface/Timer/Panda-Logo:14|t"
 
+local MAX_LISTED_CHARS = 10
+
 local Ticker = nil
 local warbandGold = 0
 
@@ -125,14 +127,26 @@ local function Money_OnEnter(self)
 
     -- list all players from the realm
     GameTooltip:AddLine(CHARACTER .. ":")
-    for _, g in pairs(chars) do
-        local color = GW.GWGetClassColor(g.class, true)
-        local icon = g.faction == "Alliance" and ALLIANCE_ICON or g.faction == "Horde" and HORDE_ICON or NEUTRAL_ICON
-        local label = format("%s%s", icon, g.name)
-        if g.name == GetStorage("name") then
-            label = label .. " |TInterface/COMMON/Indicator-Green:14:14:0:-2|t"
+    local myName = GetStorage("name")
+    local showAll = IsShiftKeyDown()
+    local listed, hiddenCount, hiddenAmount = 0, 0, 0
+    for _, g in ipairs(chars) do
+        if showAll or listed < MAX_LISTED_CHARS or g.name == myName then
+            local color = GW.GWGetClassColor(g.class, true)
+            local icon = g.faction == "Alliance" and ALLIANCE_ICON or g.faction == "Horde" and HORDE_ICON or NEUTRAL_ICON
+            local label = format("%s%s", icon, g.name)
+            if g.name == myName then
+                label = label .. " |TInterface/COMMON/Indicator-Green:14:14:0:-2|t"
+            end
+            GameTooltip:AddDoubleLine(label, FormatMoneyForChat(g.amount), color.r, color.g, color.b, 1, 1, 1)
+            listed = listed + 1
+        else
+            hiddenCount = hiddenCount + 1
+            hiddenAmount = hiddenAmount + g.amount
         end
-        GameTooltip:AddDoubleLine(label, FormatMoneyForChat(g.amount), color.r, color.g, color.b, 1, 1, 1)
+    end
+    if hiddenCount > 0 then
+        GameTooltip:AddDoubleLine(format(L["%d more characters"], hiddenCount), FormatMoneyForChat(hiddenAmount), 0.7, 0.7, 0.7, 1, 1, 1)
     end
 
     -- add total gold on realm
@@ -163,6 +177,9 @@ local function Money_OnEnter(self)
     end
 
     GameTooltip:AddLine(" ")
+    if #chars > MAX_LISTED_CHARS then
+        GameTooltip:AddLine("|cffaaaaaa" .. L["Hold Shift: show all characters"] .. "|r")
+    end
     GameTooltip:AddLine("|cffaaaaaa" .. L["Reset Session Data: Hold Ctrl + Right Click"] .. "|r")
     GameTooltip:AddLine("|cffaaaaaa" .. L["Reset Character Data: Hold Shift + Right Click"] .. "|r")
 

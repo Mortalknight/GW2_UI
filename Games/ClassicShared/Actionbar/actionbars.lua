@@ -922,6 +922,7 @@ local function LoadActionBars(lm)
                 backdrop.border2:SetAlpha(1)
                 backdrop.border3:SetAlpha(1)
                 backdrop.border4:SetAlpha(1)
+                GW.UpdateHotkey(btn)
             else
                 updateActionbarBorders(btn)
             end

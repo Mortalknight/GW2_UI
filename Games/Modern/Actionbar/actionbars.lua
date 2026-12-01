@@ -1034,6 +1034,7 @@ local function LoadActionBars(lm, skinOnly)
                 btn.gw_ShowGrid = needShow
                 if needShow then
                     setButtonBackgroundAlpha(btn, 1)
+                    GW.UpdateHotkey(btn)
                 else
                     updateActionbarBorders(btn)
                 end

@@ -5,11 +5,12 @@ function GW.UpdateHotkey(self)
     local hotkey = self.HotKey
     local text = hotkey:GetText()
     local shouldShow = GW.settings.actionbars.buttonAssignments
-    local hasText = text and text ~= RANGE_INDICATOR
+    local hasText = text and text ~= "" and text ~= RANGE_INDICATOR
 
     if shouldShow then
+        -- while something is dragged the empty slots show their labels too
         if GW.settings.actionbars.buttonAssignmentsUsedOnly then
-            shouldShow = self.gw_HasAction and hasText
+            shouldShow = (self.gw_HasAction or self.gw_ShowGrid) and hasText
         end
     end
 
