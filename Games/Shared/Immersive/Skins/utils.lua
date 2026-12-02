@@ -699,6 +699,10 @@ local function HandleTabs(self, direction, textures, setDesaturated)
                 if setDesaturated ~= nil then
                     textureData.texture:SetDesaturated(setDesaturated)
                 end
+                -- the side tabs mask their icon since 12.1.7, a stripped mask hides it completely
+                if self.Mask then
+                    textureData.texture:RemoveMaskTexture(self.Mask)
+                end
             end
         end
 

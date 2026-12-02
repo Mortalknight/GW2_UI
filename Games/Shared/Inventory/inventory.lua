@@ -688,6 +688,7 @@ local function reskinBagBar(b, ha)
     -- art for the classic backpack icon
     if b.CircleMask then
         b.CircleMask:Hide()
+        b.icon:RemoveMaskTexture(b.CircleMask)
     end
     if GW.isModern and b.icon then
         b.icon.Show = nil

@@ -958,7 +958,6 @@ L["Advanced Filtering"] = true
 L["Edit general unitframe aura settings."] = "Edit general unit frame aura settings."
 L["Dispellable"] = true
 L["Every selected filter narrows the display further - only auras matching all selected filters are shown. No selection shows everything."] = true
-L["Resets the filter to its default: no selection, all auras are shown."] = true
 L["Clicking an entry cycles through three states: off (ignored) - check (only auras with this property are shown) - red cross (auras with this property are hidden)."] = true
 L["Stealable"] = true
 L["Boss Aura"] = true

@@ -965,7 +965,6 @@ L["Edit general unitframe aura settings."] = "Allgemeine Einheitenfenster-Auren-
 L["Important"] = "Wichtig"
 L["Dispellable"] = "Bannbar"
 L["Every selected filter narrows the display further - only auras matching all selected filters are shown. No selection shows everything."] = "Jeder gewählte Filter schränkt die Anzeige weiter ein - es werden nur Auren angezeigt, die alle gewählten Filter erfüllen. Ohne Auswahl wird alles angezeigt."
-L["Resets the filter to its default: no selection, all auras are shown."] = "Setzt den Filter auf den Standard zurück: keine Auswahl, alle Auren werden angezeigt."
 L["Clicking an entry cycles through three states: off (ignored) - check (only auras with this property are shown) - red cross (auras with this property are hidden)."] = "Ein Klick wechselt je Eintrag zwischen drei Zuständen: aus (ignoriert) - Haken (nur Auren mit dieser Eigenschaft werden gezeigt) - rotes Kreuz (Auren mit dieser Eigenschaft werden ausgeblendet)."
 L["Stealable"] = "Stehlbar"
 L["Boss Aura"] = "Boss-Aura"

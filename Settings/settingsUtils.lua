@@ -550,6 +550,7 @@ function GwSettingsPanelMixin:AddOptionDropdown(name, desc, values)
     opt.isOptionEnabled = values.isOptionEnabled
     opt.hasSound = values.hasSound
     opt.noNewLine = values.noNewLine
+    opt.resetFunc = values.resetFunc -- a small reset button left of the dropdown runs it
 
     return opt
 end
@@ -618,6 +619,9 @@ local function setDependenciesOption(of, SetEnable, deactivateColor, overrideCol
         end
         if of.dropDown.Text then
             of.dropDown.Text:SetTextColor(unpack(inputColor))
+        end
+        if of.resetButton then
+            of.resetButton:SetEnabled(enabled)
         end
     elseif type == "button" then
         if of.passiveButton then
@@ -1762,6 +1766,15 @@ local function SettingsInitOptionWidget(of, v, panel)
     elseif v.optionType == "dropdown" then
         of.dropDown.OnButtonStateChanged = GW.NoOp
         of.dropDown:GwHandleDropDownBox(nil, nil, nil, 260)
+        if v.resetFunc then
+            local reset = CreateFrame("Button", nil, of, "GwStandardButton")
+            reset:SetText(RESET_TO_DEFAULT)
+            reset:SetSize(reset:GetFontString():GetStringWidth() + 24, 22)
+            reset:SetPoint("RIGHT", of.dropDown, "LEFT", -8, 0)
+            reset:SetScript("OnClick", v.resetFunc)
+            reset:GwSkinPassiveButton()
+            of.resetButton = reset
+        end
         of.dropDown:HookScript("OnMouseDown", function(_, button)
             if ShouldHandleIncompatibility(v) then
                 if not HandleIncompatibility(v, button, not v.isIncompatibleAddonLoadedButOverride) then

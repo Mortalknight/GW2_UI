@@ -14,7 +14,7 @@ AddChange(string addonVersion, table changeList)
 ]]
 
 addChange("12.1.12", {
-    {GW.Enum.ChangelogType.bug, [=[Retail 12.1.7: Lua errors fixed on the minimap, the character item info, the flight map and the stable; the event and addon buttons keep their place next to the minimap; item icons keep their crop; the group finder listing, mail attachments, toy box bar and spell flyout buttons are skinned again]=]},
+    {GW.Enum.ChangelogType.bug, [=[Retail 12.1.7: Lua errors fixed on the minimap, the character item info, the flight map and the stable; the event and addon buttons keep their place next to the minimap; item icons keep their crop; the world map and cooldown manager side tabs show their icons again; the group finder listing, mail attachments, toy box bar and spell flyout buttons are skinned again]=]},
     {GW.Enum.ChangelogType.feature, [=[Group frames: buff and debuff size per grid]=]},
     {GW.Enum.ChangelogType.feature, [=[Aura indicators: the remaining time shows as a dark swipe, as a white ring like on the auras, or not at all]=]},
     {GW.Enum.ChangelogType.change, [=[Move HUD: the grid remembers whether it was shown, per profile]=]},
