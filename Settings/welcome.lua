@@ -83,6 +83,9 @@ local function ApplyChatSetup()
 
     -- keys taken from "ChatTypeGroup" which weren't added above to ChatFrame1
     chatGroup = {"PING", "COMBAT_XP_GAIN", "COMBAT_HONOR_GAIN", "COMBAT_FACTION_CHANGE", "SKILL", "LOOT", "CURRENCY", "MONEY"}
+    if ChatTypeGroup.COLLECTED_APPEARANCE then
+        tinsert(chatGroup, "COLLECTED_APPEARANCE")
+    end
     ChatFrame4:RemoveAllMessageGroups()
     for _, v in ipairs(chatGroup) do
         ChatFrame4:AddMessageGroup(v)

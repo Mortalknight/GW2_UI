@@ -263,7 +263,7 @@ local function SkinRetailStable()
     hooksecurefunc(modelScene.AbilitiesList, "Layout", SkinAbilities)
 
     local list = frame.StabledPetList
-    list.Backgroud:Hide()
+    list.Background:Hide()
     SkinInset(list.Inset)
     -- the list title on the left above the list, the counter right next to it
     list.ListName:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Header)

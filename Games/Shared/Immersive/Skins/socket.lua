@@ -44,6 +44,7 @@ local function ApplySocketUISkin()
             end
             if button.Icon then
                 button.Icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+                GW.HandleItemButtonCrop(button)
             end
         end
     end

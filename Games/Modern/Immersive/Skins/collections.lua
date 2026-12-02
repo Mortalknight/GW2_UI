@@ -856,15 +856,17 @@ local function SkinToyBox()
     end
     box:HookScript("OnShow", LayoutToyGrid)
     LayoutToyGrid()
-    if box.progressBar then
-        SkinProgressBar(box.progressBar)
-        box.progressBar:ClearAllPoints()
-        box.progressBar:SetPoint("TOP", box, "TOP", 0, CONTROL_ROW_Y - 4)
-        AddProgressBarTooltip(box.progressBar, TOY_BOX, function(tooltip)
+    -- retail 12.1.7 turned the bar into a progress tracker
+    local toyBar = box.progressBar or (box.ProgressTracker and box.ProgressTracker.isBar and box.ProgressTracker)
+    if toyBar then
+        SkinProgressBar(toyBar)
+        toyBar:ClearAllPoints()
+        toyBar:SetPoint("TOP", box, "TOP", 0, CONTROL_ROW_Y - 4)
+        AddProgressBarTooltip(toyBar, TOY_BOX, function(tooltip)
             tooltip:AddLine(" ")
             tooltip:AddDoubleLine(TOTAL, C_ToyBox.GetNumToys(), nil, nil, nil, 1, 1, 1)
         end)
-        local achievements = CreateAchievementStatus(box, box.progressBar, TOYBOX_ACHIEVEMENT_CATEGORY, TOY_BOX)
+        local achievements = CreateAchievementStatus(box, toyBar, TOYBOX_ACHIEVEMENT_CATEGORY, TOY_BOX)
         box:HookScript("OnShow", function() achievements:Update() end)
     end
     local tracker = box.ProgressTracker

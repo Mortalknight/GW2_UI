@@ -65,6 +65,7 @@ end
 
 local function SkinSlot(button)
     button.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    GW.HandleItemButtonCrop(button)
     button.icon:SetAllPoints(button)
     button.icon:SetAlpha(0.9)
     button.IconBorder:SetAllPoints(button)

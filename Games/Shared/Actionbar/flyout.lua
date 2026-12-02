@@ -7,17 +7,23 @@ function GW.ChangeFlyoutStyle(self)
     self.Background.VerticalMiddle:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/ui-tooltip-background.png")
     self.Background.Start:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/ui-tooltip-background.png")
 
-    local i = 1
-    local btn = _G["SpellFlyoutPopupButton" .. i]
-    while btn do
+    -- retail 12.1.7 pools the buttons without names
+    local buttons = self.buttons
+    if not buttons then
+        buttons = {}
+        local i = 1
+        while _G["SpellFlyoutPopupButton" .. i] do
+            buttons[i] = _G["SpellFlyoutPopupButton" .. i]
+            i = i + 1
+        end
+    end
+    for _, btn in ipairs(buttons) do
         if btn.NormalTexture then
             btn:SetNormalTexture("Interface/AddOns/GW2_UI/textures/bag/bagnormal.png")
         end
         btn.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
         btn:SetPushedTexture("Interface/AddOns/GW2_UI/textures/uistuff/actionbutton-pressed.png")
         btn:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/uistuff/ui-quickslot-depress.png")
-        i = i + 1
-        btn = _G["SpellFlyoutPopupButton" .. i]
     end
 end
 

@@ -28,14 +28,16 @@ local function SkinTaxiFrame()
     TaxiFrame:GwStripTextures()
     TaxiFrame:SetSize(MAP_SIZE + 10, MAP_SIZE + MAP_INSET_TOP + 14)
 
-    GW.CreateFrameHeaderWithBody(TaxiFrame, TaxiFrame.TitleText, "Interface/AddOns/GW2_UI/textures/character/worldmap-window-icon.png", nil, nil, nil, true)
+    -- retail 12.1.7 renamed the map and moved the title
+    local mapTexture = TaxiFrame.MapTexture or TaxiFrame.InsetBg
+    GW.CreateFrameHeaderWithBody(TaxiFrame, TaxiFrame.TitleText or TaxiFrame.NineSlice.Text, "Interface/AddOns/GW2_UI/textures/character/worldmap-window-icon.png", nil, nil, nil, true)
     TaxiFrame.gwHeader.windowIcon:SetSize(48, 48)
     TaxiFrame.gwHeader.windowIcon:ClearAllPoints()
     TaxiFrame.gwHeader.windowIcon:SetPoint("CENTER", TaxiFrame.gwHeader, "BOTTOMLEFT", 30, 19)
 
-    TaxiFrame.InsetBg:ClearAllPoints()
-    TaxiFrame.InsetBg:SetPoint("TOPLEFT", TaxiFrame, "TOPLEFT", 5, -MAP_INSET_TOP)
-    TaxiFrame.InsetBg:SetSize(MAP_SIZE, MAP_SIZE)
+    mapTexture:ClearAllPoints()
+    mapTexture:SetPoint("TOPLEFT", TaxiFrame, "TOPLEFT", 5, -MAP_INSET_TOP)
+    mapTexture:SetSize(MAP_SIZE, MAP_SIZE)
 
     TaxiFrame.CloseButton:GwSkinButton(true, false)
     TaxiFrame.CloseButton:SetSize(25, 25)

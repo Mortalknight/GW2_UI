@@ -198,6 +198,7 @@ local function SkinOpenMailFrame()
         end
 
         if t then t:SetTexCoord(0.1, 0.9, 0.1, 0.9) end
+        GW.HandleItemButtonCrop(b)
     end
 end
 
@@ -379,8 +380,10 @@ local function ClearMailTextures()
 
     OpenMailLetterButtonIconTexture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
     OpenMailLetterButton:GwStripTextures()
+    GW.HandleItemButtonCrop(OpenMailLetterButton)
     OpenMailMoneyButtonIconTexture:SetTexCoord(0.1, 0.9, 0.1, 0.9)
     OpenMailMoneyButton:GwStripTextures()
+    GW.HandleItemButtonCrop(OpenMailMoneyButton)
 
     for i = 1, _G.INBOXITEMS_TO_DISPLAY do
         local zebra = i % 2
@@ -412,7 +415,7 @@ local function ClearMailTextures()
     MailFrameTab1:Hide()
 end
 
--- forever lays the attachments out 88 lower and without a right margin, blizzard sets them on every
+-- forever and retail (since 12.1.7) lay the attachments out 88 lower and without a right margin, blizzard sets them on every
 -- update; in our send frame they go where retail has them, above the money
 local FOREVER_ROW_OFFSET = 88
 local RETAIL_RIGHT_MARGIN = 46
@@ -584,7 +587,7 @@ local function LoadMailSkin()
 
     -- Hook's
     hooksecurefunc("SendMailFrame_Update", SkinMailFrameSendItems)
-    if GW.Forever then
+    if GW.isModern then
         hooksecurefunc("SendMailFrame_Update", PlaceForeverAttachments)
     end
 

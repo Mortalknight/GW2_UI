@@ -409,7 +409,6 @@ GW.globalDefault = {
             gw2Style = true,
             scrollMessages = 3,
             scrollDownInterval = 15,
-            copyChatLines = false,
             findUrl = true,
             hyperlinkTooltip = true,
             itemLinkInfo = true,

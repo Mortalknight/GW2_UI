@@ -257,6 +257,10 @@ GW.SkinArrowDropdown = SkinArrowDropdown
 
 local function HandleIcon(icon, backdrop, backdropTexture, isBorder)
     icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    local parent = icon:GetParent()
+    if parent and parent.GetItemButtonIconTexture and parent:GetItemButtonIconTexture() == icon then
+        GW.HandleItemButtonCrop(parent)
+    end
 
     if backdrop and not icon.backdrop then
         icon:GwCreateBackdrop(backdropTexture, isBorder)
@@ -508,6 +512,9 @@ local function HandleItemButton(button, setInside)
 
     icon:SetTexture(texture)
     icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+    if button.GetItemButtonIconTexture then
+        GW.HandleItemButtonCrop(button)
+    end
     if setInside then
         icon:GwSetInside(button)
     else

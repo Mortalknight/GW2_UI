@@ -153,6 +153,7 @@ PDE.UpdateBagItemListAll = UpdateBagItemListAll
 local function ActionButtonGlobalStyle(self)
     self.IconBorder:SetSize(self:GetSize())
     self.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    GW.HandleItemButtonCrop(self)
     self:GetNormalTexture():SetSize(self:GetSize())
     self:GetNormalTexture():Hide()
     self:GetNormalTexture():SetTexture(nil)

@@ -13,7 +13,6 @@
     <Script file ="shortChannels.lua"/>
     <Script file ="gw2Style.lua"/>
     <Script file ="timestamps.lua"/>
-    <Script file ="copyLine.lua"/>
     <Script file ="socialQueue.lua"/>
     <Script file ="linkTooltips.lua"/>
     <Script file ="scrolling.lua"/>

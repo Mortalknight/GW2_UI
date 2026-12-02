@@ -37,6 +37,7 @@ local function SkinReward(button, icon, count, nameFrame, template)
     button.backdrop:SetPoint("LEFT", 1, 0)
     button.backdrop:SetSize(42, 42)
     icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    GW.HandleItemButtonCrop(button)
     icon:SetDrawLayer("OVERLAY")
     icon:GwSetInside(button.backdrop)
     count:SetDrawLayer("OVERLAY")
@@ -423,13 +424,14 @@ local function SkinLookingForGroupFrames()
     GW.HandleBlizzardRegions(EntryCreation.Description)
     GW.AddEditBoxBackground(EntryCreation.Description)
 
-    for _, box in ipairs({EntryCreation.Name, EntryCreation.VoiceChat.EditBox, EntryCreation.ItemLevel.EditBox, EntryCreation.MythicPlusRating.EditBox, EntryCreation.PVPRating.EditBox, EntryCreation.PvpItemLevel.EditBox}) do
+    for _, box in ipairs({EntryCreation.Name, EntryCreation.ItemLevel.EditBox, EntryCreation.MythicPlusRating.EditBox, EntryCreation.PVPRating.EditBox, EntryCreation.PvpItemLevel.EditBox}) do
         GW.SkinEditBox(box)
     end
 
     EntryCreation.GroupDropdown:GwHandleDropDownBox()
     EntryCreation.ActivityDropdown:GwHandleDropDownBox()
     EntryCreation.PlayStyleDropdown:GwHandleDropDownBox()
+    EntryCreation.VoiceChat.Dropdown:GwHandleDropDownBox()
 
     EntryCreation.CrossFactionGroup.CheckButton:GwSkinCheckButton(false, 15)
     EntryCreation.ItemLevel.CheckButton:GwSkinCheckButton(false, 15)

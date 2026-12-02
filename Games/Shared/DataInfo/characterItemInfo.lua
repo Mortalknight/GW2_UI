@@ -57,6 +57,10 @@ local InspectItems = {
     CharacterTrinket1Slot = {id = 16, slotId = 14},
     CharacterBackSlot = {id = 17, slotId = 15},
 }
+-- retail has a hidden ranged slot since 12.1.7 that our character window does not use
+if GW.Retail then
+    InspectItems.CharacterRangedSlot = nil
+end
 
 local function CreateInspectTexture(slot, x, y)
     local texture = slot:CreateTexture()

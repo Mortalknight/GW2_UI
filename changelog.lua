@@ -14,10 +14,12 @@ AddChange(string addonVersion, table changeList)
 ]]
 
 addChange("12.1.12", {
+    {GW.Enum.ChangelogType.bug, [=[Retail 12.1.7: Lua errors fixed on the minimap, the character item info, the flight map and the stable; the event and addon buttons keep their place next to the minimap; item icons keep their crop; the group finder listing, mail attachments, toy box bar and spell flyout buttons are skinned again]=]},
     {GW.Enum.ChangelogType.feature, [=[Group frames: buff and debuff size per grid]=]},
     {GW.Enum.ChangelogType.feature, [=[Aura indicators: the remaining time shows as a dark swipe, as a white ring like on the auras, or not at all]=]},
     {GW.Enum.ChangelogType.change, [=[Move HUD: the grid remembers whether it was shown, per profile]=]},
     {GW.Enum.ChangelogType.change, [=[Class Power: classes without a class power bar on their client no longer get its mover, settings and installer tile]=]},
+    {GW.Enum.ChangelogType.change, [=[Chat: the copy chat lines option is removed, Blizzard's secret chat lines break it after a single combat message; Copy Chat still copies the whole window]=]},
     {GW.Enum.ChangelogType.change, [=[Bags: the gold tooltip lists the 10 richest characters and the current one, the others are summed up in one line; hold Shift to see all]=]},
     {GW.Enum.ChangelogType.change, [=[Action bars: while an action is dragged, empty slots also show their key labels when labels are set to used slots only]=]},
     {GW.Enum.ChangelogType.change, [=[Legacy (Forever): the window can be moved by its header and remembers its place, the search results of the legacy tree are skinned]=]},

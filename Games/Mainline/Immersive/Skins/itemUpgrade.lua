@@ -30,6 +30,7 @@ end
 local function SkinFlyoutButton(button)
     button:GetNormalTexture():SetAlpha(0)
     button.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    GW.HandleItemButtonCrop(button)
     button:GwCreateBackdrop(GW.BackdropTemplates.DefaultWithColorableBorder, true, 1, 1)
     GW.HandleIconBorder(button.IconBorder, button.backdrop, EMPTY_SLOT_COLOR)
 end

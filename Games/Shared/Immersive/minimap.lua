@@ -629,7 +629,9 @@ function GW.HandleAddonCompartmentButton()
             if AddonCompartmentFrame.StateTexture then
                 local function HideStateTextures(self)
                     self.StateTexture:SetAlpha(0)
-                    self.AddTexture:SetAlpha(0)
+                    if self.AddTexture then
+                        self.AddTexture:SetAlpha(0)
+                    end
                 end
                 hooksecurefunc(AddonCompartmentFrame, "OnButtonStateChanged", HideStateTextures)
                 HideStateTextures(AddonCompartmentFrame)
@@ -1057,6 +1059,13 @@ function GW.LoadMinimap()
         EVENT_BUTTON:ClearAllPoints()
         EVENT_BUTTON:HookScript("OnShow", LayoutSideButtons)
         EVENT_BUTTON:HookScript("OnHide", LayoutSideButtons)
+    end
+
+    -- since 12.1.7 blizzard anchors the event and addon buttons again on minimap layout changes
+    for _, method in ipairs({"ApplyExternalEventURLButtonAnchor", "SetHeaderUnderneath"}) do
+        if MinimapCluster and MinimapCluster[method] then
+            hooksecurefunc(MinimapCluster, method, LayoutSideButtons)
+        end
     end
 
     for _, frame in ipairs({GwAddonToggle, GW.isModern and QueueStatusButton or MiniMapBattlefieldFrame}) do

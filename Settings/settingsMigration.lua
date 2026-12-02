@@ -709,7 +709,6 @@ GW.SettingsMigrationMap = {
     ["castingbar_pos_scale"] = "castingbar.scale",
     ["chatHistory"] = "chat.history.enabled",
     ["communityFeast"] = "weeklyEvents.communityFeast",
-    ["copyChatLines"] = "chat.copyChatLines",
     ["cursedSurges"] = "weeklyEvents.cursedSurges",
     ["dragonbaneKeep"] = "weeklyEvents.dragonbaneKeep",
     ["ecologicalSuccession"] = "weeklyEvents.ecologicalSuccession",

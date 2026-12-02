@@ -109,7 +109,7 @@ local function KeepIconCrop(icon, left, right, top, bottom)
     end
 end
 
--- forever masks the icon of item buttons, a stripped mask hides it completely
+-- forever and retail (since 12.1.7) mask the icon of item buttons, a stripped mask hides it completely
 local function RemoveItemButtonMask(button)
     local mask = button.Mask
     if not mask then return end
@@ -120,9 +120,9 @@ local function RemoveItemButtonMask(button)
     end
 end
 
--- SetItemButtonTexture resets the icon crop on every update on forever
+-- SetItemButtonTexture resets the icon crop on every update on forever and retail (since 12.1.7)
 local function HandleItemButtonCrop(button)
-    if not GW.Forever or button.gwCropKept then return end
+    if not GW.isModern or button.gwCropKept then return end
     button.gwCropKept = true
 
     RemoveItemButtonMask(button)
