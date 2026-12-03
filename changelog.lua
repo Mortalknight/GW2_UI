@@ -13,6 +13,10 @@ AddChange(string addonVersion, table changeList)
   }
 ]]
 
+addChange("12.1.13", {
+    {GW.Enum.ChangelogType.bug, [=[Professions (Forever): the profession entries in the hero panel menu come back after a profession was opened and closed and stay in the menu with AllTheThings]=]},
+})
+
 addChange("12.1.12", {
     {GW.Enum.ChangelogType.bug, [=[Retail 12.1.7: Lua errors fixed on the minimap, the character item info, the flight map and the stable; the event and addon buttons keep their place next to the minimap; item icons keep their crop; the world map and cooldown manager side tabs show their icons again; the group finder listing, mail attachments, toy box bar and spell flyout buttons are skinned again]=]},
     {GW.Enum.ChangelogType.feature, [=[Group frames: buff and debuff size per grid]=]},

@@ -711,9 +711,29 @@ local function LayoutProfessionMenu()
     end
 end
 
+-- AllTheThings moves the tabs into its own side bar next to the profession frame
+local function KeepProfessionTabs()
+    if InCombatLockdown() then
+        GW.CombatQueue:Queue("gw_professions_tabs", KeepProfessionTabs)
+        return
+    end
+    for _, tab in ipairs(ProfessionsFrame.rightProfessionTabs) do
+        if tab:GetParent() ~= fmMenu then
+            tab:SetParent(fmMenu)
+            tab:SetFrameLevel(fmMenu:GetFrameLevel() + 1)
+        end
+    end
+    LayoutProfessionMenu()
+end
+
 local function AdoptProfessionTab(tab)
     tab:SetParent(fmMenu)
     tab:SetFrameLevel(fmMenu:GetFrameLevel() + 1)
+    hooksecurefunc(tab, "SetParent", function(_, parent)
+        if parent ~= fmMenu then
+            KeepProfessionTabs()
+        end
+    end)
     tab:SetSize(231, 36)
     tab:Hide()
     for _, key in ipairs({"Background", "SelectedTexture", "TabGlow", "HighlightTexture", "Mask", "Icon"}) do
