@@ -38,7 +38,7 @@ local function HandleSocialCard(card)
 
     card:GwStripTextures()
     -- the hover kit used to come from HandleItemListScrollBoxHover, which now skips rows marked as skinned
-    GW.AddListItemChildHoverTexture(card)
+    GW.AddListItemChildHoverTexture(card, true)
 
     if card.CollapseButton then
         hooksecurefunc(card.CollapseButton, "UpdateCollapsedState", UpdateHeaderCollapseIcon)
@@ -104,8 +104,7 @@ local function HandleInitializedCard(card)
     HandleSocialCard(card)
 
     -- Blizzards InitializeBackground writes its card atlas on every element
-    -- assignment — straight onto the background texture the GW hover kit
-    -- (AddListItemChildHoverTexture) swapped in; reset it to the GW zebra texture
+    -- assignment, reset it to the GW zebra texture
     if card.gwSkinned and card.Background and not card.ButtonText then
         card.Background:SetTexture("Interface/AddOns/GW2_UI/textures/character/menu-bg.png")
     end
