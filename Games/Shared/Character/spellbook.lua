@@ -661,7 +661,12 @@ local function CreateMenuItem(spellBook, key)
     menuItem.hover:SetTexture("Interface/AddOns/GW2_UI/textures/character/menu-hover.png")
     menuItem:ClearNormalTexture()
     menuItem:SetText("")
-    menuItem:HookScript("OnClick", function(self) SpellBookTabOnClick(self, spellBook) end)
+    menuItem:HookScript("OnClick", function(self)
+        if not self.background:IsShown() then
+            PlaySound(SOUNDKIT.IG_ABILITY_PAGE_TURN)
+        end
+        SpellBookTabOnClick(self, spellBook)
+    end)
     menuItem:SetFrameRef("GwSpellbookMenu", menu)
     return menuItem
 end
