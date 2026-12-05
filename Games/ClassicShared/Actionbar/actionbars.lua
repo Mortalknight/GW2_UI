@@ -33,7 +33,6 @@ local GW_BLIZZARD_HIDE_FRAMES = {
 local GW_BLIZZARD_FORCE_HIDE = {
     ReputationWatchBar,
     MainMenuExpBar,
-    KeyRingButton,
     MainMenuBarTexture,
     MainMenuMaxLevelBar,
     MainMenuXPBarTexture,

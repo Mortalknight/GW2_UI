@@ -13,6 +13,10 @@ AddChange(string addonVersion, table changeList)
   }
 ]]
 
+addChange("12.1.14", {
+    {GW.Enum.ChangelogType.bug, [=[Bags: Blizzard's keyring button is only hidden by the GW2 UI inventory, with the inventory off it stays on the bag bar]=]},
+})
+
 addChange("12.1.13", {
     {GW.Enum.ChangelogType.bug, [=[Friends list: no "action blocked" errors from GW2 UI when friends change their status while the list is open]=]},
     {GW.Enum.ChangelogType.bug, [=[Professions (Forever): the profession entries in the hero panel menu come back after a profession was opened and closed and stay in the menu with AllTheThings]=]},

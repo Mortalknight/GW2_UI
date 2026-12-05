@@ -40,7 +40,6 @@ local GW_BLIZZARD_FORCE_HIDE = {
     HonorWatchBar,
     MainMenuExpBar,
     ArtifactWatchBar,
-    KeyRingButton,
     MainMenuBarTexture,
     MainMenuMaxLevelBar,
     MainMenuXPBarTexture,

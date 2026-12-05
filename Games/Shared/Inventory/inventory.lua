@@ -1082,6 +1082,9 @@ local function LoadInventory()
 
     BagsBar:GwKillEditMode()
     BagsBar:GwKill()
+    if KeyRingButton then
+        KeyRingButton:GwKill()
+    end
 
     -- make blizzards container frames inert once, we only use their open/close
     -- lifecycle as the bag state
