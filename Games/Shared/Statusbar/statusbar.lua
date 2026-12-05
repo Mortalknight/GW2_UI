@@ -289,6 +289,35 @@ local function AddStatusbarAnimation(statusBar, smooth, animationType)
 end
 GW.AddStatusbarAnimation = AddStatusbarAnimation
 
+local function SetCastbarNotInterruptible(bar, notInterruptible)
+    local fill = bar:GetStatusBarTexture()
+    if not GW.isModern or not GW.IsSecretValue(notInterruptible) then
+        fill:SetDesaturated(notInterruptible)
+        if bar.gwNotInterruptible then
+            bar.gwNotInterruptible:SetAlpha(0)
+        end
+        return
+    end
+    fill:SetDesaturated(false)
+    local grey = bar.gwNotInterruptible
+    if not grey then
+        grey = bar:CreateTexture(nil, "ARTWORK", nil, 1)
+        grey:SetAllPoints()
+        grey:SetDesaturated(true)
+        local mask = bar:CreateMaskTexture()
+        mask:SetTexture("Interface/Buttons/WHITE8X8", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetAllPoints(fill)
+        grey:AddMaskTexture(mask)
+        if bar.AddToBarMask then
+            bar:AddToBarMask(grey)
+        end
+        bar.gwNotInterruptible = grey
+    end
+    grey:SetTexture(fill:GetTexture())
+    grey:SetAlphaFromBoolean(notInterruptible, 1, 0)
+end
+GW.SetCastbarNotInterruptible = SetCastbarNotInterruptible
+
 local function CreateAnimatedStatusBar(name, parent, template, smooth)
     template = template or "GwStatusBarTemplate"
     local statusBar = CreateFrame("StatusBar", name, parent, template)

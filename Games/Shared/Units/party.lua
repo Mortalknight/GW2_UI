@@ -443,7 +443,7 @@ function GwPartyFrameMixin:UpdatePortrait()
         phaseReason = not UnitInPhase(self.gwUnit)
     end
 
-    self.portrait:SetDesaturated(phaseReason)
+    self.portrait:SetDesaturated(GW.NotSecretValue(phaseReason) and phaseReason)
 end
 
 function GwPartyFrameMixin:UpdateFrame()

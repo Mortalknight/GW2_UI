@@ -234,7 +234,7 @@ end
 function GwObjectivesUnitFrameMixin:ShowCastbar(name, channeling, notInterruptible)
     local bar = self.castbar
     bar:SetStatusBarTexture(CASTBAR_TEXTURE:format(channeling and GW.CASTINGBAR_TEXTURES.GREEN.NORMAL or GW.CASTINGBAR_TEXTURES.YELLOW.NORMAL))
-    bar:GetStatusBarTexture():SetDesaturated(notInterruptible)
+    GW.SetCastbarNotInterruptible(bar, notInterruptible)
     bar.spellName:SetText(name)
     bar.channeling = channeling
     bar:Show()
@@ -294,5 +294,5 @@ function GwObjectivesUnitFrameMixin:ShowTestCastbar(name, duration, notInterrupt
     bar.endTime = GetTime() + duration
     bar.gwLoop = true
     bar:SetMinMaxValues(0, duration)
-    self:ShowCastbar(name, false, notInterruptible)
+    self:ShowCastbar(name, false, notInterruptible == true)
 end

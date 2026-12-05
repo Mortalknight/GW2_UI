@@ -716,7 +716,7 @@ function GwUnitFrameMixin:CastInterruptible(event)
 
     self.notInterruptible = event == 'UNIT_SPELLCAST_NOT_INTERRUPTIBLE'
 
-    self.castingbarNormal:GetStatusBarTexture():SetDesaturated(self.notInterruptible)
+    GW.SetCastbarNotInterruptible(self.castingbarNormal, self.notInterruptible)
 end
 
 function GwUnitFrameMixin:StartCastbar(event)
@@ -818,7 +818,7 @@ function GwUnitFrameMixin:StartCastbar(event)
 
     if GW.isModern then
         self.castingbarNormal:SetTimerDuration(duration, Enum.StatusBarInterpolation.Immediate, direction)
-        self.castingbarNormal:GetStatusBarTexture():SetDesaturated(notInterruptible)
+        GW.SetCastbarNotInterruptible(self.castingbarNormal, notInterruptible)
     else
         GW.AddToAnimation(
             "GwUnitFrame" .. self.gwUnit .. "Cast",
