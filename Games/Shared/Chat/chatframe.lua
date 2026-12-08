@@ -501,7 +501,7 @@ local function handleChatFrameFadeOut(chatFrame, force)
     end
     HideBlizzardChatBackground(chatFrame)
     if chatFrame.editboxHasFocus or (GW_EmoteFrame and GW_EmoteFrame:IsShown() and GW_EmoteFrame:IsMouseOver()) then
-        handleChatFrameFadeIn(chatFrame)
+        FCF_FadeInChatFrame(chatFrame)
         return
     end
     chatFrame:SetFading(GW.settings.chat.fade)

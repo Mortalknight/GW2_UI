@@ -1114,9 +1114,10 @@ local function CreateFrameHeaderWithBody(frame, titleText, icon, detailBackgroun
                     end
                 end
                 frame:SetAlpha(p * shownAlpha)
-                -- the mask lives on UIParent, so its offset is in UIParent units
+                -- the mask lives on UIParent, so its offset is in UIParent units; it ends where RevealBackground puts it,
+                -- a skipped complete callback (an error in another animation) no longer leaves the right part cut off
                 local width = frame.tex:GetWidth() * frame:GetEffectiveScale() / UIParent:GetEffectiveScale()
-                bgMask:SetPoint("BOTTOMRIGHT", frame.tex, "BOTTOMLEFT", GW.lerp(-64, width, p), 0)
+                bgMask:SetPoint("BOTTOMRIGHT", frame.tex, "BOTTOMLEFT", GW.lerp(-64, width + 200, p), 0)
             end, 1, function()
                 fadingIn = false
                 RevealBackground()

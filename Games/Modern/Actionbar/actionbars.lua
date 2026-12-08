@@ -1052,8 +1052,7 @@ local function LoadActionBars(lm, skinOnly)
         fmActionbar.gw_Bar6 = skinMultiBar("MultiBar6", "MultiBar6Button")
         fmActionbar.gw_Bar7 = skinMultiBar("MultiBar7", "MultiBar7Button")
 
-        hooksecurefunc("SetActionBarToggles", function() C_Timer.After(1, GW.TrackActionBarChanges) end)
-        GW.TrackActionBarChanges()
+        GW.WatchActionBarChanges()
 
         return nil
     end
@@ -1073,8 +1072,7 @@ local function LoadActionBars(lm, skinOnly)
 
     -- hook existing multibars to track settings changes
     hooksecurefunc(SpellFlyout, "Toggle", GW.ChangeFlyoutStyle)
-    hooksecurefunc("SetActionBarToggles", function() C_Timer.After(1, GW.TrackActionBarChanges) end)
-    GW.TrackActionBarChanges()
+    GW.WatchActionBarChanges()
 
     -- do stuff to other pieces of the blizz UI
     hideBlizzardsActionbars()
