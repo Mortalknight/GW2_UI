@@ -1066,7 +1066,9 @@ local function LayoutMicroButtons()
         firstY = -firstY
     end
     firstY = -firstY
-    local previous
+    -- every button sits on the container: chained, the blizzard buttons before our secure ones would turn protected
+    -- and blizzards EnableMicroButtons gets blocked in combat
+    local offset = 0
     for _, slot in ipairs(GetMicroBarSlotSequence()) do
         local frame = slotButtons[slot.key]
         if frame and IsMicroBarSlotHidden(slot.key) then
@@ -1081,12 +1083,12 @@ local function LayoutMicroButtons()
             end
         elseif frame and (not slot.available or slot.available(frame)) then
             frame:ClearAllPoints()
-            if not previous then
-                frame:SetPoint(firstPoint, layoutContainer, firstPoint, firstX, firstY)
-            elseif vertical then
-                frame:SetPoint("TOPLEFT", previous, "BOTTOMLEFT", 0, -4)
+            if vertical then
+                frame:SetPoint(firstPoint, layoutContainer, firstPoint, firstX, firstY - offset)
+                offset = offset + frame:GetHeight() + 4
             else
-                frame:SetPoint("BOTTOMLEFT", previous, "BOTTOMRIGHT", 4, 0)
+                frame:SetPoint(firstPoint, layoutContainer, firstPoint, firstX + offset, firstY)
+                offset = offset + frame:GetWidth() + 4
             end
             if slotCompanions[slot.key] then
                 for _, companion in ipairs(slotCompanions[slot.key]) do
@@ -1094,7 +1096,6 @@ local function LayoutMicroButtons()
                     companion:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
                 end
             end
-            previous = frame
         end
     end
 

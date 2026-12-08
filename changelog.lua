@@ -17,6 +17,7 @@ addChange("12.1.14", {
     {GW.Enum.ChangelogType.bug, [=[Bags: Blizzard's keyring button is only hidden by the GW2 UI inventory, with the inventory off it stays on the bag bar]=]},
     {GW.Enum.ChangelogType.bug, [=[Action bars (Forever): a bar no longer stays inactive after logging in again following a disconnect]=]},
     {GW.Enum.ChangelogType.bug, [=[Chat: after typing or using the emote picker the chat fades out again instead of staying until the next mouse over]=]},
+    {GW.Enum.ChangelogType.bug, [=[Micro menu: no "action blocked" error from GW2 UI for the quest log button when a window like the world map is closed in combat]=]},
     {GW.Enum.ChangelogType.bug, [=[Windows: the background of the world map and other GW2 UI windows no longer stays partly cut off after opening]=]},
 })
 
