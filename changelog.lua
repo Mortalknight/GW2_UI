@@ -13,7 +13,10 @@ AddChange(string addonVersion, table changeList)
   }
 ]]
 
-addChange("12.1.14", {
+addChange("13.0.0", {
+    {GW.Enum.ChangelogType.feature, [=[Action bars: the main action bar can be moved with Move HUD, together with the health globe and the HUD background as Main HUD]=]},
+    {GW.Enum.ChangelogType.feature, [=[Action bars: empty slots can be hidden completely, they show while an action is dragged]=]},
+    {GW.Enum.ChangelogType.change, [=[Action bars: GW2 UI no longer forces its own edit mode layout, any own layout can be used; the possess bar can be moved with Move HUD]=]},
     {GW.Enum.ChangelogType.bug, [=[Bags: Blizzard's keyring button is only hidden by the GW2 UI inventory, with the inventory off it stays on the bag bar]=]},
     {GW.Enum.ChangelogType.bug, [=[Action bars (Forever): a bar no longer stays inactive after logging in again following a disconnect]=]},
     {GW.Enum.ChangelogType.bug, [=[Chat: after typing or using the emote picker the chat fades out again instead of staying until the next mouse over]=]},

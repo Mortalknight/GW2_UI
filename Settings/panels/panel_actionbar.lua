@@ -144,7 +144,8 @@ local function LoadActionbarPanel(sWindow)
     general:AddOption(L["Action Button Labels only on used slots"], L["Shows the assignments only on used slots"], { getterSetter = "actionbars.buttonAssignmentsUsedOnly", callback = function() GW.UpdateMainBarHot(); GW.UpdateMultibarButtons() end, dependence = {["actionbars.enabled"] = true, ["actionbars.buttonAssignments"] = true}, incompatibleAddons = "Actionbars", group = "buttonText"})
     general:AddOption(L["Show Macro Name"], L["Shows the macro name on the action button."], { getterSetter = "actionbars.showMacroNames", callback = function() GW.UpdateMainBarHot(); GW.UpdateMultibarButtons(); if GwPlayerPetFrame then GwPlayerPetFrame:UpdatePetBarButtons() end end, dependence = {["actionbars.enabled"] = true}, incompatibleAddons = "Actionbars", group = "buttonText"})
 
-    general:AddOptionSlider(L["Empty slots alpha"], L["Set the empty action bar slots alpha value."], { getterSetter = "actionbars.backgroundAlpha", callback = function() GW.UpdateMainBarHot(); GW.UpdateMultibarButtons() end, isPercent = true, min = 0, max = 1, decimalNumbers = 1, step = 0.1, dependence = {["actionbars.enabled"] = true}, group = "emptySlots"})
+    general:AddOption(L["Hide Empty Slots"], L["Needs an own edit mode layout, Blizzard's preset layouts can not be changed."], { getterSetter = "actionbars.hideEmptySlots", callback = function() GW.ShowRlPopup = true end, dependence = barDependence, incompatibleAddons = "Actionbars", group = "emptySlots"})
+    general:AddOptionSlider(L["Empty slots alpha"], L["Set the empty action bar slots alpha value."], { getterSetter = "actionbars.backgroundAlpha", callback = function() GW.UpdateMainBarHot(); GW.UpdateMultibarButtons(); GW.UpdateEmptySlots() end, isPercent = true, min = 0, max = 1, decimalNumbers = 1, step = 0.1, dependence = {["actionbars.enabled"] = true}, group = "emptySlots"})
 
     -- MAINBAR
     AddBarPageNotes(mainBar)

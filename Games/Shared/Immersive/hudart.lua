@@ -61,9 +61,6 @@ local function createModelFx(self, modelFX)
         return
     end
 
-    if _G[anchor.target] == nil then
-        return
-    end
     self.actionBarHudFX.currentModelID = modelID
     self.actionBarHudFX:MakeCurrentCameraCustom()
     self.actionBarHudFX:SetParent(UIParent)
@@ -73,7 +70,7 @@ local function createModelFx(self, modelFX)
     self.actionBarHudFX:SetPosition(modelPosition.x, modelPosition.y, modelPosition.z)
     self.actionBarHudFX:SetFacing(modelPosition.rotation)
     self.actionBarHudFX:ClearAllPoints()
-    self.actionBarHudFX:SetPoint(anchor.point, anchor.target, anchor.relPoint, anchor.x, anchor.y)
+    self.actionBarHudFX:SetPoint(anchor.point, self.actionBarHud, anchor.relPoint, anchor.x, anchor.y - (GW.settings.hud.xpBar and 14 * self.actionBarHud:GetScale() or 0))
     self.actionBarHudFX:Show()
 
     if GwHudFXDebug then
@@ -269,14 +266,14 @@ local ACTION_HUD_AURAS = {
     { class = GW.Enum.ClassIndex.Druid, auraID = 48518, unit = "player", -- Lunar Eclipse
         left = TEXTURE_PATH .. "left_lunareclipse.png", right = TEXTURE_PATH .. "right_lunareclipse.png",
         modelFX = {
-            anchor = { point = "BOTTOM", relPoint = "BOTTOM", target = "Gw2_HudBackgroud", x = 0, y = 100 },
+            anchor = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 100 },
             modelID = 1513212,
             modelPosition = { x = -2.5, y = 0, z = -3.4, rotation = 0 },
         } },
     { class = GW.Enum.ClassIndex.Druid, auraID = 48517, unit = "player", -- Solar Eclipse
         left = TEXTURE_PATH .. "left_solareclips.png", right = TEXTURE_PATH .. "right_solareclips.png",
         modelFX = {
-            anchor = { point = "BOTTOM", relPoint = "BOTTOM", target = "Gw2_HudBackgroud", x = 0, y = 100 },
+            anchor = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 100 },
             modelID = 530798,
             modelPosition = { x = 2, y = 0, z = -0.1, rotation = 0 },
         } },
@@ -320,7 +317,7 @@ local ACTION_HUD_AURAS = {
     { class = GW.Enum.ClassIndex.Evoker, auraID = 375087, unit = "player", -- Dragonrage
         left = TEXTURE_PATH .. "evokerdpsleft.png", right = TEXTURE_PATH .. "evokerdpsright.png",
         modelFX = {
-            anchor = { point = "BOTTOM", relPoint = "BOTTOM", target = "Gw2_HudBackgroud", x = 0, y = 50 },
+            anchor = { point = "BOTTOM", relPoint = "BOTTOM", x = 0, y = 50 },
             modelID = 4697927,
             modelPosition = { x = 2, y = 0, z = 0, rotation = 0 },
         } },
@@ -458,6 +455,8 @@ local function CreateAuraArtContainers(self)
                 right:SetTexture(art.right)
                 right:SetSize(512, 256)
                 right:SetPoint("RIGHT", button, "RIGHT", 0, 0)
+                left:AddMaskTexture(self.bottomFade)
+                right:AddMaskTexture(self.bottomFade)
 
                 -- the model FX is fully static per aura (model, position, camera) — only
                 -- the show/hide is dynamic, and that comes for free as a button child
@@ -466,11 +465,7 @@ local function CreateAuraArtContainers(self)
                     local modelPosition = art.modelFX.modelPosition
                     local fx = CreateFrame("PlayerModel", nil, button)
                     fx:SetSize(500, 500)
-                    if _G[anchor.target] then
-                        fx:SetPoint(anchor.point, _G[anchor.target], anchor.relPoint, anchor.x, anchor.y)
-                    else
-                        fx:SetPoint("BOTTOM", button, "BOTTOM", anchor.x, anchor.y)
-                    end
+                    fx:SetPoint(anchor.point, button, anchor.relPoint, anchor.x, anchor.y - (GW.settings.hud.xpBar and 14 or 0))
 
                     -- models load asynchronously — camera and position have to be applied
                     -- once the model data is there, not right after SetModel. The pcall
@@ -556,8 +551,65 @@ function GW.UpdateHudBackgroundAlpha()
     end
 end
 
+local function AnchorHudBackground(bar, fade)
+    -- moved up, the faded edge sits lower, so the shadow still reaches under the buttons
+    Gw2_HudBackgroud.actionBarHud:ClearAllPoints()
+    Gw2_HudBackgroud.actionBarHud:SetPoint("BOTTOM", bar, "BOTTOM", 0, (GW.settings.hud.xpBar and 14 or 0) - bar.gw_HudBottom - (fade and 12 or 0))
+end
+
+-- the health globe with its dodge arc and the hud background move with the main bar, which starts at the lowest
+-- of globe and buttons; its default height above the screen bottom depends on the xp bar and the globe, the
+-- mover clamp keeps it above the xp bar; returns the hud height
+function GW.AttachMainHud(bar)
+    local xpBar = GW.settings.hud.xpBar
+    local buttonY = xpBar and 32 or 18
+    local hg = not GW.settings.unitframes.player.enabled and GW2_PlayerFrame
+    if hg and hg.gwMover then
+        hg = nil
+    end
+    bar.gw_HudMinBottom = xpBar and 19 or 0
+    bar.gw_HudBottom = hg and bar.gw_HudMinBottom or buttonY
+    bar.gw_ButtonY = buttonY - bar.gw_HudBottom
+
+    GW.GetSettingDefault("actionbars.mainBar").pos.yOfs = bar.gw_HudBottom
+    local pos = GW.settings.actionbars.mainBar.pos
+    if not pos.hasMoved then
+        pos.yOfs = bar.gw_HudBottom
+    end
+
+    if Gw2_HudBackgroud then
+        AnchorHudBackground(bar, false)
+    end
+
+    if hg then
+        hg:ClearAllPoints()
+        hg:SetPoint("BOTTOM", bar, "BOTTOM", 0, 0)
+        local top = hg:GetHeight()
+        if GwDodgeBar then
+            local _, _, _, _, dodgeY = GwDodgeBar:GetPoint()
+            top = math.max(top, top / 2 + dodgeY + GwDodgeBar:GetHeight() / 2)
+        end
+        return top * hg.gwScaleMulti
+    end
+end
+
+-- hanging above its lowest place the background fades out at its lower edge instead of ending hard
+function GW.UpdateMainHudFade(bar)
+    if Gw2_HudBackgroud then
+        local fade = (bar.gwMover:GetBottom() or 0) - bar.gw_HudBottom > 1
+        Gw2_HudBackgroud.bottomFade:SetTexture(fade and "Interface/AddOns/GW2_UI/textures/hud/bottomfade.png" or "Interface/Buttons/WHITE8X8", "CLAMP", "CLAMP")
+        AnchorHudBackground(bar, fade)
+    end
+end
+
 local function LoadHudArt()
     local hudArtFrame = CreateFrame("Frame", "Gw2_HudBackgroud", UIParent, "GwHudArtFrame")
+    hudArtFrame.bottomFade = hudArtFrame.actionBarHud:CreateMaskTexture()
+    hudArtFrame.bottomFade:SetAllPoints(hudArtFrame.actionBarHud)
+    hudArtFrame.bottomFade:SetTexture("Interface/Buttons/WHITE8X8", "CLAMP", "CLAMP")
+    for _, tex in ipairs(hudArtFrame.actionBarHud.HUDBG) do
+        tex:AddMaskTexture(hudArtFrame.bottomFade)
+    end
     if not (GW.Classic or GW.TBC or GW.Wrath) then
         GW.MixinHideDuringPetAndOverride(hudArtFrame)
     end

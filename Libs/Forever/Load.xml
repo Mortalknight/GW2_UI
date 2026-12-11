@@ -9,5 +9,4 @@
     <Script file="..\Core\LibSharedMedia-3.0\LibSharedMedia-3.0.lua"/>
     <Script file="..\Core\LibRealmInfo\LibRealmInfo.lua"/>
     <Script file="..\Core\AceLocale-3.0\AceLocale-3.0.lua"/>
-    <Script file="..\Core\LibEditMode\LibEditModeOverride.lua"/>
 </Ui>

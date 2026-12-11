@@ -634,6 +634,7 @@ GW.globalDefault = {
             healthGlobeSpace = false,
             showMacroNames = false,
             backgroundAlpha = 0.3,
+            hideEmptySlots = false,
             buttonAssignments = true,
             buttonAssignmentsUsedOnly = false,
             bars = {
@@ -785,7 +786,23 @@ GW.globalDefault = {
                     macroNameY = 0,
                 },
             },
+            possessBar = {
+                pos = {
+                    point = "BOTTOM",
+                    relativePoint = "BOTTOM",
+                    xOfs = -110,
+                    yOfs = 120,
+                    hasMoved = false,
+                },
+            },
             mainBar = {
+                pos = {
+                    point = "BOTTOM",
+                    relativePoint = "BOTTOM",
+                    xOfs = 0,
+                    yOfs = 19,
+                    hasMoved = false,
+                },
                 fade = "ALWAYS",
                 hideMounted = false,
                 hideSkyriding = false,

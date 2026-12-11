@@ -4,5 +4,4 @@
     <Script file ="flyout.lua"/>
     <Script file ="totemSelection.lua"/>
     <Script file ="possessBar.lua"/>
-    <Script file ="paging.lua"/>
 </Ui>

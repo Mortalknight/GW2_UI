@@ -1,7 +1,6 @@
 ---@class GW2
 local GW = select(2, ...)
 local L = GW.L
-local LEMO = GW.Libs.LEMO
 
 local wpanel
 local installFrame
@@ -45,21 +44,7 @@ local function ApplyChatSetup()
     for id, name in next, CHAT_FRAMES do
         local frame = _G[name]
 
-        -- move general bottom left
-        if id == 1 then
-            -- this needs to be done via the edit mode lib
-            LEMO:LoadLayouts()
-            local doesGw2LayoutExists = LEMO:DoesLayoutExist("GW2_Layout")
-            if not LEMO:CanEditActiveLayout() or not doesGw2LayoutExists then
-                if not doesGw2LayoutExists then
-                    LEMO:AddLayout(Enum.EditModeLayoutType.Account, "GW2_Layout")
-                end
-                LEMO:SetActiveLayout("GW2_Layout")
-            end
-            LEMO:ReanchorFrame(frame, "BOTTOMLEFT", UIParent, 40, 60)
-            GW.ApplyLayoutChanges()
-            frame:SetUserPlaced(true)
-        elseif id == 2 then
+        if id == 2 then
             FCF_SetWindowName(frame, GUILD_EVENT_LOG)
         elseif id == 3 then
             VoiceTranscriptionFrame_UpdateVisibility(frame)
@@ -684,7 +669,7 @@ local MODULES = {
     { setting = "groupFrames.enabled", name = RAID_FRAMES_LABEL or RAID, group = "unit", preview = GroupPreview(RaidPreviewKind),
         frames = function() return GroupPreviewFrames(RaidPreviewKind()) end },
     { setting = "actionbars.enabled", name = BINDING_HEADER_ACTIONBAR, group = "hud", gamepadReplaced = true,
-        frames = function() return {MainActionBar or MainMenuBar, MultiBarBottomLeft, MultiBarBottomRight, MultiBarRight, MultiBarLeft} end },
+        frames = function() return {GwMainActionBar or MainActionBar or MainMenuBar, GwMultiBarBottomLeft or MultiBarBottomLeft, GwMultiBarBottomRight or MultiBarBottomRight, GwMultiBarRight or MultiBarRight, GwMultiBarLeft or MultiBarLeft} end },
     { setting = "micromenu.enabled", name = L["Micro Bar"], group = "hud", gamepadReplaced = true, frames = function() return {Gw2MicroBarFrame} end },
     { setting = "hud.xpBar", name = XPBAR_LABEL, group = "hud", frames = function() return {GwExperienceFrame} end },
     { setting = "minimap.enabled", name = MINIMAP_LABEL or MINIMAP_ZOOM, group = "hud", frames = function() return {Minimap} end },
@@ -1164,7 +1149,7 @@ STEPS = RemoveHiddenSteps({
         apply = ApplyChatSetup,
         buildContent = function(content)
             local lines = {
-                L["Resets the chat windows and moves the main chat to the bottom left"],
+                L["Resets the chat windows"],
                 format(L["Adds an extra tab for %s"], LOOT .. " / " .. TRADE),
                 format(L["Sets the chat font size to %d"], 12),
                 L["Enables class colors for player names"],

@@ -8,7 +8,6 @@ local AddUpdateCB = GW.AddUpdateCB
 local MAIN_MENU_BAR_BUTTON_SIZE = 48
 
 local GW_BLIZZARD_HIDE_FRAMES = {
-    MainActionBar,
     MainActionBar.Background,
     MainMenuBarOverlayFrame,
     MainMenuBarTexture0,
@@ -56,6 +55,7 @@ local GW_BLIZZARD_FORCE_HIDE = {
 }
 
 -- forward function defs
+local mainBar
 local actionBarEquipUpdate
 local actionBar_OnUpdate
 
@@ -87,6 +87,9 @@ local function hideBlizzardsActionbars()
     end
 
     MainActionBar:EnableMouse(false)
+    MainActionBar:UnregisterAllEvents()
+    MainActionBar.EndCaps.LeftEndCap:GwKillEditMode()
+    MainActionBar.EndCaps.RightEndCap:GwKillEditMode()
 end
 
 GW.HookActionBarStateChanges()
@@ -363,6 +366,14 @@ local function setActionButtonStyle(buttonName, noBackDrop, isStanceButton, isPe
 end
 GW.setActionButtonStyle = setActionButtonStyle
 
+-- the players own edit mode layout may keep blizzards bar art, which brings back its own button textures
+local function RestyleMainBarButton(btn)
+    btn.SlotArt:Hide()
+    setActionButtonStyle(btn:GetName())
+    updateActionbarBorders(btn)
+    GW.FixHotKeyPosition(btn, nil, nil, true)
+end
+
 local RANGE_MULTIBARS = {"MultiBarRight", "MultiBarLeft", "MultiBarBottomRight", "MultiBarBottomLeft", "MultiBar5", "MultiBar6", "MultiBar7"}
 
 local function SetOutOfRange(btn, indicator, outOfRange)
@@ -386,7 +397,7 @@ end
 -- pages, stances and override bars change the action of a button, so it is matched by its current one
 local function helper_RangeUpdate(slot, inRange, checkRange)
     local outOfRange = checkRange and not inRange
-    for _, btn in pairs(MainActionBar.gw_Buttons) do
+    for _, btn in pairs(mainBar.gw_Buttons) do
         if tonumber(btn.action) == slot then
             SetOutOfRange(btn, GW.settings.actionbars.rangeIndicator, outOfRange)
         end
@@ -431,15 +442,14 @@ local function main_OnEvent(_, event, ...)
         actionBarEquipUpdate()
     elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
         local forceCombat = event == "PLAYER_REGEN_DISABLED"
-        GW.ActionBarFadeCheck(MainActionBar, forceCombat)
-    elseif event == "PLAYER_SPECIALIZATION_CHANGED" then
-        C_Timer.After(1.1, GW.AddGw2Layout)
+        GW.ActionBarFadeCheck(mainBar, forceCombat)
     end
 
     -- keep actionbutton style
     if event == "PLAYER_SPECIALIZATION_CHANGED" or event == "PLAYER_LEVEL_UP" then
         for i = 1, 12 do
             setActionButtonStyle("ActionButton" .. i)
+            GW.FixHotKeyPosition(_G["ActionButton" .. i], nil, nil, true)
         end
     end
 end
@@ -448,6 +458,7 @@ end
 local function skinMainBar()
     local bar = MainActionBar
     bar.gw_IsSkinOnly = true
+    mainBar = bar
 
     bar.gw_Buttons = {}
     for i = 1, 12 do
@@ -514,11 +525,16 @@ end
 
 
 local function updateMainBar()
-    local fmActionbar = MainActionBar
+    MainActionBar:GwKillEditMode()
 
-    fmActionbar:GwKillEditMode()
+    -- the buttons keep blizzards paging, they read the page from button.bar; as a child of MainActionBar
+    -- the bar hides with it for the override bar, but must not count into its size
+    local fmActionbar = CreateFrame("Frame", "GwMainActionBar", MainActionBar, "GwActionbarTmpl")
+    fmActionbar.ignoreInLayout = true
+    fmActionbar:EnableMouse(false)
+    mainBar = fmActionbar
 
-    local used_height = MAIN_MENU_BAR_BUTTON_SIZE
+    local hudHeight = GW.AttachMainHud(fmActionbar)
     local btn_padding = GW.settings.actionbars.mainbarMargin
 
     fmActionbar.gw_Buttons = {}
@@ -531,8 +547,10 @@ local function updateMainBar()
         fmActionbar.gw_Buttons[i] = btn
 
         if btn then
+            btn:SetParent(fmActionbar)
             btn:SetScript("OnUpdate", nil) -- disable the default button update handler
             btn.SlotArt:Hide()
+            hooksecurefunc(btn, "UpdateButtonArt", RestyleMainBarButton)
 
             local hotkey = _G["ActionButton" .. i .. "HotKey"]
             btn_padding = btn_padding + MAIN_MENU_BAR_BUTTON_SIZE + GW.settings.actionbars.mainbarMargin
@@ -562,6 +580,7 @@ local function updateMainBar()
             end
             local rangeIndicator = CreateFrame("FRAME", nil, hotkey:GetParent(), "GwActionRangeIndicatorTmpl")
             rangeIndicator:SetFrameStrata("BACKGROUND")
+            rangeIndicator:SetFixedFrameStrata(true)
             rangeIndicator:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", -1, -2)
             rangeIndicator:SetPoint("TOPRIGHT", btn, "BOTTOMRIGHT", 1, -2)
             rangeIndicator.texture:SetVertexColor(147 / 255, 19 / 255, 2 / 255)
@@ -569,18 +588,20 @@ local function updateMainBar()
             btn.gw_RangeIndicator = rangeIndicator
 
             btn:ClearAllPoints()
-            btn:SetPoint("LEFT", fmActionbar, "LEFT", btn_padding - GW.settings.actionbars.mainbarMargin - MAIN_MENU_BAR_BUTTON_SIZE, GW.settings.hud.xpBar and 0 or -14)
+            btn:SetPoint("BOTTOMLEFT", fmActionbar, "BOTTOMLEFT", btn_padding - GW.settings.actionbars.mainbarMargin - MAIN_MENU_BAR_BUTTON_SIZE, fmActionbar.gw_ButtonY)
 
-            if i == 6 and not GW.settings.unitframes.player.enabled then
+            if i == 6 and GW.settings.unitframes.healthGlobe.enabled and not GW.settings.unitframes.player.enabled then
                 btn_padding = btn_padding + 108
             end
         end
     end
 
-    -- position the main action bar
-    fmActionbar:SetSize(btn_padding, used_height)
-    fmActionbar.gw_Width = btn_padding
-    GW.KeepMainBarWidth(fmActionbar, used_height)
+    fmActionbar.gw_Height = math.max(fmActionbar.gw_ButtonY + MAIN_MENU_BAR_BUTTON_SIZE, hudHeight or 0)
+    fmActionbar:SetSize(btn_padding, fmActionbar.gw_Height)
+    RegisterMovableFrame(fmActionbar, hudHeight and GW.L["Main HUD"] or OPTION_SHOW_ACTION_BAR:format(1), "actionbars.mainBar", BINDING_HEADER_ACTIONBAR, nil, nil, nil, GW.UpdateMainHudFade)
+    fmActionbar:ClearAllPoints()
+    fmActionbar:SetPoint("TOPLEFT", fmActionbar.gwMover)
+    fmActionbar.gwMover:SetClampRectInsets(0, 0, 0, -fmActionbar.gw_HudMinBottom)
 
     -- event/update handlers
     AddUpdateCB(actionBar_OnUpdate, fmActionbar, 1 / 60)
@@ -806,7 +827,8 @@ end
 
 
 local function UpdateMultibarButtons()
-    local fmActionbar = MainActionBar
+    local fmActionbar = mainBar
+    if not fmActionbar then return end
     local fmMultiBar
 
     for y = 1, 7 do
@@ -882,7 +904,7 @@ end
 GW.UpdateMultibarButtons = UpdateMultibarButtons
 
 local function setLeaveVehicleButton()
-    MainMenuBarVehicleLeaveButton:SetParent(MainActionBar)
+    MainMenuBarVehicleLeaveButton:SetParent(mainBar)
     MainMenuBarVehicleLeaveButton:ClearAllPoints()
     MainMenuBarVehicleLeaveButton:SetPoint("LEFT", ActionButton12, "RIGHT", 0, 0)
 
@@ -964,8 +986,8 @@ end
 
 
 local function UpdateMainBarHot()
-    local fmActionbar = MainActionBar
-    local used_height = MAIN_MENU_BAR_BUTTON_SIZE
+    local fmActionbar = mainBar
+    if not fmActionbar then return end
     local btn_padding = GW.settings.actionbars.mainbarMargin
 
     for i = 1, 12 do
@@ -974,9 +996,9 @@ local function UpdateMainBarHot()
             btn_padding = btn_padding + MAIN_MENU_BAR_BUTTON_SIZE + GW.settings.actionbars.mainbarMargin
 
             btn:ClearAllPoints()
-            btn:SetPoint("LEFT", fmActionbar, "LEFT", btn_padding - GW.settings.actionbars.mainbarMargin - MAIN_MENU_BAR_BUTTON_SIZE, (GW.settings.hud.xpBar and 0 or -14))
+            btn:SetPoint("BOTTOMLEFT", fmActionbar, "BOTTOMLEFT", btn_padding - GW.settings.actionbars.mainbarMargin - MAIN_MENU_BAR_BUTTON_SIZE, fmActionbar.gw_ButtonY)
 
-            if i == 6 and not GW.settings.unitframes.player.enabled then
+            if i == 6 and GW.settings.unitframes.healthGlobe.enabled and not GW.settings.unitframes.player.enabled then
                 btn_padding = btn_padding + 108
             end
         end
@@ -988,9 +1010,7 @@ local function UpdateMainBarHot()
         GW.UpdateHotkey(btn)
     end
     if not fmActionbar.gw_IsSkinOnly then
-        -- position the main action bar
-        fmActionbar:SetSize(btn_padding, used_height)
-        fmActionbar.gw_Width = btn_padding
+        fmActionbar:SetSize(btn_padding, fmActionbar.gw_Height)
     end
 end
 GW.UpdateMainBarHot = UpdateMainBarHot
@@ -1076,6 +1096,7 @@ local function LoadActionBars(lm, skinOnly)
 
     -- do stuff to other pieces of the blizz UI
     hideBlizzardsActionbars()
+    GW.SetupEmptySlots(fmActionbar)
     GW.CreateStanceBar()
     setLeaveVehicleButton()
 end

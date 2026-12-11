@@ -873,7 +873,7 @@ local function evPlayerLoginLate()
             end
         end
         GW.LoadTotemSelectionBar()
-        GW.SkinPossessBar()
+        GW.SkinPossessBar(not GW.isModern or GW.settings.actionbars.barLayout)
     end
 
     if not GW.isModern then

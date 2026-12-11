@@ -1809,114 +1809,74 @@ local function DoesAncestryIncludeAny(ancestry, frames)
 end
 GW.DoesAncestryIncludeAny = DoesAncestryIncludeAny
 
--- activating the saved layout makes the client fire EDIT_MODE_LAYOUTS_UPDATED, and blizzards handler applies
--- it untainted; applying it from here taints the action bar state and blocks the stance bar in combat
-local layoutsUpdated = false
-local layoutWatcher = CreateFrame("Frame")
-layoutWatcher:SetScript("OnEvent", function()
-    layoutsUpdated = true
-end)
+GW.GridActionBars = {"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7"}
 
-local function ApplyLayoutChanges()
-    layoutsUpdated = false
-    layoutWatcher:RegisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
-    GW.Libs.LEMO:SaveOnly()
-    layoutWatcher:UnregisterEvent("EDIT_MODE_LAYOUTS_UPDATED")
-
-    if not layoutsUpdated then
-        GW.Debug("edit mode layout was not re-applied by the client, applying it ourselves")
-        EditModeManagerFrame:UpdateLayoutInfo(C_EditMode.GetLayouts())
-        local ManageFrames = ManageFramePositions or UIParent_ManageFramePositions
-        if ManageFrames then
-            ManageFrames()
+local function SetLayoutSetting(system, setting, value)
+    for _, info in ipairs(system.settings) do
+        if info.setting == setting then
+            if info.value == value then
+                return false
+            end
+            info.value = value
+            return true
         end
     end
-end
-GW.ApplyLayoutChanges = ApplyLayoutChanges
-
--- blizzard always shows the empty slots, our empty slot alpha hides them and shows them while something is
--- dragged; blizzards own hiding does not come back on our main bar during a drag
-local EMPTY_SLOT_BARS = {"MainActionBar", "MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7"}
-local function SetAlwaysShowButtons()
-    for _, name in ipairs(EMPTY_SLOT_BARS) do
-        if _G[name] then
-            GW.Libs.LEMO:SetFrameSetting(_G[name], Enum.EditModeActionBarSetting.AlwaysShowButtons, 1)
-        end
-    end
+    tinsert(system.settings, {setting = setting, value = value})
+    return true
 end
 
--- NOTE: no skip-when-unchanged shortcut here! An earlier optimization compared the saved
--- layout values and skipped ApplyChanges when they matched — but the saved values say
--- nothing about what the client actually APPLIED this session, and skipping the apply
--- left some users with fully invisible action bars (only tooltips worked). The layout
--- has to be applied unconditionally on every login.
-local function AddGw2Layout(init)
-    if not GW.Libs.LEMO:IsReady() then
-        C_Timer.After(0, function() AddGw2Layout(init) end)
-        return
-    end
+-- our bars need two values from the players own edit mode layout: all 12 main bar buttons, and empty buttons that
+-- really hide. Written only at login, a write later on taints blizzards layout info until the next reload;
+-- blizzards presets can not be edited and already show all buttons
+local function WriteActionBarSettings()
+    local layoutInfo = C_EditMode.GetLayouts()
+    local layouts = EditModePresetLayoutManager:GetCopyOfPresetLayouts()
+    local layout = layoutInfo.layouts[layoutInfo.activeLayout - #layouts]
+    if not layout then return end
 
-    GW.Libs.LEMO:LoadLayouts()
-
-    if init or (not init and GW.Libs.LEMO:GetActiveLayout() ~= "GW2_Layout") then
-        if not GW.Libs.LEMO:DoesLayoutExist("GW2_Layout") then
-            if GW.Libs.LEMO:GetNumAccountLayouts() < 5 then
-                GW.Libs.LEMO:AddLayout(Enum.EditModeLayoutType.Account, "GW2_Layout")
-            else
-                GW.Libs.LEMO:AddLayout(Enum.EditModeLayoutType.Character, "GW2_Layout")
+    local alwaysShow = GW.settings.actionbars.hideEmptySlots and 0 or 1
+    local changed = false
+    for _, name in ipairs(GW.GridActionBars) do
+        local bar = _G[name]
+        for _, system in ipairs(bar and layout.systems or {}) do
+            if system.system == bar.system and system.systemIndex == bar.systemIndex then
+                changed = SetLayoutSetting(system, Enum.EditModeActionBarSetting.AlwaysShowButtons, alwaysShow) or changed
+                if bar == MainActionBar then
+                    changed = SetLayoutSetting(system, Enum.EditModeActionBarSetting.NumIcons, 12) or changed
+                end
             end
         end
-        GW.Libs.LEMO:SetActiveLayout("GW2_Layout")
-
-        -- icon size in percent, the library turns it into the step blizzard stores
-        GW.Libs.LEMO:SetFrameSetting(MainActionBar, Enum.EditModeActionBarSetting.IconSize, 100)
-        GW.Libs.LEMO:SetFrameSetting(MainActionBar, Enum.EditModeActionBarSetting.HideBarArt, 1)
-        GW.Libs.LEMO:SetFrameSetting(MultiBarBottomLeft, Enum.EditModeActionBarSetting.IconSize, 100)
-        GW.Libs.LEMO:SetFrameSetting(MultiBarBottomRight, Enum.EditModeActionBarSetting.IconSize, 100)
-        GW.Libs.LEMO:SetFrameSetting(MultiBarRight, Enum.EditModeActionBarSetting.IconSize, 100)
-        GW.Libs.LEMO:SetFrameSetting(MultiBarLeft, Enum.EditModeActionBarSetting.IconSize, 100)
-        GW.Libs.LEMO:SetFrameSetting(MultiBar5, Enum.EditModeActionBarSetting.IconSize, 100)
-        GW.Libs.LEMO:SetFrameSetting(MultiBar6, Enum.EditModeActionBarSetting.IconSize, 100)
-        GW.Libs.LEMO:SetFrameSetting(MultiBar7, Enum.EditModeActionBarSetting.IconSize, 100)
-        -- Main Actionbar
-        GW.Libs.LEMO:SetFrameSetting(MainActionBar, Enum.EditModeActionBarSetting.Orientation, Enum.ActionBarOrientation.Horizontal)
-        GW.Libs.LEMO:SetFrameSetting(MainActionBar, Enum.EditModeActionBarSetting.NumRows, 1)
-        GW.Libs.LEMO:SetFrameSetting(MainActionBar, Enum.EditModeActionBarSetting.NumIcons, 12)
-        GW.Libs.LEMO:SetFrameSetting(MainActionBar, Enum.EditModeActionBarSetting.HideBarScrolling, 1)
-        GW.Libs.LEMO:ReanchorFrame(MainActionBar, "TOP", UIParent, "BOTTOM", 0, (80 * (tonumber(GW.settings.hud.scale) or 1)))
-
-        -- PossessActionBar
-        GW.Libs.LEMO:ReanchorFrame(PossessActionBar, "BOTTOM", MainActionBar, "TOP", -110, 40)
-        SetAlwaysShowButtons()
-        ApplyLayoutChanges()
     end
+    if not changed then return end
 
-    if init then
-        GW.Libs.LEMO:RegisterForLayoutChangeBackToGW2Layout()
+    -- a second anchor without its points makes SaveLayouts reject the whole save
+    for _, saved in ipairs(layoutInfo.layouts) do
+        for _, system in ipairs(saved.systems) do
+            local anchor = system.anchorInfo2
+            if anchor and not (anchor.point and anchor.relativePoint and anchor.relativeTo) then
+                system.anchorInfo2 = nil
+            end
+        end
     end
+    tAppendAll(layouts, layoutInfo.layouts)
+    layoutInfo.layouts = layouts
+    C_EditMode.SaveLayouts(layoutInfo)
 end
-GW.AddGw2Layout = AddGw2Layout
 
--- applies our layout once on load, AddGw2Layout waits for the lib itself; the edit mode stays with
--- blizzard, our code there would only taint it
 local function ApplyEditModeLayout()
     if InCombatLockdown() then
         GW.CombatQueue:Queue("GwApplyEditModeLayout", ApplyEditModeLayout)
         return
     end
-    AddGw2Layout(true)
+    if not EditModeManagerFrame.accountSettings then
+        C_Timer.After(0, ApplyEditModeLayout)
+        return
+    end
+    WriteActionBarSettings()
 
     if MirrorTimerContainer then
         MirrorTimerContainer:Show()
     end
-end
-
-function GW.KeepMainBarWidth(bar, height)
-    hooksecurefunc(bar, "UpdateGridLayout", function(self)
-        if self.gw_Width and not self.gw_IsSkinOnly then
-            GW.CombatQueue:Queue("gw_mainbar_size", self.SetSize, {self, self.gw_Width, height})
-        end
-    end)
 end
 
 local function LoadEditModeLayout()

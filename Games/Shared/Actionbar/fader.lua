@@ -200,8 +200,72 @@ function GW.UpdateMultibarVisibility(bar)
     RefreshMultibarVisibility(bar)
 end
 
+-- blizzard shows an empty button only with "always show buttons" or while something is dragged; our hiding took the
+-- drag events from its bars, they get them back, and a stand-in on the bar keeps the empty slot look otherwise
+local emptySlotButtons = {}
+
+-- a button above the bars icon count is hidden too, but is no empty slot
+local function UpdateEmptySlot(btn)
+    local bar = btn.bar
+    local usable = not (bar and bar.numButtonsShowable and btn.index and btn.index > bar.numButtonsShowable)
+    btn.gw_EmptySlot:SetShown(usable and not GW.settings.actionbars.hideEmptySlots and not btn:IsShown())
+end
+
+function GW.UpdateEmptySlots()
+    local alpha = tonumber(GW.settings.actionbars.backgroundAlpha)
+    for _, btn in ipairs(emptySlotButtons) do
+        btn.gw_EmptySlot:SetAlpha(alpha)
+        UpdateEmptySlot(btn)
+    end
+end
+
+-- blizzard anchors its button dividers to the buttons, with a layout that keeps the bar art they would show on our bar
+local function HideDividers(bar)
+    if not bar.HorizontalDividersPool then return end
+    for divider in bar.HorizontalDividersPool:EnumerateActive() do
+        divider:Hide()
+    end
+    for divider in bar.VerticalDividersPool:EnumerateActive() do
+        divider:Hide()
+    end
+end
+
+function GW.SetupEmptySlots(mainBar)
+    if MainActionBar.UpdateDividers then
+        hooksecurefunc(MainActionBar, "UpdateDividers", HideDividers)
+        HideDividers(MainActionBar)
+    end
+
+    for _, name in ipairs(GW.GridActionBars) do
+        local bar = _G[name]
+        if bar and bar.showGridEventName then
+            bar:RegisterEvent(bar.showGridEventName)
+            bar:RegisterEvent(bar.hideGridEventName)
+        end
+    end
+
+    for i = 0, 7 do
+        local bar = i == 0 and mainBar or mainBar["gw_Bar" .. i]
+        for j = 1, 12 do
+            local btn = bar and bar.gw_Buttons[j]
+            if btn then
+                local slot = CreateFrame("Frame", nil, bar, "GwActionButtonBackdropTmpl")
+                slot:ClearAllPoints()
+                slot:SetPoint("TOPLEFT", btn, "TOPLEFT", -1, 1)
+                slot:SetPoint("BOTTOMRIGHT", btn, "BOTTOMRIGHT", 1, -1)
+                btn.gw_EmptySlot = slot
+                btn:HookScript("OnShow", UpdateEmptySlot)
+                btn:HookScript("OnHide", UpdateEmptySlot)
+                UpdateEmptySlot(btn)
+                emptySlotButtons[#emptySlotButtons + 1] = btn
+            end
+        end
+    end
+    GW.UpdateEmptySlots()
+end
+
 function GW.UpdateAllMultibarVisibility()
-    local fmActionbar = MainActionBar
+    local fmActionbar = GwMainActionBar or MainActionBar
     for i = 1, 7 do
         local bar = fmActionbar and fmActionbar["gw_Bar" .. i]
         if bar then
@@ -310,7 +374,7 @@ function GW.CreateActionBarFaderAnim(self, state)
 end
 
 function GW.TrackActionBarChanges()
-    local fmActionbar = MainActionBar
+    local fmActionbar = GwMainActionBar or MainActionBar
     if not fmActionbar then
         return
     end
