@@ -35,6 +35,15 @@ local function LoadBNToastSkin()
         TicketStatusFrameButton.NineSlice
     }
 
+    if ShardTransferImminentFrame then
+        tinsert(skins, ShardTransferImminentFrame)
+        tinsert(skins, ShardTransferImminentMinimizeButton)
+        local minimize = "Interface/AddOns/GW2_UI/textures/uistuff/minimize_button.png"
+        ShardTransferImminentMinimizeButton:SetNormalTexture(minimize)
+        ShardTransferImminentMinimizeButton:SetHighlightTexture(minimize)
+        ShardTransferImminentMinimizeButton:SetPushedTexture(minimize)
+    end
+
     for i = 1, #skins do
         if not skins[i].SetBackdrop then
             Mixin(skins[i], BackdropTemplateMixin)
