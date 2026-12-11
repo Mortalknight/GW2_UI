@@ -102,6 +102,21 @@ function GW.SetPopupButtonScheme(button, schemeName)
     end
 end
 
+local function PopupButton_OnEnter(self)
+    if self.IsEnabled and not self:IsEnabled() then return end
+    local scheme = self.gwPopupScheme
+    if scheme then
+        SetButtonFontStringColor(self, scheme.hoverText[1], scheme.hoverText[2], scheme.hoverText[3])
+    end
+end
+
+local function PopupButton_OnLeave(self)
+    local scheme = self.gwPopupScheme
+    if scheme then
+        SetButtonFontStringColor(self, scheme.text[1], scheme.text[2], scheme.text[3])
+    end
+end
+
 -- core ready check button styling; assumes the button already has GW hover handling
 -- (GwStandardButton template or a prior GwSkinButton call)
 function GW.StylePopupButton(button)
@@ -127,19 +142,8 @@ function GW.StylePopupButton(button)
         fontString:SetShadowOffset(1, -1)
     end
 
-    button:HookScript("OnEnter", function(self)
-        if self.IsEnabled and not self:IsEnabled() then return end
-        local scheme = self.gwPopupScheme
-        if scheme then
-            SetButtonFontStringColor(self, scheme.hoverText[1], scheme.hoverText[2], scheme.hoverText[3])
-        end
-    end)
-    button:HookScript("OnLeave", function(self)
-        local scheme = self.gwPopupScheme
-        if scheme then
-            SetButtonFontStringColor(self, scheme.text[1], scheme.text[2], scheme.text[3])
-        end
-    end)
+    button:HookScript("OnEnter", PopupButton_OnEnter)
+    button:HookScript("OnLeave", PopupButton_OnLeave)
 
     GW.SetPopupButtonScheme(button, "neutral")
     button.gwPopupStyled = true
@@ -157,12 +161,24 @@ local function UpdateButtonScheme(button)
     GW.SetPopupButtonScheme(button, ClassifyPopupButton(button))
 end
 
+-- dialogs like the world refresh set their own OnEnter/OnLeave on a button and clear them on hide, which drops our hover
+local function RestoreHover(button, script)
+    if script == "OnEnter" then
+        button:HookScript("OnEnter", GwStandardButton_OnEnter)
+        button:HookScript("OnEnter", PopupButton_OnEnter)
+    elseif script == "OnLeave" then
+        button:HookScript("OnLeave", GwStandardButton_OnLeave)
+        button:HookScript("OnLeave", PopupButton_OnLeave)
+    end
+end
+
 local function StyleStaticPopupButton(button)
     if not button or button.gwPopupStyled then return end
 
     button:GwSkinButton(false, true)
     GW.StylePopupButton(button)
     hooksecurefunc(button, "SetText", UpdateButtonScheme)
+    hooksecurefunc(button, "SetScript", RestoreHover)
 end
 
 local function UpdatePopupButtonSchemes(popup)

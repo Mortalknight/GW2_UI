@@ -153,6 +153,8 @@ local function LoadPaperDoll(tabContainer)
             hideCharframe = true
         end
     )
+    -- blizzards OnHide only undoes its replaced OnShow and would add a close sound to ours
+    CharacterFrame:SetScript("OnHide", nil)
 
     CharacterFrame:UnregisterAllEvents()
 
