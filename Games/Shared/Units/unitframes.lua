@@ -701,6 +701,7 @@ function GwUnitFrameMixin:HideCastBar()
 
     self.spellID = nil
     self.castID = nil
+    self.castGUID = nil
     self.notInterruptible = nil
     self.channeling = false
     self.casting = false
@@ -729,7 +730,7 @@ function GwUnitFrameMixin:StartCastbar(event)
         direction = Enum.StatusBarTimerDirection.ElapsedTime
     end
 
-    local name, _, texture, startTime, endTime, _, _, notInterruptible, spellID, castID = UnitCastingInfo(self.gwUnit)
+    local name, _, texture, startTime, endTime, _, castGUID, notInterruptible, spellID, castID = UnitCastingInfo(self.gwUnit)
     if name then
         self.casting = true
         if GW.isModern then
@@ -763,6 +764,7 @@ function GwUnitFrameMixin:StartCastbar(event)
 
     self.delay = 0
     self.castID = castID
+    self.castGUID = castGUID
     self.spellID = spellID
     self.notInterruptible = notInterruptible
 
@@ -872,6 +874,43 @@ function GW.CombatFeedbackOnEvent(frame, event, flags, amount, damageType)
             text = COMBAT_TEXT_BLOCK_REDUCED:format(text)
         end
         frame.feedbackText:SetText(text)
+    end
+end
+
+function GW.RegisterUnitFrameCastEvents(frame, unit)
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_START", unit)
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", unit)
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", unit)
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_UPDATE", unit)
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_STOP", unit)
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", unit)
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_DELAYED", unit)
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", unit)
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", unit)
+    frame:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTIBLE", unit)
+    if GW.Retail then
+        frame:RegisterUnitEvent("UNIT_SPELLCAST_EMPOWER_START", unit)
+        frame:RegisterUnitEvent("UNIT_SPELLCAST_EMPOWER_UPDATE", unit)
+        frame:RegisterUnitEvent("UNIT_SPELLCAST_EMPOWER_STOP", unit)
+    end
+end
+
+function GwUnitFrameMixin:OnCastEvent(event, ...)
+    if IsIn(event, "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_EMPOWER_START", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_EMPOWER_UPDATE") then
+        self:StartCastbar()
+    elseif GW.isModern and IsIn(event, "UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "UNIT_SPELLCAST_INTERRUPTIBLE") then
+        self:CastInterruptible(event)
+    elseif IsIn(event, "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_EMPOWER_STOP") then
+        -- the player also gets these for other cast attempts, like a spell pressed while casting
+        if self.gwUnit == "player" and IsIn(event, "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED") and not (self.casting and select(1, ...) == self.castGUID) then
+            return
+        end
+        local interruptedBy = select(event == "UNIT_SPELLCAST_EMPOWER_STOP" and 4 or 3, ...)
+        if event == "UNIT_SPELLCAST_INTERRUPTED" or (IsIn(event, "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_EMPOWER_STOP") and (GW.IsSecretValue(interruptedBy) or interruptedBy)) then
+            self:ShowInterrupt(interruptedBy)
+        elseif not self.interruptShown then
+            self:HideCastBar()
+        end
     end
 end
 
@@ -992,19 +1031,8 @@ function GwUnitFrameMixin:OnEvent(event, unit, ...)
             self:UpdateHealthBar()
         elseif IsIn(event, "UNIT_MAXPOWER", "UNIT_POWER_FREQUENT", "UNIT_DISPLAYPOWER") then
             self:UpdatePowerBar()
-        elseif IsIn(event, "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_CHANNEL_START", "UNIT_SPELLCAST_EMPOWER_START") then
-            self:StartCastbar()
-        elseif GW.isModern and IsIn(event, "UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "UNIT_SPELLCAST_INTERRUPTIBLE") then
-            self:CastInterruptible(event)
-        elseif IsIn(event, "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_EMPOWER_UPDATE") then
-            self:StartCastbar()
-        elseif IsIn(event, "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_FAILED", "UNIT_SPELLCAST_EMPOWER_STOP") then
-            local interruptedBy = select(event == "UNIT_SPELLCAST_EMPOWER_STOP" and 4 or 3, ...)
-            if event == "UNIT_SPELLCAST_INTERRUPTED" or (IsIn(event, "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_EMPOWER_STOP") and (GW.IsSecretValue(interruptedBy) or interruptedBy)) then
-                self:ShowInterrupt(interruptedBy)
-            elseif not self.interruptShown then
-                self:HideCastBar()
-            end
+        elseif event:find("UNIT_SPELLCAST_", 1, true) then
+            self:OnCastEvent(event, ...)
         elseif event == "UNIT_FACTION" then
             self:UpdateHealthbarColor()
         elseif event == "UNIT_CONNECTION" then
@@ -1639,27 +1667,12 @@ local function LoadUnitFrame(unit, frameInvert)
     if not GW.isModern then -- on Modern the AuraContainer handles aura updates itself
         unitframe:RegisterUnitEvent("UNIT_AURA", unit)
     end
-    unitframe:RegisterUnitEvent("UNIT_SPELLCAST_START", unit)
-    unitframe:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_START", unit)
-    unitframe:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_STOP", unit)
-    unitframe:RegisterUnitEvent("UNIT_SPELLCAST_CHANNEL_UPDATE", unit)
-    unitframe:RegisterUnitEvent("UNIT_SPELLCAST_STOP", unit)
-    unitframe:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTED", unit)
-    unitframe:RegisterUnitEvent("UNIT_SPELLCAST_DELAYED", unit)
-    unitframe:RegisterUnitEvent("UNIT_SPELLCAST_FAILED", unit)
-    unitframe:RegisterUnitEvent("UNIT_SPELLCAST_NOT_INTERRUPTIBLE", unit)
-    unitframe:RegisterUnitEvent("UNIT_SPELLCAST_INTERRUPTIBLE", unit)
+    GW.RegisterUnitFrameCastEvents(unitframe, unit)
     unitframe:RegisterUnitEvent("UNIT_HEAL_PREDICTION", unit)
     unitframe:RegisterUnitEvent("UNIT_DISPLAYPOWER", unit)
 
     if GW.isModern or GW.Mists then
         unitframe:RegisterUnitEvent("UNIT_ABSORB_AMOUNT_CHANGED", unit)
-    end
-
-    if GW.Retail then
-        unitframe:RegisterUnitEvent("UNIT_SPELLCAST_EMPOWER_START", unit)
-        unitframe:RegisterUnitEvent("UNIT_SPELLCAST_EMPOWER_UPDATE", unit)
-        unitframe:RegisterUnitEvent("UNIT_SPELLCAST_EMPOWER_STOP", unit)
     end
 
     if GW.Classic or GW.TBC then

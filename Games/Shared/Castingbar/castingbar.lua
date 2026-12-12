@@ -809,6 +809,12 @@ local function AnchorPetCastbar()
     GwCastingBarPet:SetBasePoint("TOPLEFT", GwCastingBarPlayer.gwMover, "TOPLEFT", 0, GwCastingBarPlayer:GetHeight() + 20)
 end
 
+-- the cast bar inside the target style player frame replaces our player cast bar
+function GW.IsCastbarInPlayerFrame()
+    local unitframes = GW.settings.unitframes
+    return GW.settings.castingbar.enabled and unitframes.healthGlobe.enabled and unitframes.player.enabled and unitframes.player.showCastbar
+end
+
 local function LoadCastingBar(name, unit, showTradeSkills)
     UpdateSettings()
 
@@ -822,7 +828,7 @@ local function LoadCastingBar(name, unit, showTradeSkills)
     GwCastingBar:ApplySize()
     GwCastingBar:SetCastKind("cast")
 
-    if name == "GwCastingBarPlayer" then
+    if name == "GwCastingBarPlayer" or not GwCastingBarPlayer then
         RegisterMovableFrame(GwCastingBar, SHOW_ARENA_ENEMY_CASTBAR_TEXT, "castingbar", "Blizzard", nil, {GW.MoverOption.Scale})
         GwCastingBar:SetBasePoint("CENTER", GwCastingBar.gwMover, "CENTER", 0, 0)
     else

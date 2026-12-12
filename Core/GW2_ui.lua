@@ -669,7 +669,9 @@ local function evPlayerLogin(self)
     end
 
     if GW.settings.castingbar.enabled then
-        GW.LoadCastingBar("GwCastingBarPlayer", "player", true)
+        if not GW.IsCastbarInPlayerFrame() then
+            GW.LoadCastingBar("GwCastingBarPlayer", "player", true)
+        end
         GW.LoadCastingBar("GwCastingBarPet", "pet", false)
     end
 

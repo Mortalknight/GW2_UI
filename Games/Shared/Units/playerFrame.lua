@@ -25,6 +25,8 @@ function GwPlayerUnitFrameMixin:OnEvent(event, ...)
         self:SetUnitPortraitFrame()
     elseif event == "RESURRECT_REQUEST" then
         PlaySound(SOUNDKIT.UI_70_BOOST_THANKSFORPLAYING_SMALLER, "Master")
+    elseif event:find("UNIT_SPELLCAST_", 1, true) then
+        self:OnCastEvent(event, select(2, ...))
     end
 end
 
@@ -83,6 +85,12 @@ function GwPlayerUnitFrameMixin:ToggleSettings()
 
     self.classColor = GW.settings.unitframes.player.classColor
     self.showAbsorbBar = GW.settings.unitframes.player.showAbsorbBar
+    -- interrupts always show, like on our own player castbar
+    self.showCastbar = GW.IsCastbarInPlayerFrame()
+    self.showInterrupts = self.showCastbar
+    self.showCastingbarName = GW.settings.castingbar.showName
+    self.showCastingbarTimer = GW.settings.castingbar.showTimer
+    self:StartCastbar()
 
     self:SetScale(GW.settings.unitframes.player.scale)
     self:ApplyBarLayout()
@@ -189,6 +197,9 @@ local function LoadPlayerFrame()
     frame:RegisterUnitEvent("UNIT_FACTION", "player")
     frame:RegisterUnitEvent("UNIT_MAXPOWER", "player")
     frame:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
+    if GW.IsCastbarInPlayerFrame() then
+        GW.RegisterUnitFrameCastEvents(frame, "player")
+    end
 
     if GW.isModern then
         frame:RegisterEvent("WAR_MODE_STATUS_UPDATE")
@@ -247,13 +258,9 @@ local function LoadPlayerFrame()
 
     if not GW.settings.unitframes.player.pvpIndicator then pvp:Hide() end
 
+    frame.castingbarNormal.Pips = {}
+
     --hide unsed things from default target frame
-    frame.castingbarBackground:Hide()
-    frame.castingString:Hide()
-    frame.castingTimeString:Hide()
-    if frame.castingbar then frame.castingbar:Hide() end
-    if frame.castingbarSpark then frame.castingbarSpark:Hide() end
-    frame.castingbarNormal:Hide()
     frame.raidmarker:Hide()
     frame.prestigebg:Hide()
     frame.prestigeString:Hide()

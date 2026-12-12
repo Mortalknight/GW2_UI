@@ -1194,6 +1194,7 @@ GW.globalDefault = {
                 showResourceBar = false,
                 classColor = false,
                 showAbsorbBar = true,
+                showCastbar = false,
                 pvpIndicator = true,
                 energyManaTickHideOutOfCombat = false,
                 energyManaTick = true,
