@@ -60,6 +60,7 @@ end
 local function setProfile(profileName)
     if not profileName then return end
     GW.globalSettings:SetProfile(profileName)
+    GW.SaveEditModeLayout()
     C_UI.Reload()
 end
 
@@ -836,6 +837,7 @@ local function LoadSettingsProfileTab(container)
             text = L["Are you sure you want to load the default settings?\n\nAll previous settings will be lost."],
             OnAccept = function()
                 ResetToDefault()
+                GW.SaveEditModeLayout()
                 C_UI.Reload()
             end
         })

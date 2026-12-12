@@ -46,7 +46,6 @@ local tabTexs = {
 }
 
 local gw_fade_frames = {
-    QuickJoinToastButton,
     GeneralDockManager,
     ChatFrameChannelButton,
     ChatFrameToggleVoiceDeafenButton,
@@ -204,7 +203,6 @@ local function RebuildChatFadeFrames(position)
     wipe(gw_fade_frames)
     tinsert(gw_fade_frames, GeneralDockManager)
     if position == "LEFT" then
-        if QuickJoinToastButton then tinsert(gw_fade_frames, QuickJoinToastButton) end
         if ChatFrameChannelButton then tinsert(gw_fade_frames, ChatFrameChannelButton) end
         if ChatFrameToggleVoiceDeafenButton then tinsert(gw_fade_frames, ChatFrameToggleVoiceDeafenButton) end
         if ChatFrameToggleVoiceMuteButton then tinsert(gw_fade_frames, ChatFrameToggleVoiceMuteButton) end
@@ -293,6 +291,9 @@ function GW.UpdateChatButtonsPosition()
             social:SetPoint("RIGHT", GeneralDockManager, "LEFT", -6, 4)
             social.ClearAllPoints = GW.NoOp
             social.SetPoint = GW.NoOp
+        end
+        if QuickJoinToastButton then
+            QuickJoinToastButton:SetAlpha(GeneralDockManager:GetAlpha())
         end
     else
         local bar = EnsureControlsBar()
@@ -979,6 +980,12 @@ local function LoadChat()
             QuickJoinToastButton:SetPoint("RIGHT", GeneralDockManager, "LEFT", -6, 4)
         end
         QuickJoinToastButton.QueueCount:GwKill()
+        -- next to the dock it fades with the dock, a fade of its own could get out of step
+        hooksecurefunc(GeneralDockManager, "SetAlpha", function(_, alpha)
+            if not QuickJoinToastButton.gwInChatControlsBar then
+                QuickJoinToastButton:SetAlpha(alpha)
+            end
+        end)
         local _, _, fontFlags = QuickJoinToastButton.FriendCount:GetFont()
         QuickJoinToastButton.FriendCount:SetFont(_, 14, fontFlags)
         QuickJoinToastButton.FriendsButton:GwStripTextures(true)

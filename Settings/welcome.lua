@@ -1132,7 +1132,7 @@ local function ApplyExpressInstall()
 
     GW.ShowPopup({
         text = L["The recommended settings have been applied. The interface will now be reloaded."],
-        OnAccept = function() C_UI.Reload() end,
+        OnAccept = function() GW.SaveEditModeLayout() C_UI.Reload() end,
         button1 = ACCEPT,
         button2 = CANCEL,
     })
@@ -1654,7 +1654,7 @@ STEPS = RemoveHiddenSteps({
         title = L["Installation Complete"],
         desc = L["You have now finished installing GW2 UI!"],
         applyText = RELOADUI,
-        apply = function() C_UI.Reload() end,
+        apply = function() GW.SaveEditModeLayout() C_UI.Reload() end,
         isFinal = true,
         spotlight = "screen",
         buildContent = function(content)

@@ -67,7 +67,7 @@ local function LoadSlashCommands()
                 return
             end
             GW.ShowPopup({text =  GW.L["Are you sure you want to load the default settings?\n\nAll previous settings will be lost."],
-                OnAccept = function() GW.ResetToDefault(); C_UI.Reload() end}
+                OnAccept = function() GW.ResetToDefault(); GW.SaveEditModeLayout(); C_UI.Reload() end}
             )
         elseif msg == "error" then
             Gw2ErrorLog:Toggle()

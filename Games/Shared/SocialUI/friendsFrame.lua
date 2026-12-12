@@ -109,11 +109,14 @@ function GW.LoadSocialUIFrame()
         pos.point, _, pos.relativePoint, pos.xOfs, pos.yOfs = SocialUIFrame:GetPoint()
         GW.settings.windows.social.pos = pos
     end)
-    SocialUIFrame:HookScript("OnShow", function()
+    local function RestorePosition()
         local pos = GW.settings.windows.social.pos
         SocialUIFrame:ClearAllPoints()
         SocialUIFrame:SetPoint(pos.point, UIParent, pos.relativePoint, pos.xOfs, pos.yOfs)
-    end)
+    end
+    SocialUIFrame:HookScript("OnShow", RestorePosition)
+    -- side windows like the broadcast frame let blizzards panel manager place the window again
+    hooksecurefunc(SocialUIFrame, "TryRefreshUIPanelPositions", RestorePosition)
 
     GW.AddScaleHandle(SocialUIFrame, GW.settings.windows.social)
 

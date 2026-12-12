@@ -161,7 +161,7 @@ local function BuildSettingsWindow()
             -- changes still require one - the hint stays and toggling a setting
             -- back to its original state still clears it correctly
             reloadPopupInfo = {text = L["One or more of the changes you have made require a UI reload."],
-                OnAccept = function() C_UI.Reload() end,
+                OnAccept = function() GW.SaveEditModeLayout() C_UI.Reload() end,
                 button1 = ACCEPT,
                 button2 = CANCEL}
             reloadPopup = GW.ShowPopup(reloadPopupInfo)

@@ -581,9 +581,6 @@ local function evPlayerLogin(self)
     GW.LoadRaidMarkerCircle()
 
     --Create general skins
-    if GW.isModern then
-        GW.StoreGameMenuButton()
-    end
     if GW.settings.skins.mainMenu.enabled then
         GW.SkinMainMenu()
     else
@@ -876,9 +873,6 @@ local function evPlayerLoginLate()
         GW.SkinPossessBar(not GW.isModern or GW.settings.actionbars.barLayout)
     end
 
-    if not GW.isModern then
-        GW.SecureGameMenuLogoutButtons()
-    end
     GW.LoadEditModeLayout()
 
     -- scale the frames created in this stage too
@@ -1026,7 +1020,7 @@ local function gw_OnEvent(self, event, ...)
         local isGamepad = ... == Enum.InputDeviceInterfaceType.Gamepad
         if isGamepad ~= GW.loadedWithGamepadInterface then
             GW.ShowPopup({text = L["One or more of the changes you have made require a UI reload."],
-                OnAccept = function() C_UI.Reload() end,
+                OnAccept = function() GW.SaveEditModeLayout() C_UI.Reload() end,
                 button1 = ACCEPT,
                 button2 = CANCEL}
             )

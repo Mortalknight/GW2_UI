@@ -660,6 +660,7 @@ L["<Assign specializations>"] = "<Assign Specializations>"
 L["Bottom"] = true
 L["Health Bar Position"] = true
 L["One or more of the changes you have made require a UI reload."] = true
+L["GW2 UI has to set two values in your Edit Mode layout for its action bars: all 12 buttons on the main bar and whether empty slots are shown. Saving the layout blocks some of Blizzard's own buttons, like Logout in the game menu, until the next reload, so the interface is reloaded right after."] = true
 L["Vignettes"] = true
 L["Setup"] = true
 L["System info"] = "System Info"

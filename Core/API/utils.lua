@@ -206,115 +206,6 @@ function GW.CombatQueue:Queue(key, func, obj)
     end
 end
 
-local function StoreGameMenuButton()
-    GameMenuFrame.GwMenuButtons = {}
-    hooksecurefunc(GameMenuFrame, "Layout", function()
-        for button in GameMenuFrame.buttonPool:EnumerateActive() do
-            local text = button:GetText()
-            GameMenuFrame.GwMenuButtons[text] = button
-        end
-    end)
-end
-GW.StoreGameMenuButton = StoreGameMenuButton
-
--- Our layout apply taints what the game menu reads while wiring its buttons, so logout and exit get secure
--- /logout and /quit overlays. Those stay out of the game menu and leave its buttons before a fight: a
--- protected frame inside or anchored to it would lock the menu layout in combat. In combat the two buttons
--- are blizzards own again.
-local function SecureGameMenuLogoutButtons()
-    local overlays = {}
-
-    local function getOverlay(key, macroText, clickSound)
-        if overlays[key] then
-            return overlays[key]
-        end
-
-        local overlay = CreateFrame("Button", "GwGameMenuSecure" .. key .. "Button", UIParent, "SecureActionButtonTemplate")
-        overlay:SetAttribute("type", "macro")
-        overlay:SetAttribute("macrotext", macroText)
-        overlay:RegisterForClicks("LeftButtonUp")
-        overlay:SetAttribute("useOnKeyDown", false)
-        overlay.clickSound = clickSound
-
-        overlay:SetScript("OnEnter", function(self)
-            if self.menuButton then
-                self.menuButton:LockHighlight()
-                local onEnter = self.menuButton:GetScript("OnEnter")
-                if onEnter then onEnter(self.menuButton) end
-            end
-        end)
-        overlay:SetScript("OnLeave", function(self)
-            if self.menuButton then
-                self.menuButton:UnlockHighlight()
-                local onLeave = self.menuButton:GetScript("OnLeave")
-                if onLeave then onLeave(self.menuButton) end
-            end
-        end)
-        overlay:SetScript("PostClick", function(self, _, down)
-            if down then return end
-            PlaySound(self.clickSound)
-            HideUIPanel(GameMenuFrame)
-        end)
-        overlay:Hide()
-
-        overlays[key] = overlay
-        return overlay
-    end
-
-    local function ReleaseOverlays()
-        for _, overlay in pairs(overlays) do
-            overlay:Hide()
-            overlay:ClearAllPoints()
-            overlay.menuButton = nil
-        end
-    end
-
-    local function PlaceOverlays(menu)
-        if not menu.buttonPool or InCombatLockdown() then
-            return
-        end
-
-        local logoutText = menu.GetLogoutText and menu:GetLogoutText() or LOGOUT
-        for button in menu.buttonPool:EnumerateActive() do
-            local text = button:GetText()
-            local overlay
-            if text == logoutText then
-                overlay = getOverlay("Logout", "/logout", SOUNDKIT.IG_MAINMENU_LOGOUT)
-            elseif text == EXIT_GAME then
-                overlay = getOverlay("Quit", "/quit", SOUNDKIT.IG_MAINMENU_QUIT)
-            end
-
-            if overlay then
-                overlay.menuButton = button
-                overlay:ClearAllPoints()
-                overlay:SetAllPoints(button)
-                overlay:SetFrameStrata("FULLSCREEN_DIALOG")
-                overlay:SetShown(button:IsEnabled())
-            end
-        end
-    end
-
-    hooksecurefunc(GameMenuFrame, "InitButtons", PlaceOverlays)
-    GameMenuFrame:HookScript("OnHide", function()
-        if not InCombatLockdown() then
-            ReleaseOverlays()
-        end
-    end)
-
-    -- the regen disabled event still allows it, the overlays leave the menu before the lockdown
-    local combatWatcher = CreateFrame("Frame")
-    combatWatcher:RegisterEvent("PLAYER_REGEN_DISABLED")
-    combatWatcher:RegisterEvent("PLAYER_REGEN_ENABLED")
-    combatWatcher:SetScript("OnEvent", function(_, event)
-        if event == "PLAYER_REGEN_DISABLED" then
-            ReleaseOverlays()
-        elseif GameMenuFrame:IsShown() then
-            PlaceOverlays(GameMenuFrame)
-        end
-    end)
-end
-GW.SecureGameMenuLogoutButtons = SecureGameMenuLogoutButtons
-
 if UnitIsTapDenied == nil then
     function UnitIsTapDenied()
         if (UnitIsTapped("target")) and (not UnitIsTappedByPlayer("target")) then
@@ -1826,9 +1717,11 @@ local function SetLayoutSetting(system, setting, value)
 end
 
 -- our bars need two values from the players own edit mode layout: all 12 main bar buttons, and empty buttons that
--- really hide. Written only at login, a write later on taints blizzards layout info until the next reload;
+-- really hide. Saving taints blizzards layout info until the next reload, so a save is always followed by one;
 -- blizzards presets can not be edited and already show all buttons
-local function WriteActionBarSettings()
+local function GetActionBarLayoutChanges()
+    if not (GW.settings.actionbars.enabled and GW.settings.actionbars.barLayout) or GW.Gamepad.IsInterface() then return end
+
     local layoutInfo = C_EditMode.GetLayouts()
     local layouts = EditModePresetLayoutManager:GetCopyOfPresetLayouts()
     local layout = layoutInfo.layouts[layoutInfo.activeLayout - #layouts]
@@ -1860,28 +1753,47 @@ local function WriteActionBarSettings()
     end
     tAppendAll(layouts, layoutInfo.layouts)
     layoutInfo.layouts = layouts
-    C_EditMode.SaveLayouts(layoutInfo)
+    return layoutInfo
 end
 
-local function ApplyEditModeLayout()
+-- only call right before a reload
+local function SaveEditModeLayout()
+    if InCombatLockdown() then return end
+    local layoutInfo = GetActionBarLayoutChanges()
+    if layoutInfo then
+        C_EditMode.SaveLayouts(layoutInfo)
+    end
+end
+GW.SaveEditModeLayout = SaveEditModeLayout
+
+local function CheckEditModeLayout()
     if InCombatLockdown() then
-        GW.CombatQueue:Queue("GwApplyEditModeLayout", ApplyEditModeLayout)
+        GW.CombatQueue:Queue("GwCheckEditModeLayout", CheckEditModeLayout)
         return
     end
     if not EditModeManagerFrame.accountSettings then
-        C_Timer.After(0, ApplyEditModeLayout)
+        C_Timer.After(0, CheckEditModeLayout)
         return
     end
-    WriteActionBarSettings()
-
     if MirrorTimerContainer then
         MirrorTimerContainer:Show()
+    end
+    if GetActionBarLayoutChanges() then
+        GW.ShowPopup({
+            text = GW.L["GW2 UI has to set two values in your Edit Mode layout for its action bars: all 12 buttons on the main bar and whether empty slots are shown. Saving the layout blocks some of Blizzard's own buttons, like Logout in the game menu, until the next reload, so the interface is reloaded right after."],
+            OnAccept = function()
+                SaveEditModeLayout()
+                C_UI.Reload()
+            end,
+            button1 = ACCEPT,
+            button2 = CANCEL,
+        })
     end
 end
 
 local function LoadEditModeLayout()
     if GW.settings.actionbars.enabled and GW.settings.actionbars.barLayout and not GW.Gamepad.IsInterface() then
-        C_Timer.After(0, ApplyEditModeLayout)
+        C_Timer.After(0, CheckEditModeLayout)
     end
 end
 GW.LoadEditModeLayout = LoadEditModeLayout
