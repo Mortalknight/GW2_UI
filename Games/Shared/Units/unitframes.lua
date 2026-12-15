@@ -1033,6 +1033,8 @@ function GwUnitFrameMixin:OnEvent(event, unit, ...)
             self:UpdatePowerBar()
         elseif event:find("UNIT_SPELLCAST_", 1, true) then
             self:OnCastEvent(event, ...)
+        elseif event == "UNIT_CLASSIFICATION_CHANGED" then
+            self:SetUnitPortraitFrame()
         elseif event == "UNIT_FACTION" then
             self:UpdateHealthbarColor()
         elseif event == "UNIT_CONNECTION" then
@@ -1682,6 +1684,7 @@ local function LoadUnitFrame(unit, frameInvert)
     unitframe:RegisterUnitEvent("UNIT_FACTION", unit)
     unitframe:RegisterUnitEvent("UNIT_CONNECTION", unit)
     unitframe:RegisterUnitEvent("UNIT_PORTRAIT_UPDATE", unit)
+    unitframe:RegisterUnitEvent("UNIT_CLASSIFICATION_CHANGED", unit)
     unitframe:RegisterEvent("PORTRAITS_UPDATED")
     if unit == "target" then
         unitframe:RegisterEvent("PLAYER_TARGET_CHANGED")

@@ -580,4 +580,12 @@ function GW.SkinAddFriendFrame()
     AddFriendEntryFrameCancelButton:GwSkinButton(false, true)
     AddFriendEntryFrameCancelButton:GwSkinNegativeButton()
     GW.SkinEditBox(AddFriendNameEditBox)
+
+    if BattleNetInviteFrame then
+        BattleNetInviteFrame.Border:Hide()
+        BattleNetInviteFrame:GwCreateBackdrop(GW.BackdropTemplates.Default)
+        BattleNetInviteFrame.SendButton:GwSkinButton(false, true)
+        BattleNetInviteFrame.CancelButton:GwSkinButton(false, true)
+        BattleNetInviteFrame.CancelButton:GwSkinNegativeButton()
+    end
 end

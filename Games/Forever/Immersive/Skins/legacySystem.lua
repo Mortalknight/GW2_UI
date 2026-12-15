@@ -111,6 +111,8 @@ local function SkinChallengeCard(card)
     card.Description:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
     card.Description:GwLockTextColor(1, 1, 1)
     card.HiddenDescription:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
+    card.Description:SetPoint("RIGHT", card.Shield, "LEFT")
+    card.HiddenDescription:SetPoint("RIGHT", card.Shield, "LEFT")
     SkinChallengeIcon(card.Icon)
 
     card.PlusMinus:SetSize(16, 16)
