@@ -227,7 +227,6 @@ local function LoadRaid10Profile(panel)
         end
     end
 
-    -- retail only filter
     CreateAuraFilterSection(raid10, "raid10", "groupFrames.raid10.buffFilter", "groupFrames.raid10.debuffFilter", "groupFrames.raid10.showBuffs", "groupFrames.raid10.showDebuffs", "groupFrames.raid10.enabled")
     raid10:AddOption(DISPLAY_ONLY_DISPELLABLE_DEBUFFS, L["Only displays the debuffs that you are able to dispel."], {getterSetter = "groupFrames.raid10.onlyDispellableDebuffs", callback = function() GW.UpdateGridSettings("raid10") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid10.enabled"] = true, ["groupFrames.raid10.showDebuffs"] = true}, groupHeaderName = L["Debuffs"]})
     raid10:AddOption(L["Dungeon & Raid Debuffs"], L["Show important Dungeon & Raid debuffs"], {getterSetter = "groupFrames.raid10.showRaidInstanceDebuffs", callback = function() GW.UpdateGridSettings("raid10") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid10.enabled"] = true}, groupHeaderName = L["Debuffs"]})
@@ -331,7 +330,6 @@ local function LoadRaid25Profile(panel)
         end
     end
 
-    -- retail only filter
     CreateAuraFilterSection(raid25, "raid25", "groupFrames.raid25.buffFilter", "groupFrames.raid25.debuffFilter", "groupFrames.raid25.showBuffs", "groupFrames.raid25.showDebuffs", "groupFrames.raid25.enabled")
     raid25:AddOption(DISPLAY_ONLY_DISPELLABLE_DEBUFFS, L["Only displays the debuffs that you are able to dispel."], {getterSetter = "groupFrames.raid25.onlyDispellableDebuffs", callback = function() GW.UpdateGridSettings("raid25") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid25.enabled"] = true, ["groupFrames.raid25.showDebuffs"] = true}, groupHeaderName = L["Debuffs"]})
     raid25:AddOption(L["Dungeon & Raid Debuffs"], L["Show important Dungeon & Raid debuffs"], {getterSetter = "groupFrames.raid25.showRaidInstanceDebuffs", callback = function() GW.UpdateGridSettings("raid25") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid25.enabled"] = true}, groupHeaderName = L["Debuffs"]})
@@ -435,7 +433,6 @@ local function LoadRaid40Profile(panel)
         end
     end
 
-    -- retail only filter
     CreateAuraFilterSection(raid40, "raid40", "groupFrames.raid40.buffFilter", "groupFrames.raid40.debuffFilter", "groupFrames.raid40.showBuffs", "groupFrames.raid40.showDebuffs", "groupFrames.raid40.enabled")
     raid40:AddOption(DISPLAY_ONLY_DISPELLABLE_DEBUFFS, L["Only displays the debuffs that you are able to dispel."], {getterSetter = "groupFrames.raid40.onlyDispellableDebuffs", callback = function() GW.UpdateGridSettings("raid40") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid40.enabled"] = true, ["groupFrames.raid40.showDebuffs"] = true}, groupHeaderName = L["Debuffs"]})
     raid40:AddOption(L["Dungeon & Raid Debuffs"], L["Show important Dungeon & Raid debuffs"], {getterSetter = "groupFrames.raid40.showRaidInstanceDebuffs", callback = function() GW.UpdateGridSettings("raid40") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid40.enabled"] = true}, groupHeaderName = L["Debuffs"]})
@@ -538,7 +535,6 @@ local function LoadMaintankProfile(panel)
         end
     end
 
-    -- retail only filter
     CreateAuraFilterSection(tank, "maintank", "groupFrames.maintank.buffFilter", "groupFrames.maintank.debuffFilter", "groupFrames.maintank.showBuffs", "groupFrames.maintank.showDebuffs", "groupFrames.maintank.enabled")
     tank:AddOption(DISPLAY_ONLY_DISPELLABLE_DEBUFFS, L["Only displays the debuffs that you are able to dispel."], {getterSetter = "groupFrames.maintank.onlyDispellableDebuffs", callback = function() GW.UpdateGridSettings("maintank") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.maintank.enabled"] = true, ["groupFrames.maintank.showDebuffs"] = true}, groupHeaderName = L["Debuffs"]})
     tank:AddOption(L["Dungeon & Raid Debuffs"], L["Show important Dungeon & Raid debuffs"], {getterSetter = "groupFrames.maintank.showRaidInstanceDebuffs", callback = function() GW.UpdateGridSettings("maintank") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.maintank.enabled"] = true}, groupHeaderName = L["Debuffs"]})
@@ -632,7 +628,6 @@ local function LoadRaidPetProfile(panel)
         end
     end
 
-    -- retail only filter
     CreateAuraFilterSection(p, "raidPet", "groupFrames.raidPet.buffFilter", "groupFrames.raidPet.debuffFilter", "groupFrames.raidPet.showBuffs", "groupFrames.raidPet.showDebuffs", "groupFrames.raidPet.enabled")
     p:AddOption(DISPLAY_ONLY_DISPELLABLE_DEBUFFS, L["Only displays the debuffs that you are able to dispel."], {getterSetter = "groupFrames.raidPet.onlyDispellableDebuffs", callback = function() GW.UpdateGridSettings("raidPet") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raidPet.enabled"] = true, ["groupFrames.raidPet.showDebuffs"] = true}, groupHeaderName = L["Debuffs"]})
     p:AddOption(L["Dungeon & Raid Debuffs"], L["Show important Dungeon & Raid debuffs"], {getterSetter = "groupFrames.raidPet.showRaidInstanceDebuffs", callback = function() GW.UpdateGridSettings("raidPet") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raidPet.enabled"] = true}, groupHeaderName = L["Debuffs"]})
@@ -753,7 +748,6 @@ local function LoadPartyProfile(panel)
         end
     end
 
-    -- retail only filter
     CreateAuraFilterSection(party, "party", "groupFrames.party.buffFilter", "groupFrames.party.debuffFilter", "groupFrames.party.showBuffs", "groupFrames.party.showDebuffs", "PARTY_GRID_ACTIVE")
     party:AddOption(DISPLAY_ONLY_DISPELLABLE_DEBUFFS, L["Only displays the debuffs that you are able to dispel."], {getterSetter = "groupFrames.party.onlyDispellableDebuffs", callback = function() GW.UpdateGridSettings("party") end, dependence = {["groupFrames.enabled"] = true, ["PARTY_GRID_ACTIVE"] = true, ["groupFrames.party.showDebuffs"] = true}, groupHeaderName = L["Debuffs"]})
     party:AddOption(L["Dungeon & Raid Debuffs"], L["Show important Dungeon & Raid debuffs"], {getterSetter = "groupFrames.party.showRaidInstanceDebuffs", callback = function() GW.UpdateGridSettings("party") end, dependence = {["groupFrames.enabled"] = true, ["PARTY_GRID_ACTIVE"] = true}, groupHeaderName = L["Debuffs"]})
@@ -854,7 +848,6 @@ local function LoadPartyPetProfile(panel)
         end
     end
 
-    -- retail only filter
     CreateAuraFilterSection(p, "partyPet", "groupFrames.partyPet.buffFilter", "groupFrames.partyPet.debuffFilter", "groupFrames.partyPet.showBuffs", "groupFrames.partyPet.showDebuffs", "groupFrames.partyPet.enabled")
     p:AddOption(DISPLAY_ONLY_DISPELLABLE_DEBUFFS, L["Only displays the debuffs that you are able to dispel."], {getterSetter = "groupFrames.partyPet.onlyDispellableDebuffs", callback = function() GW.UpdateGridSettings("partyPet") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.partyPet.enabled"] = true,  ["PARTY_GRID_ACTIVE"] = true, ["groupFrames.partyPet.showDebuffs"] = true}, groupHeaderName = L["Debuffs"]})
     p:AddOption(L["Dungeon & Raid Debuffs"], L["Show important Dungeon & Raid debuffs"], {getterSetter = "groupFrames.partyPet.showRaidInstanceDebuffs", callback = function() GW.UpdateGridSettings("partyPet") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.partyPet.enabled"] = true,  ["PARTY_GRID_ACTIVE"] = true}, groupHeaderName = L["Debuffs"]})
