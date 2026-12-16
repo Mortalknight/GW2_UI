@@ -23,6 +23,7 @@ local function ResetLandMark(_, self)
     self:ClearAllPoints()
     self:Hide()
     self.IconBackground:SetVertexColor(1, 1, 1)
+    self.icon:SetVertexColor(1, 1, 1)
     self.icon:SetTexCoord(0, 1, 0, 1)
     self.icon:SetTexture(nil)
     self.icon:SetSize(20, 20)
@@ -97,6 +98,13 @@ function GwBattlegroundLandmarkMixin:IconOverrider(icon)
     return true
 end
 
+local function SetFlagIcon(f)
+    f.icon:SetTexture("Interface/AddOns/GW2_UI/Textures/battleground/objective-icons.png")
+    f.icon:SetTexCoord(0.25, 0.5, 0.5, 1)
+    f.icon:SetSize(32, 32)
+    f.icon:SetVertexColor(0, 0, 0)
+end
+
 -- bases and flag carriers share the row, so the width follows both counts
 local function UpdateMidWidth(self)
     self.MID:SetWidth(36 * math.max((self.poiCount or 0) + (self.flagCount or 0), 1))
@@ -113,6 +121,7 @@ function BattlegroundHudMixin:UpdateTextFlags()
             local f = self.flagFramePool:Acquire()
             f:SetPoint("CENTER", self.MID, "BOTTOMLEFT", 36 * (counter + (self.poiCount or 0)) + 18, self.hasTimer and 32 or 45)
             f.IconBackground:SetVertexColor(TEXT_SCORE_COLORS[side]:GetRGB())
+            SetFlagIcon(f)
             f:Show()
             counter = counter + 1
         end
@@ -234,6 +243,18 @@ end
 
 function BattlegroundHudMixin:GetPoints(widget)
     local widgetID = widget and widget.widgetID
+    if widgetID and self.activeBg and widgetID == self.activeBg.flagRow then
+        -- the first icon of each side is the flag, shown while that side holds it; alliance is left in the widget
+        local info = C_UIWidgetManager.GetDoubleStateIconRowVisualizationInfo(widgetID)
+        if not info then return false end
+        local alliance = info.leftIcons[1] and info.leftIcons[1].iconState == Enum.IconState.ShowState1 or false
+        local horde = info.rightIcons[1] and info.rightIcons[1].iconState == Enum.IconState.ShowState1 or false
+        if self.flagCarriers.scoreRight ~= alliance or self.flagCarriers.scoreLeft ~= horde then
+            self.flagCarriers.scoreRight, self.flagCarriers.scoreLeft = alliance, horde
+            self:UpdateTextFlags()
+        end
+        return false
+    end
     local flagScore = self.activeBg and self.activeBg.textScores and self.activeBg.textScores[widgetID]
     if flagScore then
         local info = C_UIWidgetManager.GetIconAndTextWidgetVisualizationInfo(widgetID)
@@ -344,6 +365,10 @@ function BattlegroundHudMixin:PointsAndPoiOnEvent(event, ...)
     end
     self.poiCount = counter
     UpdateMidWidth(self)
+    -- the flag sits behind the bases
+    if self.activeBg.flagRow then
+        self:UpdateTextFlags()
+    end
 end
 
 function BattlegroundHudMixin:OnlyPointsOnEvent(event, ...)
@@ -404,6 +429,7 @@ function BattlegroundHudMixin:TimerFlagOnUpdate(elapsed)
                 else
                     f.IconBackground:SetVertexColor(1, 1, 1)
                 end
+                SetFlagIcon(f)
                 f:Show()
                 counter = counter + 1
             end
@@ -417,7 +443,8 @@ local function RefreshFromWidgets(hud)
     local setID = C_UIWidgetManager.GetTopCenterWidgetSetID()
     if setID then
         for _, widget in ipairs(C_UIWidgetManager.GetAllWidgetsBySetID(setID)) do
-            if widget.widgetType == Enum.UIWidgetVisualizationType.DoubleStatusBar or widget.widgetType == Enum.UIWidgetVisualizationType.IconAndText then
+            if widget.widgetType == Enum.UIWidgetVisualizationType.DoubleStatusBar or widget.widgetType == Enum.UIWidgetVisualizationType.IconAndText
+                or widget.widgetType == Enum.UIWidgetVisualizationType.DoubleStateIconRow then
                 hud:GetPoints(widget)
             end
         end
@@ -615,7 +642,12 @@ local function LoadBattlegrounds()
                 --[29] = {[1] = 0,    [2] = 0.25, [3] = 0.5,  [4] = 1,  normalState = 26},
                 --[30] = {[1] = 0,    [2] = 0.25, [3] = 0.5,  [4] = 1,  normalState = 26}
             }
-        }
+        },
+        [2997] = { --Darkspear
+            OnEvent = BattlegroundHudMixin.PointsAndPoiOnEvent,
+            -- forever gives the carrier no pvp classification, the icon row of the widget knows who holds the flag
+            flagRow = 7860,
+        },
     }
 
     hudManager.battlegroundHud.leftFlag:SetVertexColor(GW.Colors.FactionColors.Horde:GetRGB())
