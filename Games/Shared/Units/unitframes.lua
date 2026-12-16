@@ -1694,11 +1694,13 @@ local function LoadUnitFrame(unit, frameInvert)
     end
 
     if unit == "target" then
-        unitframe.feedbackText = unitframe:CreateFontString(nil, "OVERLAY")
-        unitframe.feedbackText:SetFont(DAMAGE_TEXT_FONT, 20, "")
+        local feedbackFrame = CreateFrame("Frame", nil, unitframe)
+        feedbackFrame:SetFrameLevel(unitframe.healthContainer:GetFrameLevel() + 20)
+        unitframe.feedbackText = feedbackFrame:CreateFontString(nil, "OVERLAY")
+        unitframe.feedbackText:SetFont(DAMAGE_TEXT_FONT, 14, "")
         unitframe.feedbackText:SetPoint("CENTER", unitframe.portrait, "CENTER")
         unitframe.feedbackText:Hide()
-        unitframe.feedbackFontHeight = 20
+        unitframe.feedbackFontHeight = 14
         unitframe:ToggleTargetFrameCombatFeedback()
     end
 

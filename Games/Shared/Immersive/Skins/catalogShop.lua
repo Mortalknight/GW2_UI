@@ -32,6 +32,8 @@ local function ApplyCatalogShopSkin()
     local productDetails = frame.ProductDetailsContainerFrame
     productDetails.BackButton:GwSkinButton(false, true)
     GW.HandleTrimScrollBar(productDetails.DetailsProductContainerFrame.ProductsScrollBoxContainer.ScrollBar)
+
+    GW.Tooltip.SetStyle(CatalogShopTooltip)
 end
 
 local function LoadCatalogShopSkin()

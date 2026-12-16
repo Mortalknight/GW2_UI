@@ -790,8 +790,8 @@ GW.globalDefault = {
                 pos = {
                     point = "BOTTOM",
                     relativePoint = "BOTTOM",
-                    xOfs = -110,
-                    yOfs = 120,
+                    xOfs = 0,
+                    yOfs = 300,
                     hasMoved = false,
                 },
             },
