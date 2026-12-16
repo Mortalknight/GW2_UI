@@ -28,7 +28,7 @@ local function LoadNotificationsPanel(sWindow)
         tinsert(soundKeys, sound)
     end
 
-    p:AddOption(ENABLE, L["Alert Frames"], {getterSetter = "notifications.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
+    p:AddOption(ENABLE, L["Shows GW2 UI notifications for level ups, new spells, mail, rares and more."], {getterSetter = "notifications.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
     p:AddOption(PLAYER_LEVEL_UP, nil, {getterSetter = "notifications.levelUp.enabled", previewFunc = GW.AlertPreviews.LEVEL_UP, dependence = {["notifications.enabled"] = true}})
     p:AddOptionDropdown(nil, nil, {getterSetter = "notifications.levelUp.sound", optionsList = soundKeys, optionNames = soundKeys, dependence = {["notifications.enabled"] = true, ["notifications.levelUp.enabled"] = true}, hasSound = true, noNewLine = true})
 

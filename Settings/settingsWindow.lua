@@ -4,6 +4,35 @@ local L = GW.L
 
 GwSettingsWindowMixin = {}
 
+-- wow opens no links, the popup offers the url to copy. Returns the last button to anchor more to.
+function GW.AddSettingsLinkButtons(parent, anchor)
+    for _, link in ipairs({
+        {key = "github", text = "GitHub", url = "https://github.com/Mortalknight/GW2_UI"},
+        {key = "discord", text = L["Join Discord"], url = "https://discord.gg/MZZtRWt"},
+    }) do
+        local button = CreateFrame("Button", nil, parent)
+        button:SetSize(22, 22)
+        button:SetPoint("RIGHT", anchor, "LEFT", -6, 0)
+        button:SetNormalTexture("Interface/AddOns/GW2_UI/textures/uistuff/settings-" .. link.key .. "-normal.png")
+        button:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/uistuff/settings-" .. link.key .. "-hover.png")
+        button:SetScript("OnClick", function()
+            GW.ShowPopup({text = link.text,
+                hasEditBox = true,
+                inputText = link.url,
+                EditBoxOnEscapePressed = function(popup) popup:Hide() end,
+                hideOnEscape = true})
+        end)
+        button:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(link.text, GW.Colors.TextColors.LightHeader:GetRGB())
+            GameTooltip:Show()
+        end)
+        button:SetScript("OnLeave", GameTooltip_Hide)
+        anchor = button
+    end
+    return anchor
+end
+
 function GwSettingsWindowMixin:AddTab(icon, panel)
     local tabButton = CreateFrame("Button", nil, self.tabBar, "GwSettingsTabButtonTemplate")
     tabButton.icon:SetTexture(icon)
@@ -95,32 +124,30 @@ local function BuildSettingsWindow()
     settingsContainer.flavorString:SetText(GW.GetClientFlavorName())
     settingsContainer.headerString:SetText(CHAT_CONFIGURATION)
 
-    -- wow opens no links, the popup offers the url to copy
-    local anchor = settingsContainer.close
-    for _, link in ipairs({
-        {key = "github", text = "GitHub", url = "https://github.com/Mortalknight/GW2_UI"},
-        {key = "discord", text = L["Join Discord"], url = "https://discord.gg/MZZtRWt"},
-    }) do
-        local button = CreateFrame("Button", nil, settingsContainer)
-        button:SetSize(22, 22)
-        button:SetPoint("RIGHT", anchor, "LEFT", -6, 0)
-        button:SetNormalTexture("Interface/AddOns/GW2_UI/textures/uistuff/settings-" .. link.key .. "-normal.png")
-        button:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/uistuff/settings-" .. link.key .. "-hover.png")
-        button:SetScript("OnClick", function()
-            GW.ShowPopup({text = link.text,
-                hasEditBox = true,
-                inputText = link.url,
-                EditBoxOnEscapePressed = function(popup) popup:Hide() end,
-                hideOnEscape = true})
-        end)
-        button:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
-            GameTooltip:SetText(link.text, GW.Colors.TextColors.LightHeader:GetRGB())
-            GameTooltip:Show()
-        end)
-        button:SetScript("OnLeave", GameTooltip_Hide)
-        anchor = button
-    end
+    local newMenu = CreateFrame("Button", nil, settingsContainer)
+    newMenu:SetSize(150, 20)
+    newMenu:SetPoint("RIGHT", GW.AddSettingsLinkButtons(settingsContainer, settingsContainer.close), "LEFT", -10, 0)
+    local badge = newMenu:CreateFontString(nil, "OVERLAY")
+    badge:SetFont(UNIT_NAME_FONT, 10)
+    badge:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    badge:SetPoint("RIGHT", -4, 0)
+    badge:SetText(L["Beta"])
+    local badgeBg = newMenu:CreateTexture(nil, "ARTWORK")
+    badgeBg:SetColorTexture(GW.Colors.Accent:GetRGB())
+    badgeBg:SetPoint("TOPLEFT", badge, -4, 2)
+    badgeBg:SetPoint("BOTTOMRIGHT", badge, 4, -2)
+    newMenu.text = newMenu:CreateFontString(nil, "OVERLAY")
+    newMenu.text:SetFont(UNIT_NAME_FONT, 12)
+    newMenu.text:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+    newMenu.text:SetPoint("RIGHT", badge, "LEFT", -10, 0)
+    newMenu.text:SetText(L["New menu"])
+    newMenu:SetScript("OnEnter", function(self) self.text:SetTextColor(GW.Colors.FallbackWhite:GetRGB()) end)
+    newMenu:SetScript("OnLeave", function(self) self.text:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB()) end)
+    newMenu:SetScript("OnClick", function()
+        settingsContainer.switching = true
+        GW.ShowSettingsHub()
+        settingsContainer.switching = false
+    end)
 
     -- live "reload required" hint in the header with the pending settings as tooltip
     local reloadIndicator = CreateFrame("Frame", nil, settingsContainer)
@@ -156,7 +183,7 @@ local function BuildSettingsWindow()
 
     settingsContainer:SetScript("OnHide", function()
         GW.CloseActiveSettingsPreview()
-        if not GW.InMoveHudMode and GW.ShowRlPopup then
+        if not settingsContainer.switching and not GW.InMoveHudMode and GW.ShowRlPopup then
             -- the pending list is NOT cleared here: if the reload is declined, the
             -- changes still require one - the hint stays and toggling a setting
             -- back to its original state still clears it correctly

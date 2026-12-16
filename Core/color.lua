@@ -4,6 +4,8 @@ local GW = select(2, ...)
 GW.Colors.TextColors = {
     LightHeader = CreateColor(1, 0.9450, 0.8196),
     Guild = CreateColor(0, 1, 16 / 255),
+    WindowTitle = CreateColor(1, 0.93, 0.73),
+    Warning = CreateColor(1, 0.65, 0.1),
 }
 
 -- wine red: the dominant tone of the settings panel background (settingspanelbg.png,

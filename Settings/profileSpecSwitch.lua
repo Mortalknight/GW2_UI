@@ -119,6 +119,49 @@ local function ToggleButtons(panel, isActive, deactivate)
     end
 end
 
+-- the profiles of the account as radio buttons, the checked one is used in that spec
+local function SetupSpecProfileDropdown(dropDown, spec)
+    dropDown:SetupMenu(function(drowpdown, rootDescription)
+        local profiles = GW.globalSettings:GetProfiles()
+        local buttonSize = 20
+        local maxButtons = 7
+        rootDescription:SetScrollMode(buttonSize * maxButtons)
+
+        for _, profile in pairs(profiles) do
+            local function IsSelected(data)
+                return GW.globalSettings:GetDualSpecProfile(data.specId) == data.profileName
+            end
+            local function SetSelected(data)
+                GW.globalSettings:SetDualSpecProfile(data.profileName, data.specId)
+            end
+
+            local radio = rootDescription:CreateRadio(profile, IsSelected, SetSelected, {specId = spec, profileName = profile})
+            radio:AddInitializer(function(button, description, menu)
+                GW.BlizzardDropdownRadioButtonInitializer(button, description, menu, IsSelected, {specId = spec, profileName = profile})
+            end)
+        end
+    end)
+end
+
+local function SetSpecProfilesEnabled(enabled)
+    GW.globalSettings:SetDualSpecEnabled(enabled)
+    ToggleButtons(settingsPanel, enabled)
+end
+
+-- for the new settings menu: the specs, the active one and why spec profiles are not available
+GW.SpecProfiles = {
+    SetupDropdown = SetupSpecProfileDropdown,
+    SetEnabled = SetSpecProfilesEnabled,
+    GetInfo = function()
+        local reason
+        if currentSpec == 0 then
+            local _, why = CanPlayerUseTalentSpecUI()
+            reason = (why and why ~= "") and why or TALENT_MICRO_BUTTON_NO_SPEC
+        end
+        return numSpecs, specNames, currentSpec, reason
+    end,
+}
+
 local function InititateProfileSpecSwitchSettings(panel)
     settingsPanel = panel
     local desc = L["When enabled, your profile will be set to the specified profile when you change specialization."]
@@ -128,9 +171,7 @@ local function InititateProfileSpecSwitchSettings(panel)
     settingsPanel.profileSpec.enabled.desc:SetFont(UNIT_NAME_FONT, 8)
     settingsPanel.profileSpec.enabled.title:SetText(L["Enable spec profiles"])
     settingsPanel.profileSpec.enabled.checkbutton:SetScript("OnClick", function(self)
-        local isChecked = self:GetChecked()
-        GW.globalSettings:SetDualSpecEnabled(isChecked)
-        ToggleButtons(panel, isChecked)
+        SetSpecProfilesEnabled(self:GetChecked())
     end)
 
     -- add spec buttons here
@@ -172,35 +213,13 @@ local function InititateProfileSpecSwitchSettings(panel)
         dropDown:SetSize(150, 25)
         dropDown:SetPoint("BOTTOMLEFT", settingsPanel.profileSpec, "BOTTOMLEFT", (5 + (i - 1) * 145), 3)
 
-        dropDown:SetupMenu(function(drowpdown, rootDescription)
-            local profiles = GW.globalSettings:GetProfiles()
-            local buttonSize = 20
-            local maxButtons = 7
-            rootDescription:SetScrollMode(buttonSize * maxButtons)
-
-            for _, profile in pairs(profiles) do
-                local function IsSelected(data)
-                    return GW.globalSettings:GetDualSpecProfile(data.specId) == data.profileName
-                end
-                local function SetSelected(data)
-                    GW.globalSettings:SetDualSpecProfile(data.profileName, data.specId)
-                end
-
-                local radio = rootDescription:CreateRadio(profile, IsSelected, SetSelected, {specId = i, profileName = profile})
-                radio:AddInitializer(function(button, description, menu)
-                    GW.BlizzardDropdownRadioButtonInitializer(button, description, menu, IsSelected, {specId = i, profileName = profile})
-                end)
-            end
-        end)
+        SetupSpecProfileDropdown(dropDown, i)
 
         settingsPanel.profileSpec.dropdown[i - 1] = dropDown
     end
     -- set button state
-    if currentSpec == 0 then
-        local _, reason = CanPlayerUseTalentSpecUI()
-        if not reason or reason == "" then
-            reason = TALENT_MICRO_BUTTON_NO_SPEC
-        end
+    local _, _, _, reason = GW.SpecProfiles.GetInfo()
+    if reason then
         desc = desc .. "\n" .. RED_FONT_COLOR:WrapTextInColorCode(reason)
         ToggleButtons(settingsPanel, false, true)
     else

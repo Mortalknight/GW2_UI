@@ -1,0 +1,1364 @@
+---@class GW2
+local GW = select(2, ...)
+local L = GW.L
+
+-- the new settings menu, runs next to the old one (/gw2 new). It shows the option widgets
+-- of the old panels: a widget it shows is borrowed and goes back to its panel on hide.
+local S
+local hub
+local areas
+local ROW_W
+local TOP_EXTENT = 70
+local TITLE_EXTENT = 34
+local NAV_W = 220
+local TILE_W, TILE_H, TILE_GAP = 195, 72, 10
+local GRID_W = 4 * TILE_W + 3 * TILE_GAP
+
+local function IsHeader(opt)
+    return opt.optionType == "header" or opt.optionType == "subHeader"
+end
+
+local function HasContent(opts)
+    for _, opt in ipairs(opts) do
+        if not IsHeader(opt) and opt.optionType ~= "note" then return true end
+    end
+    return false
+end
+
+local function ResolveAreas()
+    local panels = {}
+    for panel in pairs(GW.SettingsWidgetRegistry.byPanel) do
+        if panel.panelId then panels[panel.panelId] = panel end
+    end
+
+    local taken = {}
+    for _, filtered in ipairs({true, false}) do
+        for _, area in ipairs(GW.SettingsHubAreas) do
+            for _, section in ipairs(area.sections) do
+                section.opts = section.opts or {}
+                local panel = panels[section.panel]
+                if panel and (section.filter ~= nil) == filtered then
+                    section.panelFrame = panel
+                    local header
+                    for _, opt in ipairs(panel.gwOptions or {}) do
+                        if opt.optionType == "header" then header = opt.name end
+                        if not taken[opt] and (not filtered or section.filter(opt, header)) then
+                            taken[opt] = true
+                            tinsert(section.opts, opt)
+                        end
+                    end
+                end
+            end
+        end
+    end
+
+    local list = {}
+    for _, area in ipairs(GW.SettingsHubAreas) do
+        area.shownSections = {}
+        for _, section in ipairs(area.sections) do
+            if section.panelFrame and HasContent(section.opts) then
+                local crumb = section.panelFrame.breadcrumb:GetText()
+                local header = section.panelFrame.header:GetText()
+                section.name = section.name
+                    or (crumb and crumb ~= "" and crumb ~= GENERAL and crumb)
+                    or (header and header ~= GENERAL and header ~= area.name and header)
+                    or GENERAL
+                section.area = area
+                tinsert(area.shownSections, section)
+            end
+        end
+        area.topOpts = {}
+        for _, top in ipairs(area.top) do
+            local key, label = top, nil
+            if type(top) == "table" then
+                key, label = top[1], top[2]
+            end
+            local entries = GW.SettingsWidgetRegistry.byOptionName[key]
+            if entries and entries[1] then
+                tinsert(area.topOpts, {opt = entries[1].opt, label = label})
+            end
+        end
+        if #area.shownSections > 0 then
+            tinsert(list, area)
+        end
+    end
+    return list
+end
+
+-- =========================
+-- Rows
+-- =========================
+local function ReleaseRow(row)
+    if row.labeled then
+        row.labeled.title:SetText(row.labeledText)
+        row.labeled = nil
+    end
+    for _, key in ipairs({"leftAssigned", "rightAssigned"}) do
+        local w = row[key]
+        if w then
+            if w:GetParent() == row then
+                w.__gwBorrowed = nil
+                S.StashWidget(w, w.gwPanel)
+            end
+            row[key] = nil
+        end
+    end
+    S.SetRowMasterToggleSeparatorShown(row, false)
+    if row.titleButton then row.titleButton:Hide() end
+    if row.desc then row.desc:SetText("") end
+    if row.card then row.card:Hide() end
+end
+
+local function Borrow(row, key, opt)
+    local w = S.CreateOrGetOptionWidget(opt.gwPanel, opt)
+    if not w then return end
+    w.__gwBorrowed = hub
+    row[key] = w
+    hub.touched[opt.gwPanel] = true
+    return w
+end
+
+local function InitTitleRow(row, item)
+    if not row.titleButton then
+        local button = CreateFrame("Button", nil, row)
+        button:SetAllPoints()
+        button.text = button:CreateFontString(nil, "OVERLAY")
+        button.text:SetFont(DAMAGE_TEXT_FONT, 16)
+        button.text:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+        button.text:SetPoint("LEFT", S.ROW_PAD_X, -4)
+        button.line = button:CreateTexture(nil, "ARTWORK")
+        button.line:SetColorTexture(GW.Colors.SkinColors.HeaderBorder:GetRGBA())
+        button.line:SetHeight(1)
+        button.line:SetPoint("BOTTOMLEFT", S.ROW_PAD_X, 2)
+        button.line:SetPoint("BOTTOMRIGHT", -S.ROW_PAD_X, 2)
+        button:SetScript("OnEnter", function(self) self.text:SetTextColor(GW.Colors.FallbackWhite:GetRGB()) end)
+        button:SetScript("OnLeave", function(self) self.text:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB()) end)
+        button:SetScript("OnClick", function(self) hub:OpenArea(self.section.area, self.section) end)
+        row.titleButton = button
+    end
+    row.titleButton.section = item.section
+    row.titleButton.text:SetText(item.section.area.name .. "  " .. GW.Colors.SkinColors.SubText:WrapTextInColorCode(">") .. "  " .. item.section.name)
+    row.titleButton:Show()
+end
+
+local function InitTopRow(row, item)
+    if not row.card then
+        row.card = row:CreateTexture(nil, "BACKGROUND")
+        row.card:SetColorTexture(GW.Colors.SkinColors.Chip:GetRGBA())
+        row.card:SetPoint("TOPLEFT", 2, -2)
+        row.card:SetPoint("BOTTOMRIGHT", -2, 4)
+        row.desc = row:CreateFontString(nil, "OVERLAY")
+        row.desc:SetFont(UNIT_NAME_FONT, 12)
+        row.desc:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+        row.desc:SetJustifyH("LEFT")
+        row.desc:SetJustifyV("TOP")
+        row.desc:SetWidth(S.CONTENT_W - 8)
+        row.desc:SetPoint("TOPLEFT", S.ROW_PAD_X + 4, -38)
+        row.desc:SetMaxLines(2)
+    end
+    row.card:Show()
+    local w = Borrow(row, "leftAssigned", item.opt)
+    if not w then return end
+    w:ClearAllPoints()
+    w:SetParent(row)
+    w:SetPoint("TOPLEFT", S.ROW_PAD_X, -S.ROW_PAD_Y)
+    w:SetSize(S.NeedsFullRowWidth(w) and S.CONTENT_W or math.floor((S.CONTENT_W - 8) / 2), 24)
+    w:Show()
+    if item.label then
+        row.labeled, row.labeledText = w, w.title:GetText()
+        w.title:SetText(item.label)
+    end
+    row.desc:SetText(item.opt.desc or "")
+end
+
+local function InitRow(row, item)
+    ReleaseRow(row)
+    row:SetWidth(ROW_W)
+
+    if item.kind == "masterToggleSeparator" then
+        S.SetRowMasterToggleSeparatorShown(row, true)
+        return
+    elseif item.kind == "groupGap" then
+        return
+    elseif item.kind == "title" then
+        InitTitleRow(row, item)
+        return
+    elseif item.kind == "top" then
+        InitTopRow(row, item)
+        return
+    end
+
+    local leftOpt, rightOpt = item.cols[1], item.cols[2]
+    local leftW = Borrow(row, "leftAssigned", leftOpt)
+    local rightW = rightOpt and not leftOpt.forceNewLine and Borrow(row, "rightAssigned", rightOpt)
+    if leftW and rightW then
+        S.AnchorLeftHalf(row, leftW)
+        S.AnchorRightHalf(row, rightW)
+    elseif leftW then
+        if S.NeedsFullRowWidth(leftW) then
+            S.AnchorFullWidth(row, leftW)
+        else
+            S.AnchorLeftHalf(row, leftW)
+        end
+    end
+end
+
+local function GetExtent(_, item)
+    if item.kind == "top" then return TOP_EXTENT end
+    if item.kind == "title" then return TITLE_EXTENT end
+    return S.GetPackedRowExtent(item)
+end
+
+local function AddPackedRows(dp, opts, skipHeader)
+    local list = {}
+    for _, opt in ipairs(opts) do
+        if not (IsHeader(opt) and opt.name == skipHeader) then
+            tinsert(list, opt)
+        end
+    end
+    for _, row in ipairs(S.PackOptionsIntoRows(list)) do
+        dp:Insert(row)
+    end
+end
+
+-- what decides the rows: the isVisible notes and the height of the text designers
+local function VisibilitySignature(opts)
+    local parts = {}
+    for _, opt in ipairs(opts or {}) do
+        if opt.isVisible then
+            local ok, visible = pcall(opt.isVisible)
+            parts[#parts + 1] = (not ok or visible) and "1" or "0"
+        end
+        if opt.optionType == "tagDesigner" and opt.__widget then
+            parts[#parts + 1] = math.floor(opt.__widget:GetHeight())
+        end
+    end
+    return table.concat(parts)
+end
+
+-- =========================
+-- Content
+-- =========================
+local function ShowRows(dp, opts)
+    hub.shownOpts = opts
+    hub.signature = VisibilitySignature(opts)
+    hub.content.ScrollBox:SetDataProvider(dp, ScrollBoxConstants.RetainScrollPosition)
+    hub.content.empty:SetShown(dp:IsEmpty())
+end
+
+local function SetContentTitle(context, title)
+    hub.content.context:SetText(context or "")
+    hub.content.title:SetText(title or "")
+end
+
+local function ShowSection(section, keepScroll)
+    local dp = CreateDataProvider()
+    if section == "top" then
+        local opts = {}
+        for _, top in ipairs(hub.area.topOpts) do
+            dp:Insert({kind = "top", opt = top.opt, label = top.label})
+            tinsert(opts, top.opt)
+        end
+        SetContentTitle(hub.area.name, L["Most important"])
+        ShowRows(dp, opts)
+    else
+        AddPackedRows(dp, section.opts, section.name)
+        SetContentTitle(hub.area.name, section.name)
+        ShowRows(dp, section.opts)
+    end
+    if not keepScroll then
+        hub.content.ScrollBox:ScrollToBegin()
+    end
+    hub.section = section
+    for _, button in ipairs(hub.navButtons) do
+        GW.SetSettingsMenuButtonActive(button, button:IsShown() and button.section == section)
+    end
+end
+
+local function Search(text)
+    local q = S.Norm(text)
+    local dp, all = CreateDataProvider(), {}
+    for _, area in ipairs(areas) do
+        for _, section in ipairs(area.shownSections) do
+            local hits = {}
+            for _, opt in ipairs(section.opts) do
+                if not IsHeader(opt) and (S.Norm(opt.name):find(q, 1, true) or S.Norm(opt.desc):find(q, 1, true)) then
+                    tinsert(hits, opt)
+                    tinsert(all, opt)
+                end
+            end
+            if #hits > 0 then
+                dp:Insert({kind = "title", section = section})
+                AddPackedRows(dp, hits)
+            end
+        end
+    end
+    SetContentTitle(nil, SETTINGS_SEARCH_RESULTS or SEARCH)
+    hub.content.ScrollBox:ScrollToBegin()
+    ShowRows(dp, all)
+end
+
+-- =========================
+-- Views
+-- =========================
+local function SetLongBanner(t)
+    local art = hub.home.art
+    art:SetAlpha(GW.lerp(1, 0.4, t))
+    art:SetHeight(GW.lerp(200, 336, t))
+    art:SetTexCoord(0, 0.763671875, 0.24, GW.lerp(0.65, 0.93, t))
+end
+
+local function SetHomeSearch(on)
+    local home, content = hub.home, hub.content
+    home.searching = on
+    home.grid:SetShown(not on)
+    for _, part in ipairs(content.header) do
+        part:SetShown(not on)
+    end
+    content:ClearAllPoints()
+    if on then
+        content:SetPoint("TOPLEFT", home.left - 10, -32)
+        content:SetPoint("BOTTOMRIGHT", -home.left, 56)
+    else
+        content:SetPoint("TOPLEFT", NAV_W + 21, 0)
+        content:SetPoint("BOTTOMRIGHT")
+        content.ScrollBox:SetDataProvider(CreateDataProvider())
+    end
+    content:SetShown(on)
+    content:SetAlpha(on and 0 or 1)
+    GW.AddToAnimation("GW_SETTINGS_HUB_SEARCH", home.searchProgress or 0, on and 1 or 0, GetTime(), 0.25, function(p)
+        home.searchProgress = p
+        home.question:SetPoint("TOP", 0, GW.lerp(-55, -16, p))
+        if not home.infoPage then
+            SetLongBanner(p)
+        end
+        if home.searching then
+            content:SetAlpha(p)
+        else
+            home.grid:SetAlpha(1 - p)
+        end
+    end)
+end
+
+local function SetView(view)
+    if hub.home.searching and view ~= "home" then
+        SetHomeSearch(false)
+    end
+    hub.view = view
+    hub.home:SetShown(view == "home")
+    hub.nav:SetShown(view ~= "home")
+    hub.content:SetShown(view ~= "home")
+    if view == "home" then
+        hub.content.ScrollBox:SetDataProvider(CreateDataProvider())
+        hub.headerBreadcrumb:SetText("")
+    end
+end
+
+local function LayoutNav(area)
+    local index = 0
+    local function AddButton(text, section)
+        index = index + 1
+        local button = hub.navButtons[index]
+        if not button then
+            button = CreateFrame("Button", nil, hub.nav, "GwCharacterPanelMenuButtonTemplate")
+            button:SetSize(NAV_W, 32)
+            button:SetText(text)
+            GW.SettingsMenuButtonSetUp(button, index % 2 == 1)
+            button:SetScript("OnClick", function(self) hub:OpenArea(hub.area, self.section) end)
+            hub.navButtons[index] = button
+        end
+        button:ClearAllPoints()
+        button:SetPoint("TOPLEFT", hub.nav.back, "BOTTOMLEFT", 0, -6 - (index - 1) * 32)
+        button:SetText(text)
+        button.section = section
+        button:Show()
+    end
+    if area then
+        if #area.topOpts > 0 then
+            AddButton(L["Most important"], "top")
+        end
+        for _, section in ipairs(area.shownSections) do
+            AddButton(section.name, section)
+        end
+    end
+    for i = index + 1, #hub.navButtons do
+        hub.navButtons[i]:Hide()
+        hub.navButtons[i].section = nil
+    end
+end
+
+local function ClearSearch()
+    hub.ignoreSearch = true
+    for _, box in ipairs({hub.home.search, hub.nav.search}) do
+        box:SetText("")
+        box:ClearFocus()
+    end
+    hub.ignoreSearch = false
+end
+
+local function OnSearchChanged(self)
+    local text = self:GetText()
+    if hub.ignoreSearch then return end
+    if text == "" then
+        if hub.home.searching then
+            SetHomeSearch(false)
+        elseif hub.view == "search" then
+            if hub.area then
+                hub:OpenArea(hub.area, hub.section)
+            else
+                ClearSearch()
+                SetView("home")
+            end
+        end
+        return
+    end
+    if hub.view == "home" then
+        if not hub.home.searching then
+            SetHomeSearch(true)
+        end
+    else
+        hub.view = "search"
+    end
+    Search(text)
+end
+
+function GW.RefreshSettingsHub()
+    if not hub or not hub:IsShown() or (hub.view == "home" and not hub.home.searching) then return end
+    if VisibilitySignature(hub.shownOpts) ~= hub.signature then
+        if hub.home.searching then
+            Search(hub.home.search:GetText())
+        elseif hub.view == "search" then
+            Search(hub.nav.search:GetText())
+        else
+            ShowSection(hub.section, true)
+        end
+    end
+    hub.UpdateReloadHint()
+end
+
+-- =========================
+-- Build
+-- =========================
+local function SetTileHighlight(tile, on)
+    tile.hover:SetShown(on)
+    tile.accent:SetShown(on)
+    tile.icon:SetVertexColor((on and GW.Colors.AccentLight or GW.Colors.FallbackWhite):GetRGB())
+end
+
+local function CreateTile(parent, text, desc, icon, onClick)
+    local tile = CreateFrame("Button", nil, parent)
+    tile:SetSize(TILE_W, TILE_H)
+    tile.bg = tile:CreateTexture(nil, "BACKGROUND")
+    tile.bg:SetAllPoints()
+    tile.bg:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/settingshub/tile.png")
+    tile.hover = tile:CreateTexture(nil, "BORDER")
+    tile.hover:SetAllPoints()
+    tile.hover:SetTexture("Interface/AddOns/GW2_UI/textures/character/menu-hover.png")
+    tile.hover:SetVertexColor(GW.Colors.SkinColors.CardHover:GetRGBA())
+    tile.hover:Hide()
+    tile.accent = tile:CreateTexture(nil, "ARTWORK")
+    tile.accent:SetColorTexture(GW.Colors.Accent:GetRGB())
+    tile.accent:SetPoint("TOPLEFT")
+    tile.accent:SetPoint("BOTTOMLEFT")
+    tile.accent:SetWidth(3)
+    tile.accent:Hide()
+    tile.icon = tile:CreateTexture(nil, "ARTWORK")
+    tile.icon:SetSize(40, 40)
+    tile.icon:SetPoint("LEFT", 12, 0)
+    tile.icon:SetTexture(icon)
+    tile.name = tile:CreateFontString(nil, "OVERLAY")
+    tile.name:SetFont(DAMAGE_TEXT_FONT, 15)
+    tile.name:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    tile.name:SetJustifyH("LEFT")
+    tile.name:SetMaxLines(2)
+    tile.name:SetText(text)
+    if desc then
+        tile.name:SetWidth(TILE_W - 70)
+        tile.desc = tile:CreateFontString(nil, "OVERLAY")
+        tile.desc:SetFont(UNIT_NAME_FONT, 11)
+        tile.desc:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+        tile.desc:SetJustifyH("LEFT")
+        tile.desc:SetWidth(TILE_W - 70)
+        tile.desc:SetPoint("TOPLEFT", tile.name, "BOTTOMLEFT", 0, -4)
+        tile.desc:SetMaxLines(tile.name:GetNumLines() > 1 and 1 or 2)
+        tile.desc:SetText(desc)
+        tile.name:SetPoint("TOPLEFT", tile.icon, "RIGHT", 10, (tile.name:GetStringHeight() + 4 + tile.desc:GetStringHeight()) / 2)
+    end
+    tile:SetScript("OnEnter", function(self)
+        SetTileHighlight(self, true)
+        if desc and (self.name:IsTruncated() or self.desc:IsTruncated()) then
+            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+            GameTooltip:SetText(text)
+            GameTooltip_AddHighlightLine(GameTooltip, desc, true)
+            GameTooltip:Show()
+        end
+    end)
+    tile:SetScript("OnLeave", function(self)
+        SetTileHighlight(self, self.active)
+        if GameTooltip:IsOwned(self) then
+            GameTooltip:Hide()
+        end
+    end)
+    tile:SetScript("OnClick", function(...)
+        PlaySound(SOUNDKIT.IG_MAINMENU_OPTION)
+        onClick(...)
+    end)
+    return tile
+end
+
+local function SetTileActive(tile, active)
+    tile.active = active
+    SetTileHighlight(tile, active)
+end
+
+local function ShowInfo(page)
+    local home = hub.home
+    if page == home.infoPage then
+        page = nil
+    end
+    if home.searching then
+        ClearSearch()
+        SetHomeSearch(false)
+    end
+    home.infoPage = page
+    home.pageTitle:SetText(page and page.name or "")
+    home.grid:SetShown(not page)
+    home.question:SetShown(not page)
+    home.search:SetShown(not page)
+    SetLongBanner(page and 1 or 0)
+    home.info:SetShown(page ~= nil)
+    for _, other in ipairs(home.infoPages) do
+        SetTileActive(other.tile, other == page)
+        other.view:SetShown(other.view == (page and page.view))
+    end
+    if page then
+        page.show(page)
+    end
+end
+
+local function ShowChangelog(page, keepScroll)
+    local list = hub.home.changelog
+    local dp = CreateDataProvider()
+    for _, line in ipairs(GW.SettingsChangelog.GetLines(list.search:GetText(), function() ShowChangelog(page, true) end)) do
+        dp:Insert(line)
+    end
+    list:SetDataProvider(dp, ScrollBoxConstants.RetainScrollPosition)
+    if not keepScroll then
+        list:ScrollToBegin()
+    end
+end
+
+local function ShowPageFrame(page)
+    local scroll = hub.home.pageScroll
+    if scroll:GetScrollChild() then
+        scroll:GetScrollChild():Hide()
+    end
+    page.frame:SetWidth(GRID_W)
+    -- OnShow lays the page out and sets its contentHeight
+    page.frame:Show()
+    page.frame:SetHeight(page.frame.contentHeight)
+    scroll:SetScrollChild(page.frame)
+    scroll:SetVerticalScroll(0)
+end
+
+-- =========================
+-- Profiles
+-- =========================
+local PROFILE_ROW_H = 40
+
+local function CreateChip(parent, text, onClick, height)
+    local chip = CreateTile(parent, text, nil, nil, onClick)
+    chip.name:SetFont(UNIT_NAME_FONT, 12)
+    chip.name:SetPoint("CENTER")
+    chip:SetSize(chip.name:GetUnboundedStringWidth() + 20, height or 24)
+    return chip
+end
+
+local function CurrentProfile()
+    return GW.globalSettings:GetCurrentProfile()
+end
+
+local function UpdateSpecRows(page)
+    local _, _, activeSpec, reason = GW.SpecProfiles.GetInfo()
+    local enabled = not reason and GW.globalSettings:IsDualSpecEnabled()
+    page.specCheck:SetEnabled(not reason)
+    page.specCheck:SetChecked(enabled)
+    page.specReason:SetText(reason and RED_FONT_COLOR:WrapTextInColorCode(reason) or "")
+    for i, row in ipairs(page.specRows) do
+        row.label:SetTextColor(((i == activeSpec) and GW.Colors.TextColors.LightHeader or GW.Colors.SkinColors.SubText):GetRGB())
+        row.dropDown:SetEnabled(enabled)
+        row.dropDown:GenerateMenu()
+    end
+end
+
+local function RowLeave(row)
+    if row:IsMouseOver() then return end
+    row.hover:Hide()
+    for _, chip in ipairs(row.actions or {}) do
+        chip:Hide()
+    end
+end
+
+local function RowEnter(row)
+    row.hover:Show()
+    for _, chip in ipairs(row.actions or {}) do
+        chip:Show()
+    end
+end
+
+local function AddRowActions(row, list)
+    local chips, anchor = {}, nil
+    for _, action in ipairs(list) do
+        local chip = CreateChip(row, action[1], function() action[2](row) end, 22)
+        chip:SetPoint("RIGHT", anchor or row, anchor and "LEFT" or "RIGHT", anchor and -4 or -8, 0)
+        chip:HookScript("OnLeave", function() RowLeave(row) end)
+        if action[3] then
+            chip.name:SetTextColor(GW.Colors.SkinColors.Negative:GetRGB())
+        end
+        chip:Hide()
+        tinsert(chips, chip)
+        anchor = chip
+    end
+    return chips
+end
+
+local function InitProfileRow(row, item)
+    if not row.icon then
+        row:EnableMouse(true)
+        row.hover = row:CreateTexture(nil, "BACKGROUND")
+        row.hover:SetAllPoints()
+        row.hover:SetTexture("Interface/AddOns/GW2_UI/textures/character/menu-hover.png")
+        row.hover:SetVertexColor(GW.Colors.SkinColors.CardHover:GetRGBA())
+        row.hover:Hide()
+        row.line = row:CreateTexture(nil, "BORDER")
+        row.line:SetColorTexture(GW.Colors.SkinColors.HeaderBorder:GetRGBA())
+        row.line:SetHeight(1)
+        row.line:SetPoint("BOTTOMLEFT")
+        row.line:SetPoint("BOTTOMRIGHT")
+        row.accent = row:CreateTexture(nil, "ARTWORK")
+        row.accent:SetColorTexture(GW.Colors.Accent:GetRGB())
+        row.accent:SetPoint("TOPLEFT")
+        row.accent:SetPoint("BOTTOMLEFT")
+        row.accent:SetWidth(3)
+        row.icon = row:CreateTexture(nil, "ARTWORK")
+        row.icon:SetSize(28, 28)
+        row.icon:SetPoint("LEFT", 10, 0)
+        row.name = row:CreateFontString(nil, "OVERLAY")
+        row.name:SetFont(UNIT_NAME_FONT, 13)
+        row.name:SetJustifyH("LEFT")
+        row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, 1)
+        row.name:SetPoint("RIGHT", -8, 0)
+        row.name:SetWordWrap(false)
+        row.sub = row:CreateFontString(nil, "OVERLAY")
+        row.sub:SetFont(UNIT_NAME_FONT, 11)
+        row.sub:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+        row.sub:SetJustifyH("LEFT")
+        row.sub:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 10, -1)
+        row.sub:SetPoint("RIGHT", -8, 0)
+        row.sub:SetWordWrap(false)
+        row:SetScript("OnEnter", RowEnter)
+        row:SetScript("OnLeave", RowLeave)
+        local P = GW.SettingsProfiles
+        row.profileActions = AddRowActions(row, {
+            {DELETE, function(r) P.ShowDeleteProfilePopup(r.profileName) end, true},
+            {PET_RENAME, function(r) P.ShowRenamePopup(r.profileName) end},
+            {L["Export"], function(r) P.ShowExportPopup(r.profileName) end},
+            {CALENDAR_COPY_EVENT, function(r) P.CopyProfile(r.profileName) end},
+            {ACTIVATE, function(r) P.ShowActivateProfilePopup(r.profileName) end},
+        })
+        row.characterActions = AddRowActions(row, {
+            {DELETE, function(r)
+                P.ShowDeleteCharacterPopup(r.character.key, P.StoredData(r.character), function() hub.home.profiles.Refresh() end)
+            end, true},
+        })
+    end
+    for _, chip in ipairs(row.actions or {}) do
+        chip:Hide()
+    end
+    row.hover:Hide()
+    row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+
+    if item.profileName then
+        local prof, icon = GW.SettingsProfiles.GetProfileData(item.profileName)
+        row.profileName, row.character = item.profileName, nil
+        row.actions = row.profileActions
+        row.accent:Hide()
+        row.icon:SetTexture(icon)
+        row.name:SetText(item.profileName)
+        row.name:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+        row.sub:SetText(L["Created by: "] .. (prof.profileCreatedCharacter or GW.globalDefault.profile.profileCreatedCharacter)
+            .. (prof.profileChangedDate and ("   " .. L["Last updated: "] .. prof.profileChangedDate) or ""))
+        return
+    end
+
+    local character = item.character
+    row.profileName, row.character = nil, character
+    row.actions = character.isCurrent and {} or row.characterActions
+    row.accent:SetShown(character.isCurrent)
+    local class = GW.CLASS_ICONS[character.class] and character.class or 0
+    row.icon:SetTexture("Interface/AddOns/GW2_UI/textures/party/classicons.png")
+    GW.SetClassIcon(row.icon, class)
+    local color = class ~= 0 and GW.GWGetClassColor(class, true, true) or GW.Colors.FallbackWhite
+    row.name:SetText(character.key)
+    row.name:SetTextColor(color.r, color.g, color.b)
+    local parts = {}
+    if character.profile then
+        tinsert(parts, L["Current profile:"] .. " " .. character.profile)
+    end
+    if character.money then
+        tinsert(parts, GW.FormatMoneyForChat(character.money, true))
+    end
+    if character.isCurrent then
+        tinsert(parts, L["This character"])
+    elseif character.lastSeen then
+        tinsert(parts, L["Last seen:"] .. " " .. date(L["TimeStamp m/d/y h:m:s"], character.lastSeen))
+    end
+    row.sub:SetText(table.concat(parts, "   "))
+end
+
+local function ShowProfiles()
+    local page = hub.home.profiles
+    local current = CurrentProfile()
+    local prof, icon = GW.SettingsProfiles.GetProfileData(current)
+    page.icon:SetTexture(icon)
+    page.name:SetText(current)
+    page.created:SetText(L["Created by: "] .. (prof.profileCreatedCharacter or GW.globalDefault.profile.profileCreatedCharacter))
+    UpdateSpecRows(page)
+
+    local profiles = GW.globalSettings:GetProfiles() or {}
+    sort(profiles)
+    local characters = {}
+    local currentKey = GW.globalSettings.keys.char
+    for key, character in pairs(GW.SettingsProfiles.CollectCharacters()) do
+        character.isCurrent = key == currentKey
+        tinsert(characters, character)
+    end
+    sort(characters, function(a, b)
+        if a.isCurrent ~= b.isCurrent then return a.isCurrent end
+        if a.realm ~= b.realm then return a.realm < b.realm end
+        return a.name < b.name
+    end)
+
+    local subText = GW.Colors.SkinColors.SubText
+    page.profilesTab.name:SetText(L["Profiles"] .. "  " .. subText:WrapTextInColorCode(#profiles))
+    page.charactersTab.name:SetText(L["Character data"] .. "  " .. subText:WrapTextInColorCode(#characters))
+    for _, tab in ipairs({page.profilesTab, page.charactersTab}) do
+        tab:SetWidth(tab.name:GetUnboundedStringWidth() + 24)
+        SetTileActive(tab, tab.mode == page.mode)
+    end
+    page.newProfile:SetShown(page.mode == "profiles")
+    page.import:SetShown(page.mode == "profiles")
+
+    local dp = CreateDataProvider()
+    if page.mode == "profiles" then
+        for _, name in ipairs(profiles) do
+            if name ~= current then
+                dp:Insert({profileName = name})
+            end
+        end
+    else
+        for _, character in ipairs(characters) do
+            dp:Insert({character = character})
+        end
+    end
+    page.ScrollBox:SetDataProvider(dp, ScrollBoxConstants.RetainScrollPosition)
+end
+
+local function CreateLinkTile(parent, text, icon, onClick, width, height)
+    local tile = CreateTile(parent, text, nil, icon, onClick)
+    tile:SetSize(width, height)
+    tile.icon:SetSize(math.min(20, height - 8), math.min(20, height - 8))
+    tile.icon:SetPoint("LEFT", 10, 0)
+    tile.name:SetFont(UNIT_NAME_FONT, 12)
+    tile.name:SetPoint("LEFT", tile.icon, "RIGHT", 8, 0)
+    tile.name:SetPoint("RIGHT", -6, 0)
+    return tile
+end
+
+local function BuildInfo(home, left)
+    local info = CreateFrame("Frame", nil, home)
+    info:SetPoint("TOPLEFT", left, -80)
+    info:SetPoint("BOTTOMRIGHT", -left, 66)
+    info:Hide()
+    home.info = info
+
+    home.pageTitle = info:CreateFontString(nil, "OVERLAY")
+    home.pageTitle:SetFont(DAMAGE_TEXT_FONT, 24)
+    home.pageTitle:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    home.pageTitle:SetShadowColor(0, 0, 0, 1)
+    home.pageTitle:SetShadowOffset(2, -2)
+    home.pageTitle:SetPoint("BOTTOMLEFT", info, "TOPLEFT", 0, 10)
+
+    local changelogView = CreateFrame("Frame", nil, info)
+    changelogView:SetAllPoints()
+    home.changelog = CreateFrame("Frame", nil, changelogView, "WowScrollBoxList")
+    home.changelog:SetAllPoints()
+    local search = CreateFrame("EditBox", nil, changelogView, "GwEditBoxTemplate")
+    search:SetSize(260, 28)
+    search:SetPoint("BOTTOMRIGHT", info, "TOPRIGHT", 0, 8)
+    search:SetAutoFocus(false)
+    GW.SkinEditBox(search, {search = true})
+    search:SetScript("OnEnterPressed", search.ClearFocus)
+    search:HookScript("OnTextChanged", function(_, userInput)
+        if userInput then
+            ShowChangelog()
+        end
+    end)
+    home.changelog.search = search
+    changelogView:SetScript("OnHide", function()
+        search:SetText("")
+        search:ClearFocus()
+    end)
+    local changelogBar = CreateFrame("EventFrame", nil, home.changelog, "MinimalScrollBar")
+    changelogBar:SetPoint("TOPLEFT", home.changelog, "TOPRIGHT", 6, 0)
+    changelogBar:SetPoint("BOTTOMLEFT", home.changelog, "BOTTOMRIGHT", 6, 0)
+    local view = CreateScrollBoxListLinearView()
+    view:SetElementInitializer("GwSettingsChangeLogCreditsTemplate", GW.SettingsChangelog.InitButton)
+    view:SetElementExtentCalculator(function(_, item)
+        return item.isHeader and 36 or item.neededHeight or 36
+    end)
+    ScrollUtil.InitScrollBoxListWithScrollBar(home.changelog, changelogBar, view)
+    ScrollUtil.AddResizableChildrenBehavior(home.changelog)
+    GW.HandleTrimScrollBar(changelogBar)
+    changelogBar:SetHideIfUnscrollable(true)
+
+    home.pageScroll = CreateFrame("ScrollFrame", nil, info)
+    home.pageScroll:SetAllPoints()
+    local pageBar = CreateFrame("EventFrame", nil, home.pageScroll, "MinimalScrollBar")
+    pageBar:SetPoint("TOPLEFT", home.pageScroll, "TOPRIGHT", 6, 0)
+    pageBar:SetPoint("BOTTOMLEFT", home.pageScroll, "BOTTOMRIGHT", 6, 0)
+    ScrollUtil.InitScrollFrameWithScrollBar(home.pageScroll, pageBar)
+    GW.HandleTrimScrollBar(pageBar)
+    pageBar:SetHideIfUnscrollable(true)
+
+    local P = GW.SettingsProfiles
+    local profiles = CreateFrame("Frame", nil, info)
+    profiles:SetAllPoints()
+    profiles:Hide()
+    profiles.mode = "profiles"
+    profiles.Refresh = ShowProfiles
+    home.profiles = profiles
+
+    local card = CreateFrame("Frame", nil, profiles)
+    card:SetPoint("TOPLEFT")
+    card:SetSize(250, 140)
+    local cardBg = card:CreateTexture(nil, "BACKGROUND")
+    cardBg:SetAllPoints()
+    cardBg:SetColorTexture(GW.Colors.SkinColors.Chip:GetRGBA())
+    local cardAccent = card:CreateTexture(nil, "ARTWORK")
+    cardAccent:SetColorTexture(GW.Colors.Accent:GetRGB())
+    cardAccent:SetPoint("TOPLEFT")
+    cardAccent:SetPoint("BOTTOMLEFT")
+    cardAccent:SetWidth(3)
+    profiles.icon = card:CreateTexture(nil, "ARTWORK")
+    profiles.icon:SetSize(44, 44)
+    profiles.icon:SetPoint("TOPLEFT", 14, -12)
+    profiles.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    local label = card:CreateFontString(nil, "OVERLAY")
+    label:SetFont(UNIT_NAME_FONT, 11)
+    label:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+    label:SetPoint("TOPLEFT", profiles.icon, "TOPRIGHT", 10, -3)
+    label:SetText(L["Current profile:"])
+    profiles.name = card:CreateFontString(nil, "OVERLAY")
+    profiles.name:SetFont(DAMAGE_TEXT_FONT, 16)
+    profiles.name:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    profiles.name:SetJustifyH("LEFT")
+    profiles.name:SetWordWrap(false)
+    profiles.name:SetPoint("TOPLEFT", label, "BOTTOMLEFT", 0, -4)
+    profiles.name:SetPoint("RIGHT", -10, 0)
+    profiles.created = card:CreateFontString(nil, "OVERLAY")
+    profiles.created:SetFont(UNIT_NAME_FONT, 11)
+    profiles.created:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+    profiles.created:SetJustifyH("LEFT")
+    profiles.created:SetWordWrap(false)
+    profiles.created:SetPoint("TOPLEFT", 14, -64)
+    profiles.created:SetPoint("RIGHT", -10, 0)
+    local cardActions = {
+        {PET_RENAME, function() P.ShowRenamePopup(CurrentProfile()) end},
+        {L["Edit Icon"], function() P.ShowIconPicker(CurrentProfile(), hub) end},
+        {CALENDAR_COPY_EVENT, function() P.CopyProfile(CurrentProfile()) end},
+        {L["Export"], function() P.ShowExportPopup(CurrentProfile()) end},
+    }
+    for i, action in ipairs(cardActions) do
+        local chip = CreateChip(card, action[1], action[2], 24)
+        chip:SetWidth(108)
+        chip:SetPoint("TOPLEFT", 14 + ((i - 1) % 2) * 114, -84 - math.floor((i - 1) / 2) * 28)
+    end
+
+    local numSpecs, specNames = GW.SpecProfiles.GetInfo()
+    local spec = CreateFrame("Frame", nil, profiles)
+    spec:SetPoint("TOPLEFT", card, "BOTTOMLEFT", 0, -8)
+    spec:SetSize(250, 40 + numSpecs * 26)
+    local specBg = spec:CreateTexture(nil, "BACKGROUND")
+    specBg:SetAllPoints()
+    specBg:SetColorTexture(GW.Colors.SkinColors.Chip:GetRGBA())
+    profiles.specCheck = CreateFrame("CheckButton", nil, spec)
+    profiles.specCheck:SetSize(16, 16)
+    profiles.specCheck:SetPoint("TOPLEFT", 12, -10)
+    profiles.specCheck:SetNormalTexture("Interface/AddOns/GW2_UI/textures/uistuff/checkbox.png")
+    profiles.specCheck:SetCheckedTexture("Interface/AddOns/GW2_UI/textures/uistuff/checkboxchecked.png")
+    profiles.specCheck:SetDisabledTexture("Interface/AddOns/GW2_UI/textures/uistuff/checkbox-disabled.png")
+    profiles.specCheck:SetScript("OnClick", function(self)
+        GW.SpecProfiles.SetEnabled(self:GetChecked())
+        UpdateSpecRows(profiles)
+    end)
+    local specLabel = spec:CreateFontString(nil, "OVERLAY")
+    specLabel:SetFont(UNIT_NAME_FONT, 13)
+    specLabel:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    specLabel:SetPoint("LEFT", profiles.specCheck, "RIGHT", 8, 0)
+    specLabel:SetText(L["Enable spec profiles"])
+    profiles.specReason = spec:CreateFontString(nil, "OVERLAY")
+    profiles.specReason:SetFont(UNIT_NAME_FONT, 11)
+    profiles.specReason:SetJustifyH("LEFT")
+    profiles.specReason:SetPoint("TOPLEFT", 12, -30)
+    profiles.specReason:SetPoint("RIGHT", -10, 0)
+    profiles.specRows = {}
+    for i = 1, numSpecs do
+        local row = {}
+        row.label = spec:CreateFontString(nil, "OVERLAY")
+        row.label:SetFont(UNIT_NAME_FONT, 12)
+        row.label:SetJustifyH("LEFT")
+        row.label:SetWordWrap(false)
+        row.label:SetPoint("TOPLEFT", 12, -38 - (i - 1) * 26)
+        row.label:SetWidth(92)
+        row.label:SetText(specNames[i])
+        row.dropDown = CreateFrame("DropdownButton", nil, spec, "WowStyle1DropdownTemplate")
+        row.dropDown:GwHandleDropDownBox(nil, nil, nil, 130)
+        row.dropDown:SetSize(130, 22)
+        row.dropDown:SetPoint("TOPRIGHT", -10, -33 - (i - 1) * 26)
+        GW.SpecProfiles.SetupDropdown(row.dropDown, i)
+        profiles.specRows[i] = row
+    end
+
+    local defaults = CreateFrame("Button", nil, profiles)
+    defaults:SetSize(250, 44)
+    defaults:SetPoint("BOTTOMLEFT")
+    defaults.text = defaults:CreateFontString(nil, "OVERLAY")
+    defaults.text:SetFont(UNIT_NAME_FONT, 12)
+    defaults.text:SetTextColor(GW.Colors.SkinColors.Negative:GetRGB())
+    defaults.text:SetPoint("TOPLEFT")
+    defaults.text:SetText(L["Default Settings"])
+    defaults.desc = defaults:CreateFontString(nil, "OVERLAY")
+    defaults.desc:SetFont(UNIT_NAME_FONT, 11)
+    defaults.desc:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+    defaults.desc:SetJustifyH("LEFT")
+    defaults.desc:SetPoint("TOPLEFT", defaults.text, "BOTTOMLEFT", 0, -3)
+    defaults.desc:SetPoint("RIGHT")
+    defaults.desc:SetText(L["Load the default addon settings to the current profile."])
+    defaults:SetScript("OnEnter", function(self) self.text:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB()) end)
+    defaults:SetScript("OnLeave", function(self) self.text:SetTextColor(GW.Colors.SkinColors.Negative:GetRGB()) end)
+    defaults:SetScript("OnClick", P.ShowLoadDefaultsPopup)
+
+    local function SwitchMode(self)
+        profiles.mode = self.mode
+        ShowProfiles()
+    end
+    profiles.profilesTab = CreateChip(profiles, L["Profiles"], SwitchMode, 26)
+    profiles.profilesTab.mode = "profiles"
+    profiles.profilesTab:SetPoint("TOPLEFT", 262, 0)
+    profiles.charactersTab = CreateChip(profiles, L["Character data"], SwitchMode, 26)
+    profiles.charactersTab.mode = "characters"
+    profiles.charactersTab:SetPoint("LEFT", profiles.profilesTab, "RIGHT", 4, 0)
+    profiles.import = CreateChip(profiles, L["Import Profile"], P.ShowImportPopup, 26)
+    profiles.import:SetPoint("TOPRIGHT")
+    profiles.newProfile = CreateChip(profiles, NEW_COMPACT_UNIT_FRAME_PROFILE, P.ShowNewProfilePopup, 26)
+    profiles.newProfile:SetPoint("RIGHT", profiles.import, "LEFT", -4, 0)
+
+    profiles.ScrollBox = CreateFrame("Frame", nil, profiles, "WowScrollBoxList")
+    profiles.ScrollBox:SetPoint("TOPLEFT", 262, -34)
+    profiles.ScrollBox:SetPoint("BOTTOMRIGHT")
+    local listBg = profiles:CreateTexture(nil, "BACKGROUND")
+    listBg:SetAllPoints(profiles.ScrollBox)
+    listBg:SetColorTexture(GW.Colors.SkinColors.Chip:GetRGBA())
+    local profilesBar = CreateFrame("EventFrame", nil, profiles, "MinimalScrollBar")
+    profilesBar:SetPoint("TOPLEFT", profiles.ScrollBox, "TOPRIGHT", 6, 0)
+    profilesBar:SetPoint("BOTTOMLEFT", profiles.ScrollBox, "BOTTOMRIGHT", 6, 0)
+    local profilesView = CreateScrollBoxListLinearView()
+    profilesView:SetElementInitializer("GwFrameTemplate", InitProfileRow)
+    profilesView:SetElementExtent(PROFILE_ROW_H)
+    ScrollUtil.InitScrollBoxListWithScrollBar(profiles.ScrollBox, profilesBar, profilesView)
+    GW.HandleTrimScrollBar(profilesBar)
+    profilesBar:SetHideIfUnscrollable(true)
+
+    home.infoPages = {
+        {name = L["Profiles"], icon = "uistuff/settingshub/profiles", view = profiles, show = ShowProfiles},
+        {name = L["Changelog"], icon = "character/questlog-window-icon", view = changelogView, show = ShowChangelog},
+        {name = L["System info"], icon = "character/statistics-window-icon", view = home.pageScroll, show = ShowPageFrame, frame = GW.CreateSystemInfoPage(home.pageScroll)},
+        {name = L["Credits"], icon = "character/achievements-window-icon", view = home.pageScroll, show = ShowPageFrame, frame = GW.CreateCreditsPage(home.pageScroll)},
+    }
+end
+
+local function CreateSearchBox(parent, width)
+    local box = CreateFrame("EditBox", nil, parent, "GwEditBoxTemplate")
+    box:SetSize(width, 28)
+    box:SetAutoFocus(false)
+    GW.SkinEditBox(box, {search = true})
+    box:SetScript("OnEnterPressed", box.ClearFocus)
+    box:HookScript("OnTextChanged", OnSearchChanged)
+    return box
+end
+
+-- another window takes over: no close sound, no reload question
+local function StepAside()
+    hub.switching = true
+    hub:Hide()
+    hub.switching = false
+end
+
+local function OpenOther(func)
+    return function()
+        StepAside()
+        func()
+    end
+end
+
+local function BuildHome()
+    local home = CreateFrame("Frame", nil, hub)
+    home:SetAllPoints()
+
+    local art = home:CreateTexture(nil, "BACKGROUND", nil, 1)
+    home.art = art
+    art:SetPoint("TOPLEFT")
+    art:SetPoint("TOPRIGHT")
+    art:SetHeight(200)
+    art:SetTexture((GW.GetSettingsSplashArt()))
+    art:SetTexCoord(0, 0.763671875, 0.24, 0.65)
+    local shade = home:CreateTexture(nil, "BACKGROUND", nil, 2)
+    shade:SetAllPoints(art)
+    shade:SetColorTexture(GW.Colors.SkinColors.Chip:GetRGBA())
+    local mask = home:CreateMaskTexture()
+    mask:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/settingshub-artmask.png", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(art)
+    art:AddMaskTexture(mask)
+    shade:AddMaskTexture(mask)
+
+    local question = home:CreateFontString(nil, "OVERLAY")
+    question:SetFont(DAMAGE_TEXT_FONT, 28)
+    question:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    question:SetShadowColor(0, 0, 0, 1)
+    question:SetShadowOffset(2, -2)
+    question:SetPoint("TOP", 0, -55)
+    question:SetText(L["What would you like to change?"])
+    home.question = question
+
+    home.search = CreateSearchBox(home, 380)
+    home.search:SetPoint("TOP", question, "BOTTOM", 0, -18)
+    home.search:SetScript("OnEscapePressed", function(self)
+        self:SetText("")
+        self:ClearFocus()
+    end)
+
+    home.grid = CreateFrame("Frame", nil, home)
+    home.grid:SetAllPoints()
+    local tiles = {}
+    for _, area in ipairs(areas) do
+        tinsert(tiles, CreateTile(home.grid, area.name, area.desc, area.icon, function() hub:OpenArea(area) end))
+    end
+
+    local left = math.floor((hub:GetWidth() - GRID_W) / 2)
+    home.left = left
+    for i, tile in ipairs(tiles) do
+        local col, row = (i - 1) % 4, math.floor((i - 1) / 4)
+        tile:SetPoint("TOPLEFT", left + col * (TILE_W + TILE_GAP), -214 - row * (TILE_H + TILE_GAP))
+    end
+
+    BuildInfo(home, left)
+    local links = {
+        {L["Setup"], "character/professions-window-icon", OpenOther(GW.ShowWelcomePanel)},
+        {L["Move HUD"], "uistuff/settingshub/movehud", OpenOther(function()
+            if InCombatLockdown() then
+                GW.Notice(L["You cannot move elements during combat!"])
+                return
+            end
+            GW.moveHudObjects(GW.MoveHudScaleableFrame)
+        end)},
+        {KEY_BINDING, "character/macro-window-icon", OpenOther(GW.DisplayHoverBinding)},
+    }
+    for _, page in ipairs(home.infoPages) do
+        tinsert(links, {page.name, page.icon, function() ShowInfo(page) end, page})
+    end
+    -- icon and padding take 44 of a tile, the rest of the row is shared out evenly
+    local linkTiles, textWidth = {}, 0
+    for i, link in ipairs(links) do
+        linkTiles[i] = CreateLinkTile(home, link[1], "Interface/AddOns/GW2_UI/textures/" .. link[2] .. ".png", link[3], 0, 40)
+        textWidth = textWidth + linkTiles[i].name:GetUnboundedStringWidth()
+        if link[4] then
+            link[4].tile = linkTiles[i]
+        end
+    end
+    local rowWidth = GRID_W - (#links - 1) * TILE_GAP
+    local spare = (rowWidth - #links * 44 - textWidth) / #links
+    local x = left
+    for _, tile in ipairs(linkTiles) do
+        local width = spare < 0 and rowWidth / #links or 44 + tile.name:GetUnboundedStringWidth() + spare
+        tile:SetWidth(width)
+        tile:SetPoint("BOTTOMLEFT", x, 16)
+        x = x + width + TILE_GAP
+    end
+
+    return home
+end
+
+local function BuildNav()
+    local nav = CreateFrame("Frame", nil, hub)
+    nav:SetPoint("TOPLEFT", 10, -10)
+    nav:SetPoint("BOTTOMLEFT", 10, 10)
+    nav:SetWidth(NAV_W)
+    local bg = nav:CreateTexture(nil, "BACKGROUND", nil, 3)
+    bg:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/236menubg.png")
+    bg:SetAllPoints()
+
+    nav.search = CreateSearchBox(nav, NAV_W - 20)
+    nav.search:SetPoint("TOP", 0, -8)
+
+    nav.back = CreateFrame("Button", nil, nav, "GwCharacterPanelMenuButtonBackTemplate")
+    nav.back:SetSize(NAV_W, 36)
+    nav.back:SetPoint("TOPLEFT", 0, -44)
+    nav.back:SetText(OVERVIEW)
+    nav.back:GetFontString():SetFont(DAMAGE_TEXT_FONT, 16, "")
+    nav.back:SetScript("OnClick", function()
+        ClearSearch()
+        hub.area = nil
+        SetView("home")
+    end)
+    hub.navButtons = {}
+    return nav
+end
+
+local function BuildContent()
+    local content = CreateFrame("Frame", nil, hub)
+    content:SetPoint("TOPLEFT", NAV_W + 21, 0)
+    content:SetPoint("BOTTOMRIGHT")
+    local sep = content:CreateTexture(nil, "BACKGROUND")
+    sep:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/settingspanelsep.png")
+    sep:SetSize(4, 512)
+    sep:SetPoint("TOPLEFT")
+
+    content.context = content:CreateFontString(nil, "OVERLAY")
+    content.context:SetFont(UNIT_NAME_FONT, 11, "")
+    content.context:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+    content.context:SetPoint("TOPLEFT", 16, -10)
+    content.title = content:CreateFontString(nil, "OVERLAY")
+    content.title:SetFont(DAMAGE_TEXT_FONT, 24, "")
+    content.title:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    content.title:SetPoint("TOPLEFT", 25, -26)
+    local accent = content:CreateTexture(nil, "OVERLAY")
+    accent:SetColorTexture(GW.Colors.Accent:GetRGB())
+    accent:SetSize(3, 18)
+    accent:SetPoint("LEFT", content.title, "LEFT", -9, 0)
+    local line = content:CreateTexture(nil, "OVERLAY")
+    line:SetColorTexture(GW.Colors.SkinColors.HeaderBorder:GetRGBA())
+    line:SetHeight(1)
+    line:SetPoint("TOPLEFT", 16, -58)
+    line:SetPoint("TOPRIGHT", -14, -58)
+    content.header = {sep, content.context, content.title, accent, line}
+
+    content.ScrollBox = CreateFrame("Frame", nil, content, "WowScrollBoxList")
+    content.ScrollBox:SetPoint("TOPLEFT", 10, -64)
+    content.ScrollBox:SetPoint("BOTTOMRIGHT", 0, 10)
+    content.ScrollBar = CreateFrame("EventFrame", nil, content, "MinimalScrollBar")
+    content.ScrollBar:SetPoint("TOPLEFT", content.ScrollBox, "TOPRIGHT", -20, 0)
+    content.ScrollBar:SetPoint("BOTTOMLEFT", content.ScrollBox, "BOTTOMRIGHT", -20, 0)
+
+    local view = CreateScrollBoxListLinearView()
+    view:SetElementExtentCalculator(GetExtent)
+    view:SetElementInitializer("GwFrameTemplate", InitRow)
+    view:SetElementResetter(ReleaseRow)
+    ScrollUtil.InitScrollBoxListWithScrollBar(content.ScrollBox, content.ScrollBar, view)
+    GW.HandleTrimScrollBar(content.ScrollBar)
+    GW.HandleScrollControls(content)
+    content.ScrollBar:SetHideIfUnscrollable(true)
+
+    content.empty = content:CreateFontString(nil, "OVERLAY")
+    content.empty:SetFont(UNIT_NAME_FONT, 13, "")
+    content.empty:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+    content.empty:SetPoint("TOP", 0, -90)
+    content.empty:SetText(SETTINGS_SEARCH_NOTHING_FOUND or NOT_FOUND)
+    content.empty:Hide()
+
+    return content
+end
+
+local function BuildHeader()
+    local header = hub:CreateTexture(nil, "BACKGROUND")
+    header:SetTexture("Interface/AddOns/GW2_UI/textures/bag/bagheader.png")
+    header:SetSize(512, 64)
+    header:SetPoint("BOTTOMLEFT", hub, "TOPLEFT")
+    local headerRight = hub:CreateTexture(nil, "BACKGROUND")
+    headerRight:SetTexture("Interface/AddOns/GW2_UI/textures/bag/bagheader-right.png")
+    headerRight:SetSize(512, 64)
+    headerRight:SetPoint("BOTTOMRIGHT", hub, "TOPRIGHT")
+
+    -- same height as the title of the old window: centered 20 px above the frame
+    local logo = GW.CreateBrandLogo(hub, 28)
+    logo:SetPoint("CENTER", hub, "TOPLEFT", 30, 20)
+    local title = hub:CreateFontString(nil, "OVERLAY")
+    title:SetFont(DAMAGE_TEXT_FONT, 24)
+    title:SetTextColor(GW.Colors.TextColors.WindowTitle:GetRGB())
+    title:SetPoint("LEFT", logo, "RIGHT", 10, 0)
+    title:SetText(CHAT_CONFIGURATION)
+    hub.headerBreadcrumb = hub:CreateFontString(nil, "OVERLAY")
+    hub.headerBreadcrumb:SetFont(DAMAGE_TEXT_FONT, 14)
+    hub.headerBreadcrumb:SetTextColor(GW.Colors.TextColors.WindowTitle:GetRGB())
+    hub.headerBreadcrumb:SetPoint("LEFT", title, "RIGHT", 10, -2)
+
+    local close = CreateFrame("Button", "$parentCloseButton", hub, "GwWindowCloseButtonTemplate")
+    close:SetPoint("TOPRIGHT", -10, 30)
+
+    local oldMenu = CreateFrame("Button", nil, hub)
+    oldMenu:SetSize(120, 20)
+    oldMenu:SetPoint("RIGHT", GW.AddSettingsLinkButtons(hub, close), "LEFT", -10, 0)
+    oldMenu.text = oldMenu:CreateFontString(nil, "OVERLAY")
+    oldMenu.text:SetFont(UNIT_NAME_FONT, 12)
+    oldMenu.text:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+    oldMenu.text:SetPoint("RIGHT")
+    oldMenu.text:SetText(L["Old menu"])
+    oldMenu:SetScript("OnEnter", function(self) self.text:SetTextColor(GW.Colors.FallbackWhite:GetRGB()) end)
+    oldMenu:SetScript("OnLeave", function(self) self.text:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB()) end)
+    oldMenu:SetScript("OnClick", OpenOther(function() GwSettingsWindow:Show() end))
+
+    local reload = CreateFrame("Button", nil, hub)
+    reload:SetSize(260, 24)
+    reload:SetPoint("LEFT", hub.headerBreadcrumb, "RIGHT", 14, 2)
+    reload.text = reload:CreateFontString(nil, "OVERLAY")
+    reload.text:SetFont(UNIT_NAME_FONT, 12)
+    reload.text:SetPoint("LEFT")
+    reload.text:SetTextColor(GW.Colors.TextColors.Warning:GetRGB())
+    reload.text:SetText("|TInterface/DialogFrame/UI-Dialog-Icon-AlertNew:14:14|t " .. L["Reload required to take effect"])
+    reload:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT")
+        GameTooltip:AddLine(RELOADUI, GW.Colors.TextColors.Warning:GetRGB())
+        for _, entry in pairs(GW.GetPendingReloadSettings()) do
+            GameTooltip_AddHighlightLine(GameTooltip, entry.name)
+        end
+        GameTooltip:Show()
+    end)
+    reload:SetScript("OnLeave", GameTooltip_Hide)
+    reload:SetScript("OnClick", function()
+        GW.SaveEditModeLayout()
+        C_UI.Reload()
+    end)
+    hub.UpdateReloadHint = function()
+        reload:SetShown(next(GW.GetPendingReloadSettings()) ~= nil)
+    end
+
+    local drag = CreateFrame("Frame", nil, hub)
+    drag:SetPoint("BOTTOMLEFT", hub, "TOPLEFT")
+    drag:SetPoint("BOTTOMRIGHT", hub, "TOPRIGHT", -40, 0)
+    drag:SetHeight(50)
+    drag:EnableMouse(true)
+    drag:RegisterForDrag("LeftButton")
+    drag:SetScript("OnDragStart", function() hub:StartMoving() end)
+    drag:SetScript("OnDragStop", function() hub:StopMovingOrSizing() end)
+    drag:SetFrameLevel(hub:GetFrameLevel())
+end
+
+local function BuildHub()
+    S = GW.SettingsRows
+    ROW_W = S.ROW_PAD_X * 2 + S.CONTENT_W
+    areas = ResolveAreas()
+
+    hub = CreateFrame("Frame", "GwSettingsHub", UIParent)
+    hub:SetSize(853, 627)
+    hub:SetPoint("CENTER")
+    hub:SetFrameStrata("HIGH")
+    hub:EnableMouse(true)
+    hub:SetMovable(true)
+    hub:SetClampedToScreen(true)
+    hub:SetClampRectInsets(0, 0, 64, 0)
+    hub:Hide()
+    tinsert(UISpecialFrames, "GwSettingsHub")
+    hub.touched = {}
+
+    local bg = hub:CreateTexture(nil, "BACKGROUND")
+    bg:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/settingspanelbg.png")
+    bg:SetSize(853, 853)
+    bg:SetPoint("TOPLEFT")
+
+    BuildHeader()
+    hub.home = BuildHome()
+    local watermark = hub:CreateTexture(nil, "BACKGROUND", nil, 1)
+    watermark:SetTexture("Interface/AddOns/GW2_UI/textures/gwlogo.png")
+    watermark:SetAlpha(0.06)
+    watermark:SetSize(200, 200)
+    watermark:SetPoint("BOTTOMRIGHT", -hub.home.left, 66)
+    hub.nav = BuildNav()
+    hub.content = BuildContent()
+
+    function hub:OpenArea(area, section)
+        ClearSearch()
+        hub.area = area
+        SetView("area")
+        hub.headerBreadcrumb:SetText(area.name)
+        LayoutNav(area)
+        ShowSection(section or (#area.topOpts > 0 and "top") or area.shownSections[1])
+    end
+
+    hub:SetScript("OnShow", function()
+        if GwSettingsWindow:IsShown() then
+            GwSettingsWindow:Hide()
+        end
+        GW.CheckDependencies()
+        hub.UpdateReloadHint()
+        PlaySoundFile("Interface/AddOns/GW2_UI/Sounds/dialog_open.ogg", "SFX")
+        -- the rows went back to the old window on hide
+        if hub.home.searching then
+            Search(hub.home.search:GetText())
+        elseif hub.view == "search" then
+            Search(hub.nav.search:GetText())
+        elseif hub.view == "area" then
+            ShowSection(hub.section)
+        elseif hub.home.infoPage then
+            hub.home.infoPage.show(hub.home.infoPage)
+        end
+    end)
+    hub:SetScript("OnHide", function()
+        hub.content.ScrollBox:SetDataProvider(CreateDataProvider())
+        for panel in pairs(hub.touched) do
+            panel.scroll.ScrollBox:Rebuild(ScrollBoxConstants.RetainScrollPosition)
+        end
+        wipe(hub.touched)
+        GW.CloseActiveSettingsPreview()
+        if not hub.switching then
+            PlaySoundFile("Interface/AddOns/GW2_UI/Sounds/dialog_close.ogg", "SFX")
+            if not GW.InMoveHudMode and GW.ShowRlPopup then
+                GW.ShowPopup({text = L["One or more of the changes you have made require a UI reload."],
+                    OnAccept = function() GW.SaveEditModeLayout() C_UI.Reload() end,
+                    button1 = ACCEPT,
+                    button2 = CANCEL})
+            end
+        end
+    end)
+    hooksecurefunc(GW, "RefreshProfileScrollBox", function()
+        if hub.home.profiles:IsVisible() then
+            ShowProfiles()
+        end
+    end)
+    -- one window at a time: both show the same widgets
+    GwSettingsWindow:HookScript("OnShow", StepAside)
+    hub:RegisterEvent("PLAYER_REGEN_DISABLED")
+    hub:RegisterEvent("PLAYER_REGEN_ENABLED")
+    hub:SetScript("OnEvent", function(self, event)
+        if event == "PLAYER_REGEN_DISABLED" and self:IsShown() then
+            self:Hide()
+            GW.Notice(L["Settings are not available in combat!"])
+            self.wasOpen = true
+        elseif event == "PLAYER_REGEN_ENABLED" and self.wasOpen then
+            self.wasOpen = false
+            self:Show()
+        end
+    end)
+
+    SetView("home")
+end
+
+function GW.ShowSettingsHub()
+    if InCombatLockdown() then
+        GW.Notice(L["Settings are not available in combat!"])
+        return
+    end
+    if not hub then
+        BuildHub()
+    end
+    hub:Show()
+end

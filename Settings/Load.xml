@@ -20,6 +20,8 @@
     <Script file = "settingsWindowOverviewTab.lua"/>
     <Script file = "settingsWindowProfilesTab.lua"/>
     <Script file = "settingsWindowSettingsTab.lua"/>
+    <Script file = "settingsHubAreas.lua"/>
+    <Script file = "settingsHub.lua"/>
     <Script file = "tagDesigner.lua"/>
 
     <Include file = "panels/Load.xml"/>

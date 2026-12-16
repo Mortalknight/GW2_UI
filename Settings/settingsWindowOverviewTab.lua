@@ -178,31 +178,32 @@ local function ConvertChangeLogTableToOneTable()
     return table
 end
 
+-- refresh runs after a version or group was collapsed
+local function GetChangelogLines(query, refresh)
+    query = NormalizeSearchQuery(query)
+    local lines = query ~= "" and ConvertChangeLogSearchTable(query) or ConvertChangeLogTableToOneTable()
+    local visibleEntryIndex = 0
+    for index, line in ipairs(lines) do
+        line.index = index
+        line.type = "changelog"
+        line.refresh = refresh
+        if line.kind == "entry" then
+            visibleEntryIndex = visibleEntryIndex + 1
+            line.zebraIndex = visibleEntryIndex
+        else
+            line.zebraIndex = nil
+        end
+    end
+    return lines
+end
+
 local function UpdateScrollBox(self, type)
     local dataProvider = CreateDataProvider()
 
     if type == "changelog" then
         self:GetParent().header:SetText(L["Changelog"])
-
-        local sourceData
-        local query = NormalizeSearchQuery(self:GetParent().searchQuery)
-        if query ~= "" then
-            sourceData = ConvertChangeLogSearchTable(query)
-        else
-            sourceData = ConvertChangeLogTableToOneTable()
-        end
-
-        local visibleEntryIndex = 0
-        for index, line in ipairs(sourceData) do
-            line.index = index
-            line.type = type
-            line.owner = self
-            if line.kind == "entry" then
-                visibleEntryIndex = visibleEntryIndex + 1
-                line.zebraIndex = visibleEntryIndex
-            else
-                line.zebraIndex = nil
-            end
+        local lines = GetChangelogLines(self:GetParent().searchQuery, function() UpdateScrollBox(self, "changelog") end)
+        for _, line in ipairs(lines) do
             dataProvider:Insert(line)
         end
     end
@@ -427,7 +428,7 @@ local function InitButton(button, elementData)
         elementData.isHeader = true
         button:SetScript("OnClick", function()
             CHANGELOG_COLLAPSED_VERSIONS[elementData.version] = not CHANGELOG_COLLAPSED_VERSIONS[elementData.version]
-            UpdateScrollBox(elementData.owner, "changelog")
+            elementData.refresh()
         end)
     elseif elementData.type == "changelog" and elementData.kind == "typeHeader" then
         local groupKey = GetGroupCollapseKey(elementData.version, elementData.changeType)
@@ -440,7 +441,7 @@ local function InitButton(button, elementData)
         elementData.isHeader = true
         button:SetScript("OnClick", function()
             CHANGELOG_COLLAPSED_GROUPS[groupKey] = not CHANGELOG_COLLAPSED_GROUPS[groupKey]
-            UpdateScrollBox(elementData.owner, "changelog")
+            elementData.refresh()
         end)
     else
         if elementData.type == "changelog" then
@@ -483,6 +484,9 @@ local function InitButton(button, elementData)
         button.content.background:SetVertexColor(0, 0, 0, 0)
     end
 end
+
+-- the new settings menu (settingsHub.lua) shows the same changelog
+GW.SettingsChangelog = {GetLines = GetChangelogLines, InitButton = InitButton}
 
 function GW.LoadSettingsOverview(container)
     local settingsOverview = CreateFrame("Frame", nil, container, "GwSettingsOverviewTempl")

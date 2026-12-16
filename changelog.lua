@@ -14,11 +14,13 @@ AddChange(string addonVersion, table changeList)
 ]]
 
 addChange("13.0.0", {
+    {GW.Enum.ChangelogType.feature, [=[Settings: a new settings menu (beta) opens from the header of the settings or with /gw2 new]=]},
     {GW.Enum.ChangelogType.feature, [=[Action bars: the main action bar can be moved with Move HUD, together with the health globe and the HUD background as Main HUD]=]},
     {GW.Enum.ChangelogType.feature, [=[Action bars: empty slots can be hidden completely, they show while an action is dragged]=]},
     {GW.Enum.ChangelogType.change, [=[Action bars: GW2 UI no longer forces its own edit mode layout, any own layout can be used; the possess bar can be moved with Move HUD]=]},
     {GW.Enum.ChangelogType.feature, [=[Skins: the world update notice and its minimize button]=]},
     {GW.Enum.ChangelogType.feature, [=[Skins: the friend request confirmation]=]},
+    {GW.Enum.ChangelogType.feature, [=[Battleground score (Forever): Darkspear shows the score, the bases and who holds the flag]=]},
     {GW.Enum.ChangelogType.bug, [=[Group frames (Retail and Forever): "Only show dispellable debuffs" works again and dispellable debuffs always show, whatever the debuff filter selects; the option and the dungeon & raid debuffs are available on Retail too]=]},
     {GW.Enum.ChangelogType.feature, [=[Player frame: the target style player frame can show the cast bar inside the frame, like the target frame]=]},
     {GW.Enum.ChangelogType.bug, [=[Bags: Blizzard's keyring button is only hidden by the GW2 UI inventory, with the inventory off it stays on the bag bar]=]},

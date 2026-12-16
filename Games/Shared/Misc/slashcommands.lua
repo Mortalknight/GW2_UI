@@ -36,6 +36,8 @@ local function LoadSlashCommands()
             end
             GwSettingsWindow:Show()
             --UIFrameFadeIn(GwSettingsWindow, 0.2, 0, 1)
+        elseif msg == "new" then
+            GW.ShowSettingsHub()
         elseif msg == "reset windows" then
             GW.settings.bags.bag.pos = nil
             GW.settings.bags.bank.pos = nil

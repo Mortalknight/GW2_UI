@@ -88,7 +88,7 @@ local function LoadPlayerPanel(sWindow)
 
     p_player:AddOption(ENABLE, L["Enable the health bar replacement."], {getterSetter = "unitframes.healthGlobe.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
     p_player:AddOption(L["Power Bar"], L["Replace the default mana/power bar."], {getterSetter = "powerBar.enabled", callback = function() if GwPlayerPowerBar then GwPlayerPowerBar:ToggleBar(); GW.ClassPowers.UpdateExtraManabar() end end, isMasterToggle = true})
-    p_player:AddOption(L["Player frame in target frame style"], nil, {getterSetter = "unitframes.player.enabled", callback = function() GW.ShowRlPopup = true end, dependence = {["unitframes.healthGlobe.enabled"] = true}})
+    p_player:AddOption(L["Player frame in target frame style"], L["Shows a player frame like the target frame instead of the health globe."], {getterSetter = "unitframes.player.enabled", callback = function() GW.ShowRlPopup = true end, dependence = {["unitframes.healthGlobe.enabled"] = true}})
     p_player:AddOption(L["Show alternative background texture"], nil, {getterSetter = "unitframes.player.altBackground", callback = function() if GwPlayerUnitFrame then GwPlayerUnitFrame:ToggleSettings() end end, dependence = {["unitframes.healthGlobe.enabled"] = true, ["unitframes.player.enabled"] = true}})
     p_player:AddOption(L["Show absorb bar"], nil, {getterSetter = "unitframes.player.showAbsorbBar", callback = function() if GwPlayerUnitFrame then GwPlayerUnitFrame:ToggleSettings() end end, dependence = {["unitframes.healthGlobe.enabled"] = true, ["unitframes.player.enabled"] = true}, hidden = GW.Classic or GW.TBC or GW.Wrath})
 
@@ -130,7 +130,7 @@ local function LoadPlayerPanel(sWindow)
     -- CAST BAR
     castbar:AddOption(ENABLE, L["Enable the GW2 style casting bar."], {getterSetter = "castingbar.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
     castbar:AddOption(L["Ticks"], L["Display tick marks on the castbar for channelled spells. This will adjust automatically for spells like Drain Soul and add additional ticks based on haste."], {getterSetter = "castingbar.ticks", dependence = {["castingbar.enabled"] = true}})
-    castbar:AddOption(HUD_EDIT_MODE_SETTING_CAST_BAR_LOCK_TO_PLAYER_FRAME, nil, {getterSetter = "unitframes.player.showCastbar", callback = function() GW.ShowRlPopup = true end, dependence = {["castingbar.enabled"] = true, ["unitframes.healthGlobe.enabled"] = true, ["unitframes.player.enabled"] = true}})
+    castbar:AddOption(HUD_EDIT_MODE_SETTING_CAST_BAR_LOCK_TO_PLAYER_FRAME, L["The cast bar sits inside the player frame instead of on its own."], {getterSetter = "unitframes.player.showCastbar", callback = function() GW.ShowRlPopup = true end, dependence = {["castingbar.enabled"] = true, ["unitframes.healthGlobe.enabled"] = true, ["unitframes.player.enabled"] = true}})
 
     castbar:AddGroupHeader(DISPLAY)
     castbar:AddOption(L["Spell Name"], L["Shows the name of the spell being cast above the bar."], {getterSetter = "castingbar.showName", callback = function() GW.UpdateCastingBarLayout(); if GwPlayerUnitFrame then GwPlayerUnitFrame:ToggleSettings() end end, groupHeaderName = DISPLAY, dependence = {["castingbar.enabled"] = true}})

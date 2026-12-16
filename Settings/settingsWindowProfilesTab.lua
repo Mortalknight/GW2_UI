@@ -6,7 +6,6 @@ local ResetToDefault = GW.ResetToDefault
 local ICONS = {}
 local ProfileWin
 local IconSelectionFrame
-local iconSelectionParent
 
 local function ConvertImportedValuesToNumbers(tbl)
     for key, value in next, tbl do
@@ -68,38 +67,43 @@ end
 ------------------------------------------------------------
 -- Item handlers
 ------------------------------------------------------------
-local function delete_OnClick(self)
-    local p = self:GetParent()
+-- the actions take the profile name, the new settings menu calls them too
+local function ShowDeleteProfilePopup(name)
     GW.ShowPopup({
         which = "DELETE_PROFILE",
-        text = L["Are you sure you want to delete this profile?"] .. "\n\n'" .. (p.profileName or UNKNOWN) .. "'",
+        text = L["Are you sure you want to delete this profile?"] .. "\n\n'" .. (name or UNKNOWN) .. "'",
         OnAccept = function()
-            deleteProfile(p.profileName)
-            UpdateScrollBox(ProfileWin)
+            deleteProfile(name)
+            GW.RefreshProfileScrollBox()
         end
     })
 end
 
+local function delete_OnClick(self)
+    ShowDeleteProfilePopup(self:GetParent().profileName)
+end
+
+local function ShowActivateProfilePopup(name)
+    GW.ShowPopup({
+        which = "ACTIVATE_PROFILE",
+        text = L["Do you want to activate profile"] .. "\n\n'" .. (name or UNKNOWN) .. "'?",
+        OnAccept = function()
+            setProfile(name)
+        end
+    })
+end
 
 local function activate_OnClick(self, _, upInside)
     local p = self:GetParent()
     if not p.canActivate or not upInside then return end
-    GW.ShowPopup({
-        which = "ACTIVATE_PROFILE",
-        text = L["Do you want to activate profile"] .. "\n\n'" .. (p.profileName or UNKNOWN) .. "'?",
-        OnAccept = function()
-            setProfile(p.profileName)
-        end
-    })
+    ShowActivateProfilePopup(p.profileName)
 end
 
-
-local function export_OnClick(self)
-    local p = self:GetParent()
-    local exportString = GW.GetExportString(p.profileName)
+local function ShowExportPopup(name)
+    local exportString = GW.GetExportString(name)
 
     GW.ShowPopup({
-        text = format("%s - '%s'\n%s", L["Export Profile"], p.profileName or UNKNOWN, L["Profile string to share your settings:"]),
+        text = format("%s - '%s'\n%s", L["Export Profile"], name or UNKNOWN, L["Profile string to share your settings:"]),
         hasEditBox = true,
         inputText = exportString or "",
         maxLetters = 0,
@@ -115,11 +119,15 @@ local function export_OnClick(self)
     })
 end
 
+local function export_OnClick(self)
+    ShowExportPopup(self:GetParent().profileName)
+end
+
 
 -- created on first use: the template registers with blizzards gamepad transitions in its OnLoad and,
 -- in gamepad mode, sets the gamepad up right away; from our login that taints blizzards gamepad bindings
 local function CreateIconSelectionFrame()
-    IconSelectionFrame = CreateFrame("Frame", nil, iconSelectionParent, "IconSelectorPopupFrameTemplate")
+    IconSelectionFrame = CreateFrame("Frame", nil, UIParent, "IconSelectorPopupFrameTemplate")
     IconSelectionFrame:Hide()
     IconSelectionFrame:OnLoad()
     IconSelectionFrame:EnableMouse(true)
@@ -152,17 +160,20 @@ local function CreateIconSelectionFrame()
     end
 end
 
-local function changeIcon_OnClick(btn)
+-- the picker opens next to the window it was called from
+local function ShowIconPicker(name, window)
     if not IconSelectionFrame then
         CreateIconSelectionFrame()
     end
+    IconSelectionFrame:SetParent(window)
+    IconSelectionFrame:ClearAllPoints()
+    IconSelectionFrame:SetPoint("TOPLEFT", window, "TOPRIGHT")
     IconSelectionFrame.OkayButton_OnClick = function()
         local iconTexture = IconSelectionFrame.BorderBox.SelectedIconArea.SelectedIconButton:GetIconTexture()
         if iconTexture then
-            local name = btn:GetParent().profileName
             if name and GW.globalSettings.profiles[name] then
                 GW.globalSettings.profiles[name].profileIcon = iconTexture
-                UpdateScrollBox(ProfileWin)
+                GW.RefreshProfileScrollBox()
             end
             IconSelectionFrame:Hide()
         end
@@ -171,11 +182,14 @@ local function changeIcon_OnClick(btn)
     if IconSelectionFrame:IsShown() then
         IconSelectionFrame:Hide()
     else
-        local name = btn:GetParent().profileName
         local ic = name and GW.globalSettings.profiles[name] and GW.globalSettings.profiles[name].profileIcon
         IconSelectionFrame:Show()
         IconSelectionFrame:Update(ic)
     end
+end
+
+local function changeIcon_OnClick(btn)
+    ShowIconPicker(btn:GetParent().profileName, GW2ProfileSettingsView)
 end
 
 -- AceDB has no rename: move the same table, so the active profile stays live and nothing has to be reapplied
@@ -209,8 +223,7 @@ local function RenameProfile(oldName, newName)
     end
 end
 
-local function rename_OnClick(self)
-    local oldName = self:GetParent().profileName
+local function ShowRenamePopup(oldName)
     GW.ShowPopup({
         text = GARRISON_SHIP_RENAME_LABEL,
         hasEditBox = true,
@@ -256,7 +269,7 @@ local function rename_OnClick(self)
                 end
             end
 
-            UpdateScrollBox(ProfileWin)
+            GW.RefreshProfileScrollBox()
             for _, dropDown in pairs(ProfileWin:GetParent().profileSpec.dropdown) do
                 dropDown:GenerateMenu()
             end
@@ -265,9 +278,12 @@ local function rename_OnClick(self)
     })
 end
 
-local function copy_OnClick(self)
+local function rename_OnClick(self)
+    ShowRenamePopup(self:GetParent().profileName)
+end
+
+local function CopyProfile(profileNameToCopy)
     -- create a new profile, activate that and copydata into that profile
-    local profileNameToCopy = self:GetParent().profileName
     if not profileNameToCopy then return end
 
     local currentProfile = GW.globalSettings:GetCurrentProfile()
@@ -278,8 +294,12 @@ local function copy_OnClick(self)
     GW.CreateProfileLayout()
     GW.globalSettings:SetProfile(currentProfile)
 
-    UpdateScrollBox(ProfileWin)
+    GW.RefreshProfileScrollBox()
     GW.RefreshSettingsAfterProfileSwitch()
+end
+
+local function copy_OnClick(self)
+    CopyProfile(self:GetParent().profileName)
 end
 
 local function item_OnLoad(self)
@@ -385,13 +405,29 @@ local function AddProfile(name, addNewProfile, importProfileString)
         GW.globalSettings:SetProfile(currentProfile)
     end
 
-    UpdateScrollBox(ProfileWin)
+    GW.RefreshProfileScrollBox()
 end
 GW.AddProfile = AddProfile
 
 ------------------------------------------------------------
 -- Row initializer
 ------------------------------------------------------------
+-- the saved data of a profile and its icon, a profile without one gets a random icon once
+local function GetProfileData(profileName)
+    local prof = GW.globalSettings.profiles[profileName] or {}
+    if prof.profileCreatedDate == UNKNOWN then prof.profileCreatedDate = nil end
+    if prof.profileCreatedCharacter == UNKNOWN then prof.profileCreatedCharacter = nil end
+    prof.profileIcon = prof.profileIcon or ICONS[random(1, #ICONS > 0 and #ICONS or 1)]
+    GW.globalSettings.profiles[profileName] = prof -- ensure back
+
+    -- custom icons of icon packs come with their path, older profiles saved the bare file name
+    local icon = prof.profileIcon
+    if type(icon) == "string" and not strfind(strlower(icon), "^interface") then
+        icon = "INTERFACE/ICONS/" .. icon
+    end
+    return prof, icon
+end
+
 local function InitButton(button, elementData)
     if not button.gwSkinned then
         button:SetScript("OnEnter", item_OnEnter)
@@ -426,17 +462,7 @@ local function InitButton(button, elementData)
         button.activeProfile:Show()
     end
 
-    local prof = GW.globalSettings.profiles[profileName] or {}
-    if prof.profileCreatedDate == UNKNOWN then prof.profileCreatedDate = nil end
-    if prof.profileCreatedCharacter == UNKNOWN then prof.profileCreatedCharacter = nil end
-    prof.profileIcon = prof.profileIcon or ICONS[random(1, #ICONS > 0 and #ICONS or 1)]
-    GW.globalSettings.profiles[profileName] = prof -- ensure back
-
-    -- custom icons of icon packs come with their path, older profiles saved the bare file name
-    local icon = prof.profileIcon
-    if type(icon) == "string" and not strfind(strlower(icon), "^interface") then
-        icon = "INTERFACE/ICONS/" .. icon
-    end
+    local prof, icon = GetProfileData(profileName)
     button.activateButton.icon:SetTexture(icon)
 
     local lines = {}
@@ -669,17 +695,22 @@ local function UpdateCharacterScrollBox()
     CharacterWin:SetDataProvider(dataProvider, ScrollBoxConstants.RetainScrollPosition)
 end
 
-local function characterDelete_OnClick(self)
-    local button = self:GetParent()
-    local key = button.characterKey
+local function ShowDeleteCharacterPopup(key, storedData, onDeleted)
     GW.ShowPopup({
-        text = L["Remove all GW2 UI data of this character?"] .. "\n\n'" .. key .. "'\n\n" .. table.concat(button.storedData, "\n") .. "\n\n" .. L["The shared profiles are kept."],
+        text = L["Remove all GW2 UI data of this character?"] .. "\n\n'" .. key .. "'\n\n" .. table.concat(storedData, "\n") .. "\n\n" .. L["The shared profiles are kept."],
         OnAccept = function()
             DeleteCharacter(key)
-            selectedCharacter = nil
-            UpdateCharacterScrollBox()
+            onDeleted()
         end
     })
+end
+
+local function characterDelete_OnClick(self)
+    local button = self:GetParent()
+    ShowDeleteCharacterPopup(button.characterKey, button.storedData, function()
+        selectedCharacter = nil
+        UpdateCharacterScrollBox()
+    end)
 end
 
 -- a click keeps the row highlighted with its delete button, a second click releases it
@@ -757,6 +788,81 @@ local function ShowPage(panel, page)
 end
 
 ------------------------------------------------------------
+-- New, import, defaults (also used by the new settings menu)
+------------------------------------------------------------
+local function ShowNewProfilePopup()
+    GW.ShowPopup({
+        text = NEW_COMPACT_UNIT_FRAME_PROFILE,
+        hasEditBox = true,
+        OnAccept = function(popup)
+            local txt = popup.input:GetText()
+            AddProfile((txt and txt ~= "" and txt) or UNKNOWN, true)
+        end
+    })
+end
+
+local function TryImportFromPopup(popup, silent)
+    local txt = strtrim(popup.input:GetText() or "")
+    if txt == "" then return end
+
+    local profileName, profilePlayer = GW.ImportProfile(txt)
+    if profileName and profilePlayer then
+        GW.Notice(format("%s (%s - %s)", L["Import string successfully imported!"], profileName, profilePlayer))
+        popup:Hide()
+    elseif not silent then
+        GW.Notice(L["Error importing profile: Invalid or corrupt string!"])
+    end
+end
+
+local function ShowImportPopup()
+    GW.ShowPopup({
+        text = format("%s\n%s", L["Import Profile"], L["Paste your profile string here to import the profile."]),
+        hasEditBox = true,
+        maxLetters = 0,
+        hideOnEscape = true,
+        -- a failed attempt keeps the popup open (success hides it itself)
+        notHideOnAccept = true,
+        -- a pasted string is validated and imported right away; while it does not
+        -- look like a profile string yet (no prefix match) we stay silent so
+        -- manual typing does not spam error notices
+        EditBoxOnTextChanged = function(popup, userInput)
+            if not userInput then return end
+            TryImportFromPopup(popup, GW.GetImportStringType(strtrim(popup.input:GetText() or "")) == "")
+        end,
+        OnAccept = function(popup)
+            TryImportFromPopup(popup, false)
+        end,
+    })
+end
+
+local function ShowLoadDefaultsPopup()
+    GW.ShowPopup({
+        text = L["Are you sure you want to load the default settings?\n\nAll previous settings will be lost."],
+        OnAccept = function()
+            ResetToDefault()
+            GW.SaveEditModeLayout()
+            C_UI.Reload()
+        end
+    })
+end
+
+GW.SettingsProfiles = {
+    GetProfileData = GetProfileData,
+    ShowActivateProfilePopup = ShowActivateProfilePopup,
+    ShowDeleteProfilePopup = ShowDeleteProfilePopup,
+    ShowExportPopup = ShowExportPopup,
+    ShowRenamePopup = ShowRenamePopup,
+    ShowIconPicker = ShowIconPicker,
+    CopyProfile = CopyProfile,
+    ShowNewProfilePopup = ShowNewProfilePopup,
+    ShowImportPopup = ShowImportPopup,
+    ShowLoadDefaultsPopup = ShowLoadDefaultsPopup,
+    CollectCharacters = CollectCharacters,
+    StoredData = StoredData,
+    ShowDeleteCharacterPopup = ShowDeleteCharacterPopup,
+}
+
+------------------------------------------------------------
 -- Entry point
 ------------------------------------------------------------
 local function LoadSettingsProfileTab(container)
@@ -832,43 +938,11 @@ local function LoadSettingsProfileTab(container)
     profilesPage.resetToDefaultFrame.defaultSettings:Show()
     profilesPage.resetToDefaultFrame.defaultSettings:SetText(L["Load"])
     profilesPage.resetToDefaultFrame.defaultSettings:GwSkinNegativeButton()
-    profilesPage.resetToDefaultFrame.defaultSettings:SetScript("OnClick", function()
-        GW.ShowPopup({
-            text = L["Are you sure you want to load the default settings?\n\nAll previous settings will be lost."],
-            OnAccept = function()
-                ResetToDefault()
-                GW.SaveEditModeLayout()
-                C_UI.Reload()
-            end
-        })
-    end)
+    profilesPage.resetToDefaultFrame.defaultSettings:SetScript("OnClick", ShowLoadDefaultsPopup)
     profilesPage.resetToDefaultFrame:Show()
 
-    -- Menu buttons
     settingsProfile.menu.newProfile:SetText(NEW_COMPACT_UNIT_FRAME_PROFILE)
-    settingsProfile.menu.newProfile:SetScript("OnClick", function()
-        GW.ShowPopup({
-            text = NEW_COMPACT_UNIT_FRAME_PROFILE,
-            hasEditBox = true,
-            OnAccept = function(popup)
-                local txt = popup.input:GetText()
-                AddProfile((txt and txt ~= "" and txt) or UNKNOWN, true)
-            end
-        })
-    end)
-
-    local function TryImportFromPopup(popup, silent)
-        local txt = strtrim(popup.input:GetText() or "")
-        if txt == "" then return end
-
-        local profileName, profilePlayer = GW.ImportProfile(txt)
-        if profileName and profilePlayer then
-            GW.Notice(format("%s (%s - %s)", L["Import string successfully imported!"], profileName, profilePlayer))
-            popup:Hide()
-        elseif not silent then
-            GW.Notice(L["Error importing profile: Invalid or corrupt string!"])
-        end
-    end
+    settingsProfile.menu.newProfile:SetScript("OnClick", ShowNewProfilePopup)
 
     -- the page entries of the menu
     profilesPage.menuButton = settingsProfile.menu.profiles
@@ -884,28 +958,8 @@ local function LoadSettingsProfileTab(container)
     ShowPage(settingsProfile, profilesPage)
 
     settingsProfile.menu.importProfile:SetText(L["Import Profile"])
-    settingsProfile.menu.importProfile:SetScript("OnClick", function()
-        GW.ShowPopup({
-            text = format("%s\n%s", L["Import Profile"], L["Paste your profile string here to import the profile."]),
-            hasEditBox = true,
-            maxLetters = 0,
-            hideOnEscape = true,
-            -- a failed attempt keeps the popup open (success hides it itself)
-            notHideOnAccept = true,
-            -- a pasted string is validated and imported right away; while it does not
-            -- look like a profile string yet (no prefix match) we stay silent so
-            -- manual typing does not spam error notices
-            EditBoxOnTextChanged = function(popup, userInput)
-                if not userInput then return end
-                TryImportFromPopup(popup, GW.GetImportStringType(strtrim(popup.input:GetText() or "")) == "")
-            end,
-            OnAccept = function(popup)
-                TryImportFromPopup(popup, false)
-            end,
-        })
-    end)
+    settingsProfile.menu.importProfile:SetScript("OnClick", ShowImportPopup)
 
-    iconSelectionParent = settingsProfile
 
     -- Build import/export frame last (needs fonts/colors already loaded)
 

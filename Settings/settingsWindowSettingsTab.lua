@@ -809,6 +809,9 @@ local function RefreshConditionalOptions()
             searchPanel.scroll.ScrollBox:FullUpdate(ScrollBoxConstants.UpdateQueued)
         end
     end
+    if GW.RefreshSettingsHub then
+        GW.RefreshSettingsHub()
+    end
 end
 GW.RefreshConditionalOptions = RefreshConditionalOptions
 
@@ -1542,3 +1545,20 @@ local function LoadSettingsTab(container)
     return settingsTab
 end
 GW.LoadSettingsTab = LoadSettingsTab
+
+-- the new settings menu (settingsHub.lua) lays out the same option widgets
+GW.SettingsRows = {
+    ROW_PAD_X = ROW_PAD_X,
+    ROW_PAD_Y = ROW_PAD_Y,
+    CONTENT_W = CONTENT_W,
+    Norm = Norm,
+    CreateOrGetOptionWidget = CreateOrGetOptionWidget,
+    StashWidget = StashWidget,
+    PackOptionsIntoRows = PackOptionsIntoRows,
+    GetPackedRowExtent = GetPackedRowExtent,
+    NeedsFullRowWidth = NeedsFullRowWidth,
+    AnchorLeftHalf = AnchorLeftHalf,
+    AnchorRightHalf = AnchorRightHalf,
+    AnchorFullWidth = AnchorFullWidth,
+    SetRowMasterToggleSeparatorShown = SetRowMasterToggleSeparatorShown,
+}

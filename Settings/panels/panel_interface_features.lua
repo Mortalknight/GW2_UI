@@ -13,7 +13,7 @@ local function LoadInterfaceFeaturesPanel(sWindow)
     p.sub:SetText(L["Enable or disable standalone GW2 UI features."])
 
     p:AddGroupHeader(CHARACTER)
-    p:AddOption(L["Character Pane"], L["Replace the default character window."], {getterSetter = "windows.character.enabled", callback = function() GW.ShowRlPopup = true end, groupHeaderName = CHARACTER, isMasterToggle = true})
+    p:AddOption(GW.Mists and L["Character Pane and Professions"] or L["Character Pane"], GW.Mists and L["Replace the default character window and the professions."] or L["Replace the default character window."], {getterSetter = "windows.character.enabled", callback = function() GW.ShowRlPopup = true end, groupHeaderName = CHARACTER, isMasterToggle = true})
     p:AddOption(L["Show character item info"], L["Display gems and enchants on the GW2 character panel"], {getterSetter = "windows.character.itemInfo", callback = function() if not (GW.Classic or GW.TBC or GW.Wrath) then GW.ToggleCharacterItemInfo() end end, groupHeaderName = CHARACTER, dependence = {["windows.character.enabled"] = true}})
     p:AddOption(L["Missing enchant and socket warning"], L["Marks enchantable slots without an enchant and empty sockets in red."], {getterSetter = "windows.character.itemInfoMissing", callback = function() GW.ToggleCharacterItemInfo() end, groupHeaderName = CHARACTER, hidden = not (GW.Retail or GW.Forever), dependence = {["windows.character.enabled"] = true, ["windows.character.itemInfo"] = true}})
     p:AddOption(L["Color item level by equipped average"], L["Colors the slot item level green above, yellow slightly below and red well below your equipped average item level."], {getterSetter = "windows.character.itemLevelRelativeColor", callback = function() GW.ToggleCharacterItemInfo() end, groupHeaderName = CHARACTER, hidden = GW.Classic or GW.TBC or GW.Wrath, dependence = {["windows.character.enabled"] = true, ["windows.character.itemInfo"] = true}})
@@ -23,7 +23,7 @@ local function LoadInterfaceFeaturesPanel(sWindow)
 
     p:AddGroupHeader(TALENTS, {hidden = GW.Retail})
     p:AddOption(TALENTS, L["Enable the talents, specialization, and spellbook replacement."], {getterSetter = "windows.talent.enabled", callback = function() GW.ShowRlPopup = true end, groupHeaderName = TALENTS, hidden = GW.Retail, isMasterToggle = true})
-    p:AddOption(SPELLBOOK_ABILITIES_BUTTON, nil, {getterSetter = "windows.spellbook.enabled", callback = function() GW.ShowRlPopup = true end, groupHeaderName = TALENTS, hidden = GW.Retail, isMasterToggle = true})
+    p:AddOption(SPELLBOOK or SPELLBOOK_ABILITIES_BUTTON, L["Replace the default spellbook."], {getterSetter = "windows.spellbook.enabled", callback = function() GW.ShowRlPopup = true end, groupHeaderName = TALENTS, hidden = GW.Retail, isMasterToggle = true})
 
     p:AddGroupHeader(TRADE_SKILLS, {hidden = not GW.isModern})
     p:AddOption(TRADE_SKILLS, L["Enable the profession replacement."], {getterSetter = "windows.profession.enabled", callback = function() GW.ShowRlPopup = true end, groupHeaderName = TRADE_SKILLS, hidden = not GW.isModern, isMasterToggle = true})
