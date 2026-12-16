@@ -626,12 +626,20 @@ local function UpdateSpecRows(page)
     end
 end
 
+-- the texts end before the action chips while they show
+local function SetRowTextEnd(row, anchor)
+    for _, text in ipairs({row.name, row.sub}) do
+        text:SetPoint("RIGHT", anchor or row, anchor and "LEFT" or "RIGHT", -8, 0)
+    end
+end
+
 local function RowLeave(row)
     if row:IsMouseOver() then return end
     row.hover:Hide()
     for _, chip in ipairs(row.actions or {}) do
         chip:Hide()
     end
+    SetRowTextEnd(row)
 end
 
 local function RowEnter(row)
@@ -639,6 +647,7 @@ local function RowEnter(row)
     for _, chip in ipairs(row.actions or {}) do
         chip:Show()
     end
+    SetRowTextEnd(row, row.actions and row.actions[#row.actions])
 end
 
 local function AddRowActions(row, list)
@@ -682,14 +691,12 @@ local function InitProfileRow(row, item)
         row.name:SetFont(UNIT_NAME_FONT, 13)
         row.name:SetJustifyH("LEFT")
         row.name:SetPoint("TOPLEFT", row.icon, "TOPRIGHT", 10, 1)
-        row.name:SetPoint("RIGHT", -8, 0)
         row.name:SetWordWrap(false)
         row.sub = row:CreateFontString(nil, "OVERLAY")
         row.sub:SetFont(UNIT_NAME_FONT, 11)
         row.sub:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
         row.sub:SetJustifyH("LEFT")
         row.sub:SetPoint("BOTTOMLEFT", row.icon, "BOTTOMRIGHT", 10, -1)
-        row.sub:SetPoint("RIGHT", -8, 0)
         row.sub:SetWordWrap(false)
         row:SetScript("OnEnter", RowEnter)
         row:SetScript("OnLeave", RowLeave)
@@ -710,6 +717,7 @@ local function InitProfileRow(row, item)
     for _, chip in ipairs(row.actions or {}) do
         chip:Hide()
     end
+    SetRowTextEnd(row)
     row.hover:Hide()
     row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 
@@ -823,6 +831,13 @@ local function BuildInfo(home, left)
     home.pageTitle:SetShadowColor(0, 0, 0, 1)
     home.pageTitle:SetShadowOffset(2, -2)
     home.pageTitle:SetPoint("BOTTOMLEFT", info, "TOPLEFT", 0, 10)
+
+    local back = CreateFrame("Button", nil, info, "GwCharacterPanelMenuButtonBackTemplate")
+    back:SetSize(NAV_W, 28)
+    back:SetPoint("BOTTOMLEFT", home.pageTitle, "TOPLEFT", -10, 2)
+    back:SetText(OVERVIEW)
+    back:GetFontString():SetFont(DAMAGE_TEXT_FONT, 14, "")
+    back:SetScript("OnClick", function() ShowInfo(nil) end)
 
     local changelogView = CreateFrame("Frame", nil, info)
     changelogView:SetAllPoints()

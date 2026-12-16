@@ -5,7 +5,7 @@ local hooked = {}
 
 local function Update(self, event)
 	local element = self.highlightBorder
-    local isSameUnit = ns.UnitIsUnit(self.__unit, "target")
+    local isSameUnit = ns.UnitIsUnitSecret(self.__unit, "target")
 
     element:SetAlpha(0)
 

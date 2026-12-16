@@ -133,6 +133,7 @@ function GwPlayerPetFrameMixin:Update()
         else
             button.icon:SetTexture(texture)
         end
+        button.icon:SetShown(texture ~= nil)
     end
 end
 
@@ -213,6 +214,9 @@ function GwPlayerPetFrameMixin:OnEvent(event, unit, ...)
         self:UnregisterEvent("PLAYER_REGEN_ENABLED")
     elseif GW.IsIn(event, "PLAYER_TARGET_CHANGED", "PET_BAR_UPDATE_USABLE", "PET_UI_UPDATE", "PET_BAR_UPDATE", "PLAYER_CONTROL_GAINED", "PLAYER_CONTROL_LOST", "PLAYER_FARSIGHT_FOCUS_CHANGED", "SPELLS_CHANGED", "UNIT_FLAGS") or (event == "UNIT_PET" and unit == "player") then
         SetPortraitTexture(self.portrait, "pet")
+        if event == "UNIT_PET" or event == "PET_BAR_UPDATE" or event == "PET_UI_UPDATE" then
+            self:Update()
+        end
         if event == "UNIT_PET" then
             self:UpdateTextTags()
             self:UpdateHealthBar()

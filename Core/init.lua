@@ -238,6 +238,10 @@ do
         end
     end
 
+    function GW.UnitIsUnitSecret(unit1, unit2)
+        return (not CanCompareUnitTokens or CanCompareUnitTokens(unit1, unit2)) and UnitIsUnit(unit1, unit2)
+    end
+
     function GW.UnitNotUnit(unit1, unit2) -- nil means blocked
         return GW.UnitIsUnit(unit1, unit2) == false
     end

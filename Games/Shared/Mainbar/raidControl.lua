@@ -134,6 +134,32 @@ local function CreateRaidControlFrame()
 
     local inviteBox = GwGroupManage.groupInviteBox
     GW.SkinEditBox(inviteBox, {placeholder = CALENDAR_PLAYER_NAME})
+    inviteBox:SetPoint("TOPRIGHT", -31, -8)
+    GwGroupManage.groupLeaveButton:SetPoint("TOPRIGHT", inviteBox, "BOTTOMRIGHT", 31, -10)
+
+    local settingsButton = CreateFrame("Button", nil, GwGroupManage)
+    settingsButton:SetSize(22, 22)
+    settingsButton:SetPoint("TOPRIGHT", -5, -9)
+    settingsButton:SetNormalTexture("Interface/AddOns/GW2_UI/textures/icons/settingsicon.png")
+    settingsButton:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/icons/settingsicon.png")
+    settingsButton:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(L["Group Frames"])
+        GameTooltip:Show()
+    end)
+    settingsButton:SetScript("OnLeave", GameTooltip_Hide)
+    -- opens the settings of the frames the group is shown with right now
+    settingsButton:SetScript("OnClick", function()
+        if InCombatLockdown() then
+            GW.Notice(L["Settings are not available in combat!"])
+            return
+        end
+        local panel = "raid_general"
+        if IsInGroup() and not IsInRaid() then
+            panel = (GW.settings.groupFrames.enabled and GW.settings.groupFrames.party.enabled) and "raid_party" or "party_general"
+        end
+        GW.GetSettingsTabFrame():OpenSettingsToPanel(panel)
+    end)
     -- the invite button stays enabled, the protected group frame hangs on it
     local function InviteTypedName(box)
         local name = strtrim(box:GetText())

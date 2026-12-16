@@ -348,8 +348,25 @@ local function SkinSettingsRow(row)
 end
 
 ---------- frame ----------
+local function SkinQuickKeybindFrame()
+    local frame = QuickKeybindFrame
+    frame.BG:Hide()
+    frame.Header:GwStripTextures()
+    frame:GwCreateBackdrop(GW.BackdropTemplates.Default)
+    frame.Header.Text:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    frame.Header.Text:ClearAllPoints()
+    frame.Header.Text:SetPoint("TOP", frame, "TOP", 0, -10)
+    frame.InstructionText:SetPoint("TOP", 0, -30)
+    frame.UseCharacterBindingsButton:GwSkinCheckButton(false, 15)
+    for _, button in ipairs({frame.OkayButton, frame.DefaultsButton, frame.CancelButton}) do
+        button:GwSkinButton(false, true)
+    end
+end
+
 local function LoadSettingsPanelSkin()
     if not GW.settings.skins.blizzardOptions.enabled then return end
+
+    SkinQuickKeybindFrame()
 
     local panel = SettingsPanel
     panel:GwStripTextures()
