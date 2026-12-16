@@ -308,10 +308,45 @@ local function SetLongBanner(t)
     art:SetTexCoord(0, 0.763671875, 0.24, GW.lerp(0.65, 0.93, t))
 end
 
+-- the holiday color is laid over the time of day
+local function SetTint(hour)
+    local r, g, b = GW.Colors.DayTint:EvaluateUnpacked(hour)
+    local holiday = GW.Colors.HolidayTints[hub.home.holidayId]
+    if holiday then
+        r, g, b = r * holiday.r, g * holiday.g, b * holiday.b
+    end
+    hub.home.art:SetVertexColor(r, g, b)
+end
+
+local function ShowHoliday(id, title)
+    local hour, minute = GetGameTime()
+    hub.home.holidayId = id
+    hub.home.holiday:SetText(title or "")
+    SetTint(hour + minute / 60)
+end
+
+-- the offsets of the calendar count from the month it shows
+local function GetTodaysHoliday()
+    local today, shown = C_DateAndTime.GetCurrentCalendarTime(), C_Calendar.GetMonthInfo()
+    local offset = (today.year - shown.year) * 12 + today.month - shown.month
+    for i = 1, C_Calendar.GetNumDayEvents(offset, today.monthDay) do
+        local event = C_Calendar.GetDayEvent(offset, today.monthDay, i)
+        if event.calendarType == "HOLIDAY" and GW.Colors.HolidayTints[event.eventID] then
+            return event
+        end
+    end
+end
+
+local function UpdateTint()
+    local event = GetTodaysHoliday()
+    ShowHoliday(event and event.eventID, event and event.title)
+end
+
 local function SetHomeSearch(on)
     local home, content = hub.home, hub.content
     home.searching = on
     home.grid:SetShown(not on)
+    home.holiday:SetShown(not on)
     for _, part in ipairs(content.header) do
         part:SetShown(not on)
     end
@@ -1047,6 +1082,11 @@ local function BuildHome()
         self:SetText("")
         self:ClearFocus()
     end)
+    home.holiday = home.search:CreateFontString(nil, "OVERLAY")
+    home.holiday:SetFont(UNIT_NAME_FONT, 12)
+    home.holiday:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    home.holiday:SetShadowOffset(1, -1)
+    home.holiday:SetPoint("TOP", home.search, "BOTTOM", 0, -8)
 
     home.grid = CreateFrame("Frame", nil, home)
     home.grid:SetAllPoints()
@@ -1301,6 +1341,7 @@ local function BuildHub()
         GW.CheckDependencies()
         hub.UpdateReloadHint()
         PlaySoundFile("Interface/AddOns/GW2_UI/Sounds/dialog_open.ogg", "SFX")
+        UpdateTint()
         -- the rows went back to the old window on hide
         if hub.home.searching then
             Search(hub.home.search:GetText())
@@ -1338,8 +1379,13 @@ local function BuildHub()
     GwSettingsWindow:HookScript("OnShow", StepAside)
     hub:RegisterEvent("PLAYER_REGEN_DISABLED")
     hub:RegisterEvent("PLAYER_REGEN_ENABLED")
+    hub:RegisterEvent("CALENDAR_UPDATE_EVENT_LIST")
+    -- the calendar loads its events from the server first, the holiday follows once they are there
+    C_Calendar.OpenCalendar()
     hub:SetScript("OnEvent", function(self, event)
-        if event == "PLAYER_REGEN_DISABLED" and self:IsShown() then
+        if event == "CALENDAR_UPDATE_EVENT_LIST" then
+            if self:IsShown() then UpdateTint() end
+        elseif event == "PLAYER_REGEN_DISABLED" and self:IsShown() then
             self:Hide()
             GW.Notice(L["Settings are not available in combat!"])
             self.wasOpen = true
@@ -1361,4 +1407,30 @@ function GW.ShowSettingsHub()
         BuildHub()
     end
     hub:Show()
+end
+
+-- /gw2 daytime: runs the banner tint through one day in 12 seconds, the header shows the hour
+function GW.SimulateSettingsHubDayTime()
+    GW.ShowSettingsHub()
+    if not hub:IsShown() then return end
+    local crumb = hub.headerBreadcrumb:GetText()
+    GW.AddToAnimation("GW_SETTINGS_HUB_DAYTIME", 0, 24, GetTime(), 12, function(hour)
+        SetTint(hour)
+        hub.headerBreadcrumb:SetFormattedText("%02d:%02d", math.floor(hour), math.floor(hour % 1 * 60))
+    end, "LINEAR", function()
+        hub.headerBreadcrumb:SetText(crumb)
+        UpdateTint()
+    end)
+end
+
+-- /gw2 holiday: shows each holiday color for 2 seconds, the id names it in color.lua
+function GW.SimulateSettingsHubHolidays()
+    GW.ShowSettingsHub()
+    if not hub:IsShown() then return end
+    local delay = 0
+    for id in pairs(GW.Colors.HolidayTints) do
+        C_Timer.After(delay, function() ShowHoliday(id, "Holiday " .. id) end)
+        delay = delay + 2
+    end
+    C_Timer.After(delay, UpdateTint)
 end

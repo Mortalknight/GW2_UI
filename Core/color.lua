@@ -8,6 +8,35 @@ GW.Colors.TextColors = {
     Warning = CreateColor(1, 0.65, 0.1),
 }
 
+-- tint of the settings banner over the day, x is the hour
+local night, day = CreateColor(0.45, 0.55, 0.85), CreateColor(1, 1, 1)
+GW.Colors.DayTint = C_CurveUtil.CreateColorCurve()
+GW.Colors.DayTint:SetType(Enum.LuaCurveType.Linear)
+GW.Colors.DayTint:AddPoint(0, night)
+GW.Colors.DayTint:AddPoint(5, night)
+GW.Colors.DayTint:AddPoint(7, CreateColor(1, 0.8, 0.65))
+GW.Colors.DayTint:AddPoint(10, day)
+GW.Colors.DayTint:AddPoint(17, day)
+GW.Colors.DayTint:AddPoint(19.5, CreateColor(1, 0.7, 0.5))
+GW.Colors.DayTint:AddPoint(22, night)
+GW.Colors.DayTint:AddPoint(24, night)
+
+-- during a holiday its color replaces the day tint, the key is the holiday id of the calendar
+GW.Colors.HolidayTints = {
+    [327] = CreateColor(0.7, 0.85, 1), -- Lunar Festival
+    [335] = CreateColor(1, 0.7, 0.85), -- Love is in the Air (Classic clients)
+    [423] = CreateColor(1, 0.7, 0.85), -- Love is in the Air
+    [181] = CreateColor(0.8, 1, 0.75), -- Noblegarden
+    [201] = CreateColor(1, 0.95, 0.75), -- Children's Week
+    [341] = CreateColor(1, 0.65, 0.4), -- Midsummer Fire Festival
+    [372] = CreateColor(1, 0.8, 0.45), -- Brewfest
+    [321] = CreateColor(0.95, 0.85, 0.5), -- Harvest Festival
+    [324] = CreateColor(0.8, 0.6, 1), -- Hallow's End
+    [409] = CreateColor(1, 0.75, 0.55), -- Day of the Dead
+    [404] = CreateColor(0.95, 0.8, 0.6), -- Pilgrim's Bounty
+    [141] = CreateColor(0.8, 0.9, 1), -- Feast of Winter Veil
+}
+
 -- wine red: the dominant tone of the settings panel background (settingspanelbg.png,
 -- ~48/24/24) lifted to accent brightness while keeping its 2:1:1 hue; the expansion
 -- clients take the color of their expansion so the settings show which client is running
