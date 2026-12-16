@@ -824,7 +824,7 @@ local function UpdateGridAuraContainers(frame)
     local prioScale = GW.GetDebuffScaleBasedOnPrio and GW.GetDebuffScaleBasedOnPrio() or math.max(importantScale, dispelScale)
 
     -- advanced filters narrow the generic buffs/debuffs groups; the important
-    -- groups always show their boss auras unfiltered
+    -- and dispellable groups always show unfiltered
     local buffSuffix, buffSelection = GW.BuildAuraFilterSuffix(frame.buffFilters)
     local debuffSuffix, debuffSelection = GW.BuildAuraFilterSuffix(frame.debuffFilters)
 
@@ -842,15 +842,15 @@ local function UpdateGridAuraContainers(frame)
             group.size = GW.RoundInt(debuffSize * importantScale)
             group.maxFrameCount = (frame.showDebuffs and showImportant) and 12 or 0
         elseif group.key == "dispellableDebuffs" then
-            group.filter = group.gwBaseFilter .. debuffSuffix
-            GW.ApplyStableCandidates(group, GW.ComposeAuraGroupCandidates(group, debuffSelection, importantExclude))
+            group.filter = group.gwBaseFilter
+            GW.ApplyStableCandidates(group, GW.ComposeAuraGroupCandidates(group, nil, importantExclude))
             group.size = GW.RoundInt(debuffSize * dispelScale)
             group.maxFrameCount = frame.showDebuffs and 12 or 0
         elseif group.key == "debuffs" then
             group.filter = group.gwBaseFilter .. debuffSuffix
             GW.ApplyStableCandidates(group, GW.ComposeAuraGroupCandidates(group, debuffSelection, importantExclude))
             group.size = debuffSize
-            group.maxFrameCount = frame.showDebuffs and 12 or 0
+            group.maxFrameCount = (frame.showDebuffs and not frame.showOnlyDispelDebuffs) and 12 or 0
         elseif group.key == "buffs" then
             group.filter = group.gwBaseFilter .. buffSuffix
             GW.ApplyStableCandidates(group, GW.ComposeAuraGroupCandidates(group, buffSelection, nil))

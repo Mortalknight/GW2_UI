@@ -858,6 +858,7 @@ local function CreatePartyFrame(i, isPlayer)
         -- so no forceNewLine here)
         petFrame.aurasContainer = GW.CreateUnitAuraContainer({
             unit = petUnit,
+            groupFrame = true,
             pandemicEnabled = function() return GW.settings.unitframes.party.pandemicHighlight end,
             dispelIconEnabled = function() return GW.settings.unitframes.party.dispelIcon end,
             newAuraAnimation = false,
@@ -921,6 +922,7 @@ local function CreatePartyFrame(i, isPlayer)
     if GW.isModern then
         frame.aurasContainer = GW.CreateUnitAuraContainer({
             unit = registerUnit,
+            groupFrame = true,
             pandemicEnabled = function() return GW.settings.unitframes.party.pandemicHighlight end,
             dispelIconEnabled = function() return GW.settings.unitframes.party.dispelIcon end,
             newAuraAnimation = false,

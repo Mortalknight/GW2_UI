@@ -15,6 +15,7 @@ local GW = select(2, ...)
 --     refreshUnit = "player",                -- unit for RegisterUnitEvent (nil = regular events)
 --     onSettingsRefresh = function() end,    -- re-derives the config on a central refresh (default GwUpdateLayout)
 --     newAuraAnimation = true,               -- zoom in newly shown buffs (engine driven, see AddAuraShownAnimation)
+--     groupFrame = true,                     -- party frames: hide what blizzards party frames hide
 --     anchorPoint = "TOPRIGHT",              -- starting corner of the flow layout
 --     growLeft = false, growUp = false,
 --     vertical = false,                      -- column instead of row layout
@@ -648,8 +649,12 @@ local function InputsChanged(owner, key, ...)
     return true
 end
 
+-- 12.2.0 and forever 1.60.2 mark the auras blizzards party frames leave out
+local HAS_PARTY_FRAME_FILTER = (GW.Retail and GW.wowToc >= 120200) or (GW.Forever and GW.wowToc >= 16002)
+
 local function ApplyLayout(container)
     local cfg = container.gwConfig
+    local hidePartyFrameAuras = cfg.groupFrame and HAS_PARTY_FRAME_FILTER
 
     if InputsChanged(container, "flow", cfg.vertical, cfg.anchorPoint, cfg.growLeft, cfg.growUp, cfg.maximumLineSize) then
         container:SetFlowLayoutAxis(cfg.vertical and AnchorUtil.FlowLayoutAxis.Vertical or AnchorUtil.FlowLayoutAxis.Horizontal)
@@ -674,9 +679,15 @@ local function ApplyLayout(container)
         -- the container wide ignore list is merged into every group
         if InputsChanged(group, "candidates", group.candidateFilters, cfg.excludeSpellIDs, settingsGeneration) then
             local candidateFilters = group.candidateFilters
-            if cfg.excludeSpellIDs and next(cfg.excludeSpellIDs) then
+            local hasExclude = cfg.excludeSpellIDs and next(cfg.excludeSpellIDs)
+            if hasExclude or hidePartyFrameAuras then
                 candidateFilters = candidateFilters and CopyTable(candidateFilters, true) or {}
-                candidateFilters.excludeSpellIDs = cfg.excludeSpellIDs
+                if hasExclude then
+                    candidateFilters.excludeSpellIDs = cfg.excludeSpellIDs
+                end
+                if hidePartyFrameAuras then
+                    candidateFilters.hideOnPartyFrames = false
+                end
             end
             container:SetAuraGroupCandidateFilters(group.key, candidateFilters or {})
         end
