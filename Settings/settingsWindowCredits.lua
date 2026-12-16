@@ -46,7 +46,7 @@ end
 
 local function CreateCard(parent)
     local card = CreateFrame("Frame", nil, parent)
-    GW.AddDetailsBackground(card)
+    GW.AddSettingsCardBackground(card, parent.cardTexture)
     return card
 end
 
@@ -172,9 +172,10 @@ local function Layout(page)
     page.contentHeight = -top + 4 + page.thanks:GetHeight()
 end
 
-function GW.CreateCreditsPage(parent)
+function GW.CreateCreditsPage(parent, cardTexture)
     local page = CreateFrame("Frame", nil, parent)
     page:Hide()
+    page.cardTexture = cardTexture
 
     page.creator = CreateHeroCard(page, "owner", L["Founder"], CREATOR, L["Created GW2 UI in 2015, inspired by the interface of Guild Wars 2."])
     page.lead = CreateHeroCard(page, "developer", L["Lead Developer"], LEAD, L["Part of GW2 UI since 2016, lead developer since 2020."])

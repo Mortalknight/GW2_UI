@@ -123,7 +123,7 @@ local ROW_HEIGHT = 18
 
 local function CreateSectionCard(page, section)
     local card = CreateFrame("Frame", nil, page)
-    GW.AddDetailsBackground(card)
+    GW.AddSettingsCardBackground(card, page.cardTexture)
 
     local title = card:CreateFontString(nil, "ARTWORK")
     title:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Normal)
@@ -189,9 +189,10 @@ local function RefreshValues(page)
     end
 end
 
-function GW.CreateSystemInfoPage(parent)
+function GW.CreateSystemInfoPage(parent, cardTexture)
     local page = CreateFrame("Frame", nil, parent)
     page:Hide()
+    page.cardTexture = cardTexture
 
     page.rows, page.cards = {}, {}
     for _, section in ipairs(SECTIONS) do

@@ -885,6 +885,17 @@ function GW.AddDetailsBackground(frame, detailBackgroundsXOffset, detailBackgrou
     frame.tex = detailBg
 end
 
+-- the cards of the credits and system info pages, the new settings menu gives its tile texture
+function GW.AddSettingsCardBackground(card, texture)
+    if not texture then
+        GW.AddDetailsBackground(card)
+        return
+    end
+    card.tex = card:CreateTexture(nil, "BACKGROUND")
+    card.tex:SetAllPoints()
+    card.tex:SetTexture(texture)
+end
+
 -- blizzards round help / info buttons become the help icon of our micro menu
 function GW.SkinHelpIconButton(button, size)
     -- blanked, so blizzards ring pulse for new players stays invisible

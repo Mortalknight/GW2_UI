@@ -12,6 +12,7 @@ local TOP_EXTENT = 70
 local TITLE_EXTENT = 34
 local NAV_W = 220
 local TILE_W, TILE_H, TILE_GAP = 195, 72, 10
+local TILE_TEXTURE = "Interface/AddOns/GW2_UI/textures/uistuff/settingshub/tile.png"
 local HOLIDAY_DECOR = {[141] = "winterveil", [181] = "noblegarden", [321] = "harvestfestival", [324] = "hallowsend", [327] = "lunarfestival", [335] = "love", [341] = "midsummer", [423] = "love"}
 local GRID_W = 4 * TILE_W + 3 * TILE_GAP
 
@@ -485,7 +486,7 @@ local function CreateTile(parent, text, desc, icon, onClick)
     tile:SetSize(TILE_W, TILE_H)
     tile.bg = tile:CreateTexture(nil, "BACKGROUND")
     tile.bg:SetAllPoints()
-    tile.bg:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/settingshub/tile.png")
+    tile.bg:SetTexture(TILE_TEXTURE)
     tile.hover = tile:CreateTexture(nil, "BORDER")
     tile.hover:SetAllPoints()
     tile.hover:SetTexture("Interface/AddOns/GW2_UI/textures/character/menu-hover.png")
@@ -666,6 +667,10 @@ local function AddRowActions(row, list)
     return chips
 end
 
+local function ProfileDateText(prof)
+    return prof.profileChangedDate and (L["Last updated: "] .. prof.profileChangedDate) or prof.profileCreatedDate and (L["Created: "] .. prof.profileCreatedDate) or ""
+end
+
 local function InitProfileRow(row, item)
     if not row.icon then
         row:EnableMouse(true)
@@ -729,8 +734,9 @@ local function InitProfileRow(row, item)
         row.icon:SetTexture(icon)
         row.name:SetText(item.profileName)
         row.name:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+        local dateText = ProfileDateText(prof)
         row.sub:SetText(L["Created by: "] .. (prof.profileCreatedCharacter or GW.globalDefault.profile.profileCreatedCharacter)
-            .. (prof.profileChangedDate and ("   " .. L["Last updated: "] .. prof.profileChangedDate) or ""))
+            .. (dateText ~= "" and ("   " .. dateText) or ""))
         return
     end
 
@@ -766,6 +772,7 @@ local function ShowProfiles()
     page.icon:SetTexture(icon)
     page.name:SetText(current)
     page.created:SetText(L["Created by: "] .. (prof.profileCreatedCharacter or GW.globalDefault.profile.profileCreatedCharacter))
+    page.changed:SetText(ProfileDateText(prof))
     UpdateSpecRows(page)
 
     local profiles = GW.globalSettings:GetProfiles() or {}
@@ -832,26 +839,15 @@ local function BuildInfo(home, left)
     home.pageTitle:SetShadowOffset(2, -2)
     home.pageTitle:SetPoint("BOTTOMLEFT", info, "TOPLEFT", 0, 10)
 
-    local back = CreateFrame("Button", nil, info)
-    back:SetPoint("BOTTOMLEFT", home.pageTitle, "TOPLEFT", 0, 4)
+    local back = CreateChip(info, OVERVIEW, function() ShowInfo(nil) end)
+    back:SetPoint("BOTTOMLEFT", home.pageTitle, "TOPLEFT", 0, 8)
+    back:SetWidth(back:GetWidth() + 14)
+    back.name:SetPoint("CENTER", 7, 0)
     back.arrow = back:CreateTexture(nil, "OVERLAY")
     back.arrow:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/arrow_right.png")
     back.arrow:SetTexCoord(1, 0, 0, 1)
-    back.arrow:SetSize(12, 12)
-    back.arrow:SetPoint("LEFT")
-    back.text = back:CreateFontString(nil, "OVERLAY")
-    back.text:SetFont(UNIT_NAME_FONT, 13)
-    back.text:SetPoint("LEFT", back.arrow, "RIGHT", 4, 0)
-    back.text:SetText(OVERVIEW)
-    back:SetSize(back.text:GetUnboundedStringWidth() + 16, 20)
-    local function SetBackColor(color)
-        back.arrow:SetVertexColor(color:GetRGB())
-        back.text:SetTextColor(color:GetRGB())
-    end
-    SetBackColor(GW.Colors.SkinColors.SubText)
-    back:SetScript("OnEnter", function() SetBackColor(GW.Colors.FallbackWhite) end)
-    back:SetScript("OnLeave", function() SetBackColor(GW.Colors.SkinColors.SubText) end)
-    back:SetScript("OnClick", function() ShowInfo(nil) end)
+    back.arrow:SetSize(10, 10)
+    back.arrow:SetPoint("LEFT", 10, 0)
 
     local changelogView = CreateFrame("Frame", nil, info)
     changelogView:SetAllPoints()
@@ -905,7 +901,7 @@ local function BuildInfo(home, left)
 
     local card = CreateFrame("Frame", nil, profiles)
     card:SetPoint("TOPLEFT")
-    card:SetSize(250, 140)
+    card:SetSize(250, 156)
     local cardBg = card:CreateTexture(nil, "BACKGROUND")
     cardBg:SetAllPoints()
     cardBg:SetColorTexture(GW.Colors.SkinColors.Chip:GetRGBA())
@@ -937,6 +933,13 @@ local function BuildInfo(home, left)
     profiles.created:SetWordWrap(false)
     profiles.created:SetPoint("TOPLEFT", 14, -64)
     profiles.created:SetPoint("RIGHT", -10, 0)
+    profiles.changed = card:CreateFontString(nil, "OVERLAY")
+    profiles.changed:SetFont(UNIT_NAME_FONT, 11)
+    profiles.changed:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+    profiles.changed:SetJustifyH("LEFT")
+    profiles.changed:SetWordWrap(false)
+    profiles.changed:SetPoint("TOPLEFT", profiles.created, "BOTTOMLEFT", 0, -4)
+    profiles.changed:SetPoint("RIGHT", -10, 0)
     local cardActions = {
         {PET_RENAME, function() P.ShowRenamePopup(CurrentProfile()) end},
         {L["Edit Icon"], function() P.ShowIconPicker(CurrentProfile(), hub) end},
@@ -946,7 +949,7 @@ local function BuildInfo(home, left)
     for i, action in ipairs(cardActions) do
         local chip = CreateChip(card, action[1], action[2], 24)
         chip:SetWidth(108)
-        chip:SetPoint("TOPLEFT", 14 + ((i - 1) % 2) * 114, -84 - math.floor((i - 1) / 2) * 28)
+        chip:SetPoint("TOPLEFT", 14 + ((i - 1) % 2) * 114, -100 - math.floor((i - 1) / 2) * 28)
     end
 
     local numSpecs, specNames = GW.SpecProfiles.GetInfo()
@@ -1047,8 +1050,8 @@ local function BuildInfo(home, left)
     home.infoPages = {
         {name = L["Profiles"], icon = "uistuff/settingshub/profiles", view = profiles, show = ShowProfiles},
         {name = L["Changelog"], icon = "character/questlog-window-icon", view = changelogView, show = ShowChangelog},
-        {name = L["System info"], icon = "character/statistics-window-icon", view = home.pageScroll, show = ShowPageFrame, frame = GW.CreateSystemInfoPage(home.pageScroll)},
-        {name = L["Credits"], icon = "character/achievements-window-icon", view = home.pageScroll, show = ShowPageFrame, frame = GW.CreateCreditsPage(home.pageScroll)},
+        {name = L["System info"], icon = "character/statistics-window-icon", view = home.pageScroll, show = ShowPageFrame, frame = GW.CreateSystemInfoPage(home.pageScroll, TILE_TEXTURE)},
+        {name = L["Credits"], icon = "character/achievements-window-icon", view = home.pageScroll, show = ShowPageFrame, frame = GW.CreateCreditsPage(home.pageScroll, TILE_TEXTURE)},
     }
 end
 
