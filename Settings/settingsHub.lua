@@ -12,6 +12,7 @@ local TOP_EXTENT = 70
 local TITLE_EXTENT = 34
 local NAV_W = 220
 local TILE_W, TILE_H, TILE_GAP = 195, 72, 10
+local HOLIDAY_DECOR = {[141] = "winterveil", [181] = "noblegarden", [321] = "harvestfestival", [324] = "hallowsend", [327] = "lunarfestival", [335] = "love", [341] = "midsummer", [423] = "love"}
 local GRID_W = 4 * TILE_W + 3 * TILE_GAP
 
 local function IsHeader(opt)
@@ -302,27 +303,21 @@ end
 -- Views
 -- =========================
 local function SetLongBanner(t)
-    local art = hub.home.art
-    art:SetAlpha(GW.lerp(1, 0.4, t))
-    art:SetHeight(GW.lerp(200, 336, t))
-    art:SetTexCoord(0, 0.763671875, 0.24, GW.lerp(0.65, 0.93, t))
+    hub.home.art:SetHeight(GW.lerp(200, 336, t))
+    for _, tex in ipairs({hub.home.art, hub.home.decor}) do
+        tex:SetAlpha(GW.lerp(1, 0.4, t))
+        tex:SetTexCoord(0, 0.763671875, 0.24, GW.lerp(0.65, 0.93, t))
+    end
 end
 
--- the holiday color is laid over the time of day
 local function SetTint(hour)
     local r, g, b = GW.Colors.DayTint:EvaluateUnpacked(hour)
-    local holiday = GW.Colors.HolidayTints[hub.home.holidayId]
-    if holiday then
-        r, g, b = r * holiday.r, g * holiday.g, b * holiday.b
-    end
     hub.home.art:SetVertexColor(r, g, b)
+    hub.home.decor:SetVertexColor(r, g, b)
 end
 
-local function ShowHoliday(id, title)
-    local hour, minute = GetGameTime()
-    hub.home.holidayId = id
-    hub.home.holiday:SetText(title or "")
-    SetTint(hour + minute / 60)
+local function ShowHoliday(id)
+    hub.home.decor:SetTexture(HOLIDAY_DECOR[id] and "Interface/AddOns/GW2_UI/textures/uistuff/settingshub/holiday-" .. HOLIDAY_DECOR[id] .. ".png")
 end
 
 -- the offsets of the calendar count from the month it shows
@@ -331,22 +326,27 @@ local function GetTodaysHoliday()
     local offset = (today.year - shown.year) * 12 + today.month - shown.month
     for i = 1, C_Calendar.GetNumDayEvents(offset, today.monthDay) do
         local event = C_Calendar.GetDayEvent(offset, today.monthDay, i)
-        if event.calendarType == "HOLIDAY" and GW.Colors.HolidayTints[event.eventID] then
+        if event.calendarType == "HOLIDAY" and HOLIDAY_DECOR[event.eventID] then
             return event
         end
     end
 end
 
 local function UpdateTint()
+    local hour, minute = GetGameTime()
     local event = GetTodaysHoliday()
-    ShowHoliday(event and event.eventID, event and event.title)
+    SetTint(hour + minute / 60)
+    ShowHoliday(event and event.eventID)
+end
+
+local function ResetBreadcrumb()
+    hub.headerBreadcrumb:SetText(hub.view ~= "home" and hub.area and hub.area.name or "")
 end
 
 local function SetHomeSearch(on)
     local home, content = hub.home, hub.content
     home.searching = on
     home.grid:SetShown(not on)
-    home.holiday:SetShown(not on)
     for _, part in ipairs(content.header) do
         part:SetShown(not on)
     end
@@ -1055,10 +1055,10 @@ local function BuildHome()
     home.art = art
     art:SetPoint("TOPLEFT")
     art:SetPoint("TOPRIGHT")
-    art:SetHeight(200)
     art:SetTexture((GW.GetSettingsSplashArt()))
-    art:SetTexCoord(0, 0.763671875, 0.24, 0.65)
-    local shade = home:CreateTexture(nil, "BACKGROUND", nil, 2)
+    home.decor = home:CreateTexture(nil, "BACKGROUND", nil, 2)
+    home.decor:SetAllPoints(art)
+    local shade = home:CreateTexture(nil, "BACKGROUND", nil, 3)
     shade:SetAllPoints(art)
     shade:SetColorTexture(GW.Colors.SkinColors.Chip:GetRGBA())
     local mask = home:CreateMaskTexture()
@@ -1066,6 +1066,7 @@ local function BuildHome()
     mask:SetAllPoints(art)
     art:AddMaskTexture(mask)
     shade:AddMaskTexture(mask)
+    home.decor:AddMaskTexture(mask)
 
     local question = home:CreateFontString(nil, "OVERLAY")
     question:SetFont(DAMAGE_TEXT_FONT, 28)
@@ -1082,11 +1083,6 @@ local function BuildHome()
         self:SetText("")
         self:ClearFocus()
     end)
-    home.holiday = home.search:CreateFontString(nil, "OVERLAY")
-    home.holiday:SetFont(UNIT_NAME_FONT, 12)
-    home.holiday:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    home.holiday:SetShadowOffset(1, -1)
-    home.holiday:SetPoint("TOP", home.search, "BOTTOM", 0, -8)
 
     home.grid = CreateFrame("Frame", nil, home)
     home.grid:SetAllPoints()
@@ -1317,6 +1313,7 @@ local function BuildHub()
 
     BuildHeader()
     hub.home = BuildHome()
+    SetLongBanner(0)
     local watermark = hub:CreateTexture(nil, "BACKGROUND", nil, 1)
     watermark:SetTexture("Interface/AddOns/GW2_UI/textures/gwlogo.png")
     watermark:SetAlpha(0.06)
@@ -1381,7 +1378,9 @@ local function BuildHub()
     hub:RegisterEvent("PLAYER_REGEN_ENABLED")
     hub:RegisterEvent("CALENDAR_UPDATE_EVENT_LIST")
     -- the calendar loads its events from the server first, the holiday follows once they are there
-    C_Calendar.OpenCalendar()
+    if not (CalendarFrame and CalendarFrame:IsShown()) then
+        C_Calendar.OpenCalendar()
+    end
     hub:SetScript("OnEvent", function(self, event)
         if event == "CALENDAR_UPDATE_EVENT_LIST" then
             if self:IsShown() then UpdateTint() end
@@ -1413,24 +1412,40 @@ end
 function GW.SimulateSettingsHubDayTime()
     GW.ShowSettingsHub()
     if not hub:IsShown() then return end
-    local crumb = hub.headerBreadcrumb:GetText()
     GW.AddToAnimation("GW_SETTINGS_HUB_DAYTIME", 0, 24, GetTime(), 12, function(hour)
         SetTint(hour)
         hub.headerBreadcrumb:SetFormattedText("%02d:%02d", math.floor(hour), math.floor(hour % 1 * 60))
     end, "LINEAR", function()
-        hub.headerBreadcrumb:SetText(crumb)
+        ResetBreadcrumb()
         UpdateTint()
     end)
 end
 
--- /gw2 holiday: shows each holiday color for 2 seconds, the id names it in color.lua
+-- /gw2 holiday: shows each holiday decor for 2 seconds, the header names it
 function GW.SimulateSettingsHubHolidays()
     GW.ShowSettingsHub()
     if not hub:IsShown() then return end
-    local delay = 0
-    for id in pairs(GW.Colors.HolidayTints) do
-        C_Timer.After(delay, function() ShowHoliday(id, "Holiday " .. id) end)
-        delay = delay + 2
+    local ids, seen = {}, {}
+    for id, name in pairs(HOLIDAY_DECOR) do
+        if not seen[name] then
+            seen[name] = true
+            tinsert(ids, id)
+        end
     end
-    C_Timer.After(delay, UpdateTint)
+    local step = 0
+    local function Next()
+        step = step + 1
+        if ids[step] then
+            ShowHoliday(ids[step])
+            hub.headerBreadcrumb:SetText(HOLIDAY_DECOR[ids[step]])
+        else
+            ResetBreadcrumb()
+            UpdateTint()
+        end
+    end
+    if hub.holidayTicker then
+        hub.holidayTicker:Cancel()
+    end
+    Next()
+    hub.holidayTicker = C_Timer.NewTicker(2, Next, #ids)
 end
