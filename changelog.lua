@@ -21,7 +21,7 @@ addChange("13.0.0", {
     {GW.Enum.ChangelogType.feature, [=[Skins: the world update notice and its minimize button]=]},
     {GW.Enum.ChangelogType.feature, [=[Skins: the friend request confirmation]=]},
     {GW.Enum.ChangelogType.feature, [=[Skins: the quick keybind mode window]=]},
-    {GW.Enum.ChangelogType.feature, [=[Party frames: the targeted party member gets a white border, like on the group frames]=]},
+    {GW.Enum.ChangelogType.feature, [=[Party frames: the targeted party member gets a light glow on the portrait background]=]},
     {GW.Enum.ChangelogType.feature, [=[Group manager: a settings button opens the settings of the group frames in use]=]},
     {GW.Enum.ChangelogType.feature, [=[Battleground score (Forever): Darkspear shows the score, the bases and who holds the flag]=]},
     {GW.Enum.ChangelogType.bug, [=[Group frames (Retail and Forever): "Only show dispellable debuffs" works again and dispellable debuffs always show, whatever the debuff filter selects; the option and the dungeon & raid debuffs are available on Retail too]=]},

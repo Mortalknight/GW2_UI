@@ -455,15 +455,16 @@ function GwPartyFrameMixin:UpdateFrame()
 
     if self.classicon then SetClassIcon(self.classicon, select(3, UnitClass(self.gwUnit))) end
     self:UpdateTextTags()
-    self:UpdateTargetBorder()
+    self:UpdateTargetGlow()
 end
 
-function GwPartyFrameMixin:UpdateTargetBorder()
+function GwPartyFrameMixin:UpdateTargetGlow()
+    if not self.targetGlow then return end
     local isTarget = GW.UnitIsUnitSecret(self.gwUnit, "target")
     if GW.isModern then
-        self.targetBorder:SetAlphaFromBoolean(isTarget, 1, 0)
+        self.targetGlow:SetAlphaFromBoolean(isTarget, 1, 0)
     else
-        self.targetBorder:SetAlpha(isTarget and 1 or 0)
+        self.targetGlow:SetAlpha(isTarget and 1 or 0)
     end
 end
 
@@ -492,7 +493,7 @@ function GwPartyFrameMixin:OnEvent(event, unit, ...)
     elseif event == "UNIT_PORTRAIT_UPDATE" or event == "PORTRAITS_UPDATED" then
         self:UpdatePortrait()
     elseif event == "PLAYER_TARGET_CHANGED" then
-        self:UpdateTargetBorder()
+        self:UpdateTargetGlow()
     elseif event == "UNIT_NAME_UPDATE" or event == "PLAYER_ROLES_ASSIGNED" then
         self:UpdateFrame()
     elseif event == "UNIT_AURA" and unit == self.gwUnit then
@@ -660,16 +661,6 @@ local function AddTextLines(frame)
 end
 
 -- the look of a party frame, shared by the frames and their text preview
--- same white border as the grids
-local function CreateTargetBorder(frame)
-    frame.targetBorder = CreateFrame("Frame", nil, frame, "BackdropTemplate")
-    frame.targetBorder:SetPoint("TOPLEFT", -1, 1)
-    frame.targetBorder:SetPoint("BOTTOMRIGHT", 0, -2)
-    frame.targetBorder:SetBackdrop({edgeFile = "Interface/AddOns/GW2_UI/textures/uistuff/white.png", edgeSize = GW.Scale(1)})
-    frame.targetBorder:SetFrameLevel(frame.healthContainer:GetFrameLevel() + 5)
-    frame.targetBorder:SetAlpha(0)
-end
-
 local function CreatePartyFrameLook(name)
     local frame = CreateFrame("Button", name, UIParent, GW.isModern and "GwPartyFrameModernTemplate" or "GwPartyFrameTemplate")
     GW.SetFrameRoleset(frame, "unitFrames")
@@ -781,7 +772,6 @@ local function CreatePartyFrame(i, isPlayer)
     petFrame:SetAttribute("unit", petUnit)
     petFrame.isPet = true
     AddTextLines(petFrame)
-    CreateTargetBorder(petFrame)
 
     local phg = petFrame.healthContainer
     if GW.isModern then
@@ -980,7 +970,12 @@ local function CreatePartyFrame(i, isPlayer)
     end)
     GW.AddToClique(frame)
     frame.health:SetStatusBarColor(GW.Colors.UnitFrameReactionColors.Friendly:GetRGB())
-    CreateTargetBorder(frame)
+    -- the aggro glow of the portrait background, in light
+    frame.targetGlow = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
+    frame.targetGlow:SetAllPoints(frame.portraitBackground)
+    frame.targetGlow:SetTexture("Interface/AddOns/GW2_UI/textures/party/portrait-selected.png")
+    frame.targetGlow:SetTexCoord(0, 0.828, 0, 0.6640625)
+    frame.targetGlow:SetAlpha(0)
     for _, ev in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_MEMBER_DISABLE", "PARTY_MEMBER_ENABLE", "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "PLAYER_TARGET_CHANGED", "INCOMING_RESURRECT_CHANGED", "PORTRAITS_UPDATED", "PLAYER_ENTERING_WORLD", "PLAYER_ROLES_ASSIGNED" }) do
         frame:RegisterEvent(ev)
     end
