@@ -100,6 +100,7 @@ function GwTotemBarMixin:PositionAndSizeUpdate()
     for i, button in ipairs(self.buttons) do
         local offset = spacing + (i - 1) * (size + spacing)
         button:SetSize(size, size)
+        GW.UpdateCooldownTextSize(button.cooldown, size - 2 * GW.border)
         button:ClearAllPoints()
         button:SetPoint(point, self, point, stepX * offset, stepY * offset)
     end

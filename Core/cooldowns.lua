@@ -317,6 +317,13 @@ local function RegisterCountdown(cooldown)
     hooksecurefunc(cooldown, "Clear", OnClearCountdown)
 end
 
+-- hidden frames get no OnSizeChanged, buttons sized while hidden pass their size here
+function GW.UpdateCooldownTextSize(cooldown, width)
+    if cooldown.timer then
+        Cooldown_OnSizeChanged(cooldown.timer, width, true)
+    end
+end
+
 function GW.SetCooldownText(cooldown, durationObject)
     if cooldown.timer and cooldown.timer.binding then
         SetCountdownDuration(cooldown, durationObject)
