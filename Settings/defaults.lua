@@ -326,6 +326,7 @@ GW.globalDefault = {
             },
             skyridingBar = true,
             xpBar = true,
+            xpBarHideUnused = false,
             background = true,
             dynamicBackground = true,
             backgroundArt = "DEFAULT",

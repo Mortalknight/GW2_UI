@@ -578,6 +578,7 @@ function GW.AttachMainHud(bar)
     end
 
     if Gw2_HudBackgroud then
+        Gw2_HudBackgroud.mainBar = bar
         AnchorHudBackground(bar, false)
     end
 
@@ -596,10 +597,34 @@ end
 -- hanging above its lowest place the background fades out at its lower edge instead of ending hard
 function GW.UpdateMainHudFade(bar)
     if Gw2_HudBackgroud then
-        local fade = (bar.gwMover:GetBottom() or 0) - bar.gw_HudBottom > 1
-        Gw2_HudBackgroud.bottomFade:SetTexture(fade and "Interface/AddOns/GW2_UI/textures/hud/bottomfade.png" or "Interface/Buttons/WHITE8X8", "CLAMP", "CLAMP")
-        AnchorHudBackground(bar, fade)
+        local moved = (bar.gwMover:GetBottom() or 0) - bar.gw_HudBottom > 1
+        local gap = Gw2_HudBackgroud.xpBarGap or 0
+        local mask = Gw2_HudBackgroud.bottomFade
+        mask:SetTexture((moved or gap > 0) and "Interface/AddOns/GW2_UI/textures/hud/bottomfade.png" or "Interface/Buttons/WHITE8X8", "CLAMPTOWHITE", "CLAMPTOWHITE")
+        mask:ClearAllPoints()
+        if moved then
+            mask:SetAllPoints(Gw2_HudBackgroud.actionBarHud)
+        else
+            mask:SetPoint("BOTTOMLEFT", Gw2_HudBackgroud.actionBarHud)
+            mask:SetPoint("BOTTOMRIGHT", Gw2_HudBackgroud.actionBarHud)
+            mask:SetHeight(math.max(1, 86 * gap))
+        end
+        AnchorHudBackground(bar, moved)
     end
+end
+
+-- a hidden xp bar leaves its gap free: the screen border moves down to the edge and the background fades out there
+function GW.SetHudXpBarHidden(hidden)
+    local hud = Gw2_HudBackgroud
+    if not hud then return end
+    GW.AddToAnimation("GwHudXpBarGap", hud.xpBarGap or 0, hidden and 1 or 0, GetTime(), 0.3, function(p)
+        hud.xpBarGap = p
+        hud.edgeTintBottomCornerLeft:SetPoint("BOTTOMLEFT", 0, 14 * (1 - p))
+        hud.edgeTintBottomCornerRight:SetPoint("BOTTOMRIGHT", 0, 14 * (1 - p))
+        if hud.mainBar and hud.mainBar.gwMover then
+            GW.UpdateMainHudFade(hud.mainBar)
+        end
+    end)
 end
 
 local function LoadHudArt()

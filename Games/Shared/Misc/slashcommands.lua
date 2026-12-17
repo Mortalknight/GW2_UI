@@ -42,6 +42,8 @@ local function LoadSlashCommands()
             GW.SimulateSettingsHubDayTime()
         elseif msg == "holiday" then
             GW.SimulateSettingsHubHolidays()
+        elseif msg == "xphide" and GW.ToggleXpBarHideTest then
+            GW.ToggleXpBarHideTest()
         elseif msg == "reset windows" then
             GW.settings.bags.bag.pos = nil
             GW.settings.bags.bank.pos = nil

@@ -23,6 +23,8 @@ addChange("13.0.0", {
     {GW.Enum.ChangelogType.feature, [=[Skins: the quick keybind mode window]=]},
     {GW.Enum.ChangelogType.feature, [=[Party frames: the targeted party member gets a light glow on the portrait background]=]},
     {GW.Enum.ChangelogType.feature, [=[Group manager: a settings button opens the settings of the group frames in use]=]},
+    {GW.Enum.ChangelogType.feature, [=[Settings: a click on the "reload required" hint reloads the UI]=]},
+    {GW.Enum.ChangelogType.feature, [=[Experience bar: new option to hide it while it has nothing to show, the screen border and the HUD background then reach the bottom edge, it fades back in when a reputation is tracked]=]},
     {GW.Enum.ChangelogType.feature, [=[Battleground score (Forever): Darkspear shows the score, the bases and who holds the flag]=]},
     {GW.Enum.ChangelogType.bug, [=[Group frames (Retail and Forever): "Only show dispellable debuffs" works again and dispellable debuffs always show, whatever the debuff filter selects; the option and the dungeon & raid debuffs are available on Retail too]=]},
     {GW.Enum.ChangelogType.feature, [=[Player frame: the target style player frame can show the cast bar inside the frame, like the target frame]=]},
@@ -31,6 +33,8 @@ addChange("13.0.0", {
     {GW.Enum.ChangelogType.bug, [=[Action bars (Forever): a bar no longer stays inactive after logging in again following a disconnect]=]},
     {GW.Enum.ChangelogType.bug, [=[Chat: after typing or using the emote picker the chat fades out again instead of staying until the next mouse over]=]},
     {GW.Enum.ChangelogType.bug, [=[Micro menu: no "action blocked" error from GW2 UI for the quest log button when a window like the world map is closed in combat]=]},
+    {GW.Enum.ChangelogType.bug, [=[World map: the abandon, share and track buttons of the quest details sit inside the frame]=]},
+    {GW.Enum.ChangelogType.bug, [=[Professions (Forever): the create button no longer sits under the resize corner of the window]=]},
     {GW.Enum.ChangelogType.bug, [=[Windows: the background of the world map and other GW2 UI windows no longer stays partly cut off after opening]=]},
 })
 

@@ -360,11 +360,11 @@ local function SeedSeenSettings()
 end
 
 -- leaving a page marks its options as seen
-local function MarkPanelSeen(panel)
+local function MarkOptionsSeen(opts)
     local seen = GW.global and GW.global.seenSettings
     if not seen then return end
     local changed = false
-    for _, opt in ipairs(panel.gwOptions or {}) do
+    for _, opt in ipairs(opts) do
         if IsNewOption(opt) then
             seen[opt.seenKey] = GW.GetVersionString()
             changed = true
@@ -376,6 +376,10 @@ local function MarkPanelSeen(panel)
     if changed then
         settingsMenuFrame.ScrollBox:Rebuild(ScrollBoxConstants.RetainScrollPosition)
     end
+end
+
+local function MarkPanelSeen(panel)
+    MarkOptionsSeen(panel.gwOptions or {})
 end
 
 function GW.UpdateGameMenuNewLabel(button)
@@ -1561,4 +1565,6 @@ GW.SettingsRows = {
     AnchorRightHalf = AnchorRightHalf,
     AnchorFullWidth = AnchorFullWidth,
     SetRowMasterToggleSeparatorShown = SetRowMasterToggleSeparatorShown,
+    IsNewOption = IsNewOption,
+    MarkOptionsSeen = MarkOptionsSeen,
 }

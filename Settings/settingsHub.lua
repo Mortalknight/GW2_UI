@@ -20,6 +20,20 @@ local function IsHeader(opt)
     return opt.optionType == "header" or opt.optionType == "subHeader"
 end
 
+local function HasNew(opts)
+    for _, opt in ipairs(opts) do
+        if S.IsNewOption(opt) then return true end
+    end
+    return false
+end
+
+local function AddNewIcon(frame, x, y)
+    frame.newIcon = frame:CreateTexture(nil, "OVERLAY")
+    frame.newIcon:SetTexture("Interface/OptionsFrame/UI-OptionsFrame-NewFeatureIcon")
+    frame.newIcon:SetSize(14, 14)
+    frame.newIcon:SetPoint("TOPRIGHT", x, y)
+end
+
 local function HasContent(opts)
     for _, opt in ipairs(opts) do
         if not IsHeader(opt) and opt.optionType ~= "note" then return true end
@@ -241,7 +255,15 @@ end
 -- =========================
 -- Content
 -- =========================
+local function LeaveRows()
+    S.MarkOptionsSeen(hub.shownOpts or {})
+    hub.shownOpts = nil
+end
+
 local function ShowRows(dp, opts)
+    if hub.shownOpts ~= opts then
+        LeaveRows()
+    end
     hub.shownOpts = opts
     hub.signature = VisibilitySignature(opts)
     hub.content.ScrollBox:SetDataProvider(dp, ScrollBoxConstants.RetainScrollPosition)
@@ -274,6 +296,7 @@ local function ShowSection(section, keepScroll)
     hub.section = section
     for _, button in ipairs(hub.navButtons) do
         GW.SetSettingsMenuButtonActive(button, button:IsShown() and button.section == section)
+        button.newIcon:SetShown(button:IsShown() and button.section ~= "top" and HasNew(button.section.opts))
     end
 end
 
@@ -358,6 +381,8 @@ local function SetHomeSearch(on)
     else
         content:SetPoint("TOPLEFT", NAV_W + 21, 0)
         content:SetPoint("BOTTOMRIGHT")
+        LeaveRows()
+        hub.UpdateTilesNew()
         content.ScrollBox:SetDataProvider(CreateDataProvider())
     end
     content:SetShown(on)
@@ -385,6 +410,8 @@ local function SetView(view)
     hub.nav:SetShown(view ~= "home")
     hub.content:SetShown(view ~= "home")
     if view == "home" then
+        LeaveRows()
+        hub.UpdateTilesNew()
         hub.content.ScrollBox:SetDataProvider(CreateDataProvider())
         hub.headerBreadcrumb:SetText("")
     end
@@ -400,6 +427,7 @@ local function LayoutNav(area)
             button:SetSize(NAV_W, 32)
             button:SetText(text)
             GW.SettingsMenuButtonSetUp(button, index % 2 == 1)
+            AddNewIcon(button, -8, -9)
             button:SetScript("OnClick", function(self) hub:OpenArea(hub.area, self.section) end)
             hub.navButtons[index] = button
         end
@@ -1120,7 +1148,21 @@ local function BuildHome()
     home.grid:SetAllPoints()
     local tiles = {}
     for _, area in ipairs(areas) do
-        tinsert(tiles, CreateTile(home.grid, area.name, area.desc, area.icon, function() hub:OpenArea(area) end))
+        local tile = CreateTile(home.grid, area.name, area.desc, area.icon, function() hub:OpenArea(area) end)
+        tile.area = area
+        tile.newIcon = CreateFrame("Frame", nil, tile, "NewFeatureLabelTemplate")
+        tile.newIcon:SetScale(0.8)
+        tile.newIcon:SetPoint("TOPRIGHT", -4, -4)
+        tinsert(tiles, tile)
+    end
+    function hub.UpdateTilesNew()
+        for _, tile in ipairs(tiles) do
+            local new = false
+            for _, section in ipairs(tile.area.shownSections) do
+                new = new or HasNew(section.opts)
+            end
+            tile.newIcon:SetShown(new)
+        end
     end
 
     local left = math.floor((hub:GetWidth() - GRID_W) / 2)
@@ -1371,6 +1413,7 @@ local function BuildHub()
         hub.UpdateReloadHint()
         PlaySoundFile("Interface/AddOns/GW2_UI/Sounds/dialog_open.ogg", "SFX")
         UpdateTint()
+        hub.UpdateTilesNew()
         -- the rows went back to the old window on hide
         if hub.home.searching then
             Search(hub.home.search:GetText())
@@ -1383,6 +1426,7 @@ local function BuildHub()
         end
     end)
     hub:SetScript("OnHide", function()
+        LeaveRows()
         hub.content.ScrollBox:SetDataProvider(CreateDataProvider())
         for panel in pairs(hub.touched) do
             panel.scroll.ScrollBox:Rebuild(ScrollBoxConstants.RetainScrollPosition)

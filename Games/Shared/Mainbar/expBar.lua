@@ -562,6 +562,15 @@ local function UpdateData(self)
     self.expBarShouldShow = showExp
     self.secondaryBarShouldShow = showSecondary
     self.repuBarShouldShow = showRepu
+
+    local visible = not self.gwHideTest and (not GW.settings.hud.xpBarHideUnused or showExp or showSecondary or showRepu)
+    if self.gwVisible ~= visible then
+        self.gwVisible = visible
+        self:EnableMouse(visible)
+        self.rightButton:EnableMouse(visible)
+        GW.AddToAnimation("GwExperienceBarFade", self:GetAlpha(), visible and 1 or 0, GetTime(), 0.3, function(p) self:SetAlpha(p) end)
+        GW.SetHudXpBarHidden(not visible)
+    end
 end
 
 local function queueUpdate(self)
@@ -675,6 +684,12 @@ local function LoadXPBar()
     StatusTrackingBarManager:GwKill()
 
     GW.UpdateExpBar = function()
+        queueUpdate(experiencebar)
+    end
+
+    -- TEMP
+    GW.ToggleXpBarHideTest = function()
+        experiencebar.gwHideTest = not experiencebar.gwHideTest
         queueUpdate(experiencebar)
     end
 

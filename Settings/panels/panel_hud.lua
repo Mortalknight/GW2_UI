@@ -125,6 +125,7 @@ local function LoadHudPanel(sWindow)
 
     --GENERAL
     general:AddOption(XPBAR_LABEL, L["Shows the experience and reputation bar at the bottom of the screen."], {getterSetter = "hud.xpBar", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
+    general:AddOption(L["Hide when not in use"], L["Hides the experience bar while it has nothing to show, like at max level without a tracked reputation. The space stays free."], {getterSetter = "hud.xpBarHideUnused", callback = function() if GW.UpdateExpBar then GW.UpdateExpBar() end end, dependence = {["hud.xpBar"] = true}})
     general:AddOption(BATTLEGROUND .. " HUD", nil, {getterSetter = "general.battlegroundHud", callback = function() GW.ShowRlPopup = true end, hidden = not GW.isModern})
     general:AddOption(L["Show HUD background"], L["The HUD background changes color in the following situations: In Combat, Not In Combat, In Water, Low HP, Ghost"], {getterSetter = "hud.background", callback = GW.ToggleHudBackground})
     general:AddOption(L["Dynamic HUD"], L["Enable or disable the dynamically changing HUD background."], {getterSetter = "hud.dynamicBackground", dependence = {["hud.background"] = true}})
