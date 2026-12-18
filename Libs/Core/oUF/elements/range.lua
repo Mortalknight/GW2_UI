@@ -43,7 +43,7 @@ local function Update(self, event)
 
 	-- GW2 modiefied
 	local inRange
-	local isEligible = UnitIsConnected(unit) and UnitInParty(unit)
+	local isEligible = UnitIsConnected(unit) and UnitPlayerOrPetInParty(unit)
 	if(isEligible) then
 		inRange = UnitInRange(unit)
         if ns.isModern then
