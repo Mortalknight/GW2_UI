@@ -206,6 +206,14 @@ function GW.CombatQueue:Queue(key, func, obj)
     end
 end
 
+function GW.CombatQueue:RunOrQueue(key, func, args)
+    if InCombatLockdown() then
+        self:Queue(key, func, args)
+    else
+        func(unpack(args or {}))
+    end
+end
+
 if UnitIsTapDenied == nil then
     function UnitIsTapDenied()
         if (UnitIsTapped("target")) and (not UnitIsTappedByPlayer("target")) then

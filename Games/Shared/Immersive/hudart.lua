@@ -684,7 +684,7 @@ local function LoadHudArt()
         end
     end
     if GW.Classic then
-        hudArtFrame:RegisterEvent("UNIT_HEALTH_FREQUENT")
+        hudArtFrame:RegisterUnitEvent("UNIT_HEALTH_FREQUENT", "player")
     end
 
     selectBg(hudArtFrame)

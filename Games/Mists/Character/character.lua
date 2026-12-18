@@ -180,6 +180,8 @@ local function setStatFrame(stat, index, statText, tooltip, tooltip2, grid, x, y
         statFrame.unit = "player";
         MovementSpeed_OnUpdate(statFrame);
         statFrame:SetScript("OnUpdate", MovementSpeed_OnUpdate)
+    else
+        statFrame:SetScript("OnUpdate", nil)
     end
 
     return grid, x, y, index + 1

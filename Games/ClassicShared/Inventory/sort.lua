@@ -102,7 +102,7 @@ local CLASSES = {
     },
 }
 
-local model, itemStacks, itemClasses, itemSortKeys
+local model, itemStacks, itemClasses, itemSortKeys, stop
 
 do
     local f = CreateFrame"Frame"
@@ -113,12 +113,14 @@ do
 
     function Start()
         process = coroutine.create(function()
+            stop = GetTime() + 10
             while not Initialize() do
+                if GetTime() > stop then return end
                 coroutine.yield()
             end
             while true do
                 suspended = false
-                if InCombatLockdown() then
+                if InCombatLockdown() or GetTime() > stop then
                     return
                 end
                 local complete = Sort()
@@ -172,6 +174,7 @@ function Move(src, dst)
         ClearCursor()
         C_Container.PickupContainerItem(src.container, src.position)
         C_Container.PickupContainerItem(dst.container, dst.position)
+        stop = GetTime() + 10
 
         if src.item == dst.item then
             local count = min(src.count, itemStacks[dst.item] - dst.count)

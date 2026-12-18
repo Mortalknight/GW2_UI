@@ -268,9 +268,16 @@ local function ToggleCooldown(cooldown, switch)
     end
 end
 
+local function OnClearCooldown(self)
+    if self.timer then
+        Cooldown_StopTimer(self.timer)
+    end
+end
+
 local function RegisterCooldown(cooldown)
     if not cooldown.isHooked then
         hooksecurefunc(cooldown, "SetCooldown", OnSetCooldown)
+        hooksecurefunc(cooldown, "Clear", OnClearCooldown)
 
         if cooldown.Pause then
             hooksecurefunc(cooldown, "Pause", OnPauseCooldown)

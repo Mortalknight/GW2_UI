@@ -152,8 +152,11 @@ local function LoadPvp(tabContainer)
     GW.CharacterMenuButton_OnLoad(fmMenu.items.battleground, true)
 
     PVPParentFrame:HookScript("OnShow", function()
-        TogglePVPFrame()
-        if not InCombatLockdown() then
+        if InCombatLockdown() then
+            PVPParentFrame:Hide()
+            GW.CombatQueue:Queue("HidePVPFrame", PVPParentFrame.Show, {PVPParentFrame})
+        else
+            TogglePVPFrame()
             ToggleCharacter("PvpFrame")
         end
     end)

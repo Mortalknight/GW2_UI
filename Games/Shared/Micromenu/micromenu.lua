@@ -315,11 +315,7 @@ local function requestGuildRosterUpdate(self, force)
 end
 
 
-local function updateQuestLogButton(_, event)
-    if event ~= "QUEST_LOG_UPDATE" then
-        return
-    end
-
+local function UpdateQuestCount()
     local qlmb = QuestLogMicroButton
     if qlmb == nil then
         return
@@ -354,6 +350,19 @@ local function updateQuestLogButton(_, event)
         qlmb.GwNotifyDark:Hide()
         qlmb.GwNotifyText:Hide()
     end
+end
+
+-- the event comes in bursts, the counter reads the whole quest log
+local questCountPending
+local function updateQuestLogButton(_, event)
+    if event ~= "QUEST_LOG_UPDATE" or questCountPending then
+        return
+    end
+    questCountPending = true
+    C_Timer.After(0.5, function()
+        questCountPending = nil
+        UpdateQuestCount()
+    end)
 end
 
 

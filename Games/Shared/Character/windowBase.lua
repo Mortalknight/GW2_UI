@@ -757,11 +757,7 @@ end
 
 local function AddAddonMenuButtonAfterLoad(options)
     GW.RegisterLoadHook(function()
-        if InCombatLockdown() then
-            GW.CombatQueue:Queue(nil, CreateAddonMenuButton, {options})
-        else
-            CreateAddonMenuButton(options)
-        end
+        GW.CombatQueue:RunOrQueue(nil, CreateAddonMenuButton, {options})
     end, options.name)
 end
 

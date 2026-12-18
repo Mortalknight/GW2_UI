@@ -113,7 +113,12 @@ local function LoadPaperDoll(tabContainer)
     GW.ToggleCharacterItemInfo(true)
     CharacterFrame:SetScript("OnShow", function()
         if hideCharframe then
-            HideUIPanel(CharacterFrame)
+            if InCombatLockdown() then
+                CharacterFrame:Hide()
+                GW.CombatQueue:Queue("HideCharacterFrame", CharacterFrame.Show, {CharacterFrame})
+            else
+                HideUIPanel(CharacterFrame)
+            end
         end
         hideCharframe = true
     end)

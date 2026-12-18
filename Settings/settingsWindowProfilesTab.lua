@@ -22,7 +22,7 @@ end
 -- Data / ScrollBox
 ------------------------------------------------------------
 local function UpdateScrollBox(scrollBox)
-    if not scrollBox then return end
+    if not scrollBox or not scrollBox:IsVisible() then return end
 
     local dataProvider = CreateDataProvider()
     local profiles = GW.globalSettings:GetProfiles() or {}
@@ -890,7 +890,7 @@ local function LoadSettingsProfileTab(container)
     GW.HandleScrollControls(profilesPage)
     profilesPage.ScrollBar:SetHideIfUnscrollable(true)
     ProfileWin = profilesPage.ScrollBox
-    UpdateScrollBox(ProfileWin)
+    profilesPage:HookScript("OnShow", function() UpdateScrollBox(ProfileWin) end)
 
     -- character data page, filled whenever it is opened
     local characterDataPage = settingsProfile.characterDataPage

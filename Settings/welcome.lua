@@ -221,11 +221,7 @@ local function HideGroupPreview(kind)
         end
     end
     -- in combat the grid config mode ends on its own, the party preview after the fight
-    if InCombatLockdown() then
-        GW.CombatQueue:Queue("GwInstallerGroupPreview" .. kind, Hide)
-    else
-        Hide()
-    end
+    GW.CombatQueue:RunOrQueue("GwInstallerGroupPreview" .. kind, Hide)
 end
 
 local function GroupPreviewFrames(kind)
@@ -604,11 +600,7 @@ local function HeroPanelPreview(panel)
         end,
         hide = function()
             if wasOpen or not GwCharacterWindow then return end
-            if InCombatLockdown() then
-                GW.CombatQueue:Queue("GwInstallerHeroPanel", Close)
-            else
-                Close()
-            end
+            GW.CombatQueue:RunOrQueue("GwInstallerHeroPanel", Close)
         end,
     }
 end

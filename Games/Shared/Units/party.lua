@@ -469,7 +469,10 @@ function GwPartyFrameMixin:UpdateTargetGlow()
 end
 
 function GwPartyFrameMixin:OnEvent(event, unit, ...)
-    if not UnitExists(self.gwUnit) or IsInRaid() then return end
+    if not UnitExists(self.gwUnit) or IsInRaid() then
+        self.gwAuraGUID = nil
+        return
+    end
 
     if event == "load" then
         self:UpdateFrame()
@@ -482,7 +485,12 @@ function GwPartyFrameMixin:OnEvent(event, unit, ...)
         self:UpdatePowerBar()
     elseif IsIn(event, "UNIT_LEVEL", "GROUP_ROSTER_UPDATE", "UNIT_MODEL_CHANGED", "UNIT_PET", "PLAYER_ENTERING_WORLD") then
         self:UpdateFrame()
-        ForceUpdateAuras(self)
+        local guid = UnitGUID(self.gwUnit)
+        if GW.IsSecretValue(guid) then guid = nil end
+        if event == "PLAYER_ENTERING_WORLD" or not guid or guid ~= self.gwAuraGUID then
+            self.gwAuraGUID = guid
+            ForceUpdateAuras(self)
+        end
     elseif IsIn(event,"UNIT_PHASE", "PARTY_MEMBER_DISABLE", "PARTY_MEMBER_ENABLE", "UNIT_THREAT_SITUATION_UPDATE", "INCOMING_RESURRECT_CHANGED", "INCOMING_SUMMON_CHANGED") then
         self:UpdateAwayData()
         if event == "UNIT_PHASE" then

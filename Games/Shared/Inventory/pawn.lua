@@ -93,7 +93,7 @@ GW.RegisterItemButtonDecorator(function(button)
     if not button.UpgradeIcon then return end
 
     local info = GW.settings.bags.items.upgradeIcon and (button.gwItemInfo or C_Container.GetContainerItemInfo(button.gwBagID, button:GetID()))
-    if info and info.hyperlink then
+    if info and info.hyperlink and info.hyperlink:find("|Hitem:", 1, true) then
         ShowUpgradeIcon(button, info.hyperlink)
     else
         button.UpgradeIcon:Hide()

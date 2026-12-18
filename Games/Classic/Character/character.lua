@@ -75,18 +75,7 @@ local function PaperDollStats_OnEvent(self, event, ...)
     if unit == "player" then
         if event == "UNIT_LEVEL" then
             PaperDollUpdateUnitData()
-        elseif event == "UNIT_DAMAGE" or
-                event == "UNIT_ATTACK_SPEED" or
-                event == "UNIT_RANGEDDAMAGE" or
-                event == "UNIT_ATTACK" or
-                event == "UNIT_STATS" or
-                event == "UNIT_RANGED_ATTACK_POWER" or
-                event == "UNIT_SPELL_HASTE" or
-                event == "UNIT_MAXHEALTH" or
-                event == "UNIT_AURA" or
-                event == "UNIT_RESISTANCES" or
-                event == "UPDATE_INVENTORY_ALERTS" or
-                IsMounted() then
+        else
             self:SetScript("OnUpdate", PaperDollStats_QueuedUpdate)
         end
     end
@@ -100,7 +89,7 @@ local function PaperDollStats_OnEvent(self, event, ...)
             event == "PLAYERBANKSLOTS_CHANGED" or
             event == "PLAYER_AVG_ITEM_LEVEL_UPDATE" or
             event == "PLAYER_DAMAGE_DONE_MODS" or
-            IsMounted() then
+            event == "UPDATE_INVENTORY_ALERTS" then
         self:SetScript("OnUpdate", PaperDollStats_QueuedUpdate)
     elseif event == "PLAYER_TALENT_UPDATE" then
         PaperDollUpdateUnitData()
@@ -472,7 +461,18 @@ local function LoadPaperDoll(tabContainer)
 
     GwCharacterWindow:SetHeroPanelMenu(heroPanelMenu)
 
+    dressingRoom.stats.header:SetFont(DAMAGE_TEXT_FONT, 14, "")
+    dressingRoom.stats.header:SetText("|TInterface/AddOns/GW2_UI/textures/party/roleicon-healer.png:12:12:0:1|t " .. STAT_CATEGORY_ATTRIBUTES)
     dressingRoom.stats:SetScript("OnEvent", PaperDollStats_OnEvent)
+    for _, event in ipairs({"PLAYER_ENTERING_WORLD", "CHARACTER_POINTS_CHANGED", "PLAYER_GUILD_UPDATE", "SKILL_LINES_CHANGED", "COMBAT_RATING_UPDATE", "BAG_UPDATE",
+            "PLAYER_EQUIPMENT_CHANGED", "PLAYERBANKSLOTS_CHANGED", "PLAYER_AVG_ITEM_LEVEL_UPDATE", "PLAYER_DAMAGE_DONE_MODS", "SPELL_POWER_CHANGED",
+            "CHARACTER_ITEM_FIXUP_NOTIFICATION", "UPDATE_INVENTORY_ALERTS"}) do
+        dressingRoom.stats:RegisterEvent(event)
+    end
+    for _, event in ipairs({"UNIT_MODEL_CHANGED", "UNIT_LEVEL", "UNIT_STATS", "UNIT_RANGEDDAMAGE", "UNIT_ATTACK_POWER", "UNIT_RANGED_ATTACK_POWER", "UNIT_ATTACK",
+            "UNIT_SPELL_HASTE", "UNIT_RESISTANCES", "UNIT_NAME_UPDATE", "UNIT_INVENTORY_CHANGED", "UNIT_DAMAGE", "UNIT_ATTACK_SPEED", "UNIT_MAXHEALTH", "UNIT_AURA"}) do
+        dressingRoom.stats:RegisterUnitEvent(event, "player")
+    end
     dressingRoomPet.stats:SetScript("OnEvent", PaperDollPetStats_OnEvent)
 
     heroPanelMenu.SetupBackButton = HeroPanel.SetupBackButton

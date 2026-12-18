@@ -102,13 +102,14 @@ function GwArenaFrameMixin:StopTest()
     RegisterUnitWatch(self)
 end
 
-function GwArenaFrameMixin:OnShow()
-    -- Verstecke alle ArenaPrepFrames
+local function HidePrepFrames()
     for _, frame in pairs(arenaPrepFrames) do
-        if frame:IsShown() then
-            frame:Hide()
-        end
+        frame:Hide()
     end
+end
+
+function GwArenaFrameMixin:OnShow()
+    GW.CombatQueue:RunOrQueue("HideArenaPrepFrames", HidePrepFrames)
 
     self.container:UpdateArenaFrameHeight()
     countArenaFrames = countArenaFrames + 1

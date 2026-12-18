@@ -1244,7 +1244,7 @@ local function SetupProvingGroundTimer(self, timerID, duration)
     end)
     self.timer:Show()
     self.needToShowTimer = true
-    self.height = self.height + 40
+    self.height = self.height + (self.score:IsShown() and 80 or 40)
 end
 
 function GwQuesttrackerScenarioBlockMixin:TimerUpdate(...)
@@ -1277,6 +1277,7 @@ function GwQuesttrackerScenarioBlockMixin:TimerUpdate(...)
     self.container.groupInfoBar:SetDeaths(nil)
     self:SetScript("OnUpdate", nil)
     self.needToShowTimer = false
+    self.score:Hide()
 
     for _, v in ipairs(self.affixeFrame.affixes) do
         v.affixID = nil
@@ -1298,8 +1299,10 @@ function GwQuesttrackerScenarioBlockMixin:TimerBlockOnEvent(event, ...)
     elseif event == "PROVING_GROUNDS_SCORE_UPDATE" then
         local score = ...
         self.score.scoreString:SetText(score)
-        self.score:Show()
-        self.height = self.height + 40
+        if not self.score:IsShown() then
+            self.score:Show()
+            self.height = self.height + 40
+        end
     elseif event == "CHALLENGE_MODE_START" or event == "CHALLENGE_MODE_COMPLETED" or event == "CHALLENGE_MODE_MAPS_UPDATE" or event == "ZONE_CHANGED" then
         self:TimerUpdate(GetWorldElapsedTimers())
     elseif event == "CHALLENGE_MODE_DEATH_COUNT_UPDATED" then
