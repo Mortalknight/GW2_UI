@@ -479,8 +479,8 @@ local function evUiScaleChanged()
     end
     GW.settings.general.pixelPerfection = false
     GW.scale = UIParent:GetScale()
-    GW.screenwidth, GW.screenheight = GetPhysicalScreenSize()
-    GW.resolution = format("%dx%d", GW.screenwidth, GW.screenheight)
+    GW.screenwidth, GW.screenHeight = GetPhysicalScreenSize()
+    GW.resolution = format("%dx%d", GW.screenwidth, GW.screenHeight)
     GW.border = ((1 / GW.scale) - ((1 - (768 / GW.screenHeight)) / GW.scale)) * 2
 end
 

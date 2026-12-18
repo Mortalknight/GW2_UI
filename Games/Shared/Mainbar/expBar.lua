@@ -604,7 +604,7 @@ local function xpbar_OnEvent(self, event, ...)
         end
 
         local guid = C_Housing.GetTrackedHouseGuid()
-        if guid and houseInfoCache[guid].houseLevel and not queueTimer then
+        if guid and houseInfoCache[guid] and houseInfoCache[guid].houseLevel and not queueTimer then
             queueTimer = C_Timer.NewTimer(0.1, function() queueUpdate(self) end)
         end
     elseif event == "TRACKED_HOUSE_CHANGED" then

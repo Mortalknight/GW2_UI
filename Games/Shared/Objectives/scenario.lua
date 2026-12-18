@@ -1031,17 +1031,19 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
 
         for criteriaIndex = 1, numCriteriaForStep do
             local scenarioCriteriaInfo = C_ScenarioInfo.GetCriteriaInfoByStep(bonusStepIndex, criteriaIndex)
-            local objectiveType = scenarioCriteriaInfo.isWeightedProgress and "progressbar" or "monster"
+            if scenarioCriteriaInfo then
+                local objectiveType = scenarioCriteriaInfo.isWeightedProgress and "progressbar" or "monster"
 
-            -- timer bar
-            if scenarioCriteriaInfo.duration > 0 and scenarioCriteriaInfo.elapsed <= scenarioCriteriaInfo.duration and not (scenarioCriteriaInfo.failed or scenarioCriteriaInfo.completed) then
-                block:AddObjective(TIME_REMAINING, {isQuest = false, qty = nil, totalqty = nil, timerShown = true, duration = scenarioCriteriaInfo.duration, startTime = GetTime() - scenarioCriteriaInfo.elapsed})
-            else
-                objectiveOptions.finished = IsScenarioCriteriaComplete(scenarioCriteriaInfo)
-                objectiveOptions.objectiveType = objectiveType
-                objectiveOptions.qty = scenarioCriteriaInfo.quantity
-                objectiveOptions.isMythicKeystone = false
-                block:AddObjective(GW.ParseCriteria(scenarioCriteriaInfo.quantity, scenarioCriteriaInfo.totalQuantity, scenarioCriteriaInfo.description), objectiveOptions)
+                -- timer bar
+                if scenarioCriteriaInfo.duration > 0 and scenarioCriteriaInfo.elapsed <= scenarioCriteriaInfo.duration and not (scenarioCriteriaInfo.failed or scenarioCriteriaInfo.completed) then
+                    block:AddObjective(TIME_REMAINING, {isQuest = false, qty = nil, totalqty = nil, timerShown = true, duration = scenarioCriteriaInfo.duration, startTime = GetTime() - scenarioCriteriaInfo.elapsed})
+                else
+                    objectiveOptions.finished = IsScenarioCriteriaComplete(scenarioCriteriaInfo)
+                    objectiveOptions.objectiveType = objectiveType
+                    objectiveOptions.qty = scenarioCriteriaInfo.quantity
+                    objectiveOptions.isMythicKeystone = false
+                    block:AddObjective(GW.ParseCriteria(scenarioCriteriaInfo.quantity, scenarioCriteriaInfo.totalQuantity, scenarioCriteriaInfo.description), objectiveOptions)
+                end
             end
         end
     end

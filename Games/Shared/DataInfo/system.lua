@@ -173,8 +173,11 @@ local function ShowTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:ClearLines()
 
-    -- measuring cpu is expensive, in combat only memory is refreshed
-    UpdateAddOnMemoryUsage()
+    -- measuring is expensive with many addons, memory every 5 seconds, cpu only out of combat
+    if GetTime() >= (self.nextMemoryRefresh or 0) then
+        UpdateAddOnMemoryUsage()
+        self.nextMemoryRefresh = GetTime() + 5
+    end
     if cpuProfiling and not InCombatLockdown() then
         UpdateAddOnCPUUsage()
     end
@@ -215,7 +218,7 @@ local function FpsOnEvent(self)
 end
 GW.FpsOnEvent = FpsOnEvent
 
-local function FpsOnClick(_, mouseButton)
+local function FpsOnClick(self, mouseButton)
     if mouseButton == "MiddleButton" then
         C_UI.Reload()
     elseif IsShiftKeyDown() and IsControlKeyDown() then
@@ -224,6 +227,7 @@ local function FpsOnClick(_, mouseButton)
     elseif IsShiftKeyDown() then
         collectgarbage("collect")
         ResetCPUUsage()
+        self.nextMemoryRefresh = 0
     end
 end
 GW.FpsOnClick = FpsOnClick

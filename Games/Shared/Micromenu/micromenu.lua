@@ -1713,14 +1713,18 @@ end
 
 
 local hook_UpdateMicroButtons
+local microUpdatePending
 
 local function queueMicroMenuUpdate()
     if InCombatLockdown() then
         GW.CombatQueue:Queue("Update Micromenu", hook_UpdateMicroButtons)
         return
     end
+    if microUpdatePending then return end
+    microUpdatePending = true
 
     C_Timer.After(0, function()
+        microUpdatePending = nil
         if InCombatLockdown() then
             GW.CombatQueue:Queue("Update Micromenu", hook_UpdateMicroButtons)
             return

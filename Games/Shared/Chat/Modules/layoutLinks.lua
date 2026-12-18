@@ -186,7 +186,7 @@ local function RequestLayout(sender, name)
     C_ChatInfo.SendAddonMessage(PREFIX, "?" .. name, "WHISPER", GW.GetChatNameWithRealm(sender))
     C_Timer.After(5, function()
         if requested[key] == name then
-            requested[key] = nil
+            requested[key], incoming[key] = nil, nil
             GW.Notice(format(L["No answer from %s."], Ambiguate(sender, "short")))
         end
     end)

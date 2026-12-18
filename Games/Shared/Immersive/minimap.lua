@@ -112,13 +112,13 @@ function GW.UpdateMinimapSize()
     end
 
     if HybridMinimap then
-        local mapCanvas = HybridMinimap.MapCanvas
-        local rectangleMask = HybridMinimap:CreateMaskTexture()
-        rectangleMask:SetTexture(texturePath)
-        rectangleMask:SetAllPoints(HybridMinimap)
-        HybridMinimap.RectangleMask = rectangleMask
-        mapCanvas:SetMaskTexture(rectangleMask)
-        mapCanvas:SetUseMaskTexture(true)
+        if not HybridMinimap.RectangleMask then
+            HybridMinimap.RectangleMask = HybridMinimap:CreateMaskTexture()
+            HybridMinimap.RectangleMask:SetAllPoints(HybridMinimap)
+            HybridMinimap.MapCanvas:SetMaskTexture(HybridMinimap.RectangleMask)
+            HybridMinimap.MapCanvas:SetUseMaskTexture(true)
+        end
+        HybridMinimap.RectangleMask:SetTexture(texturePath)
     end
 end
 

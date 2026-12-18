@@ -1116,11 +1116,16 @@ local function OnLevelUp(level, talentPoints, numNewPvpTalentSlots)
     end
 end
 
+local spellAlertPending
 local function OnSpellLearned(spellID)
     if ignoreDragonRidingSpells[spellID] then return end
     local spellInfo = C_Spell.GetSpellInfo(spellID)
+    if not spellInfo then return end
     toastQueue[#toastQueue + 1] = {name = spellInfo.name, spellID = spellID, icon = spellInfo.iconID, event = "LEARNED_SPELL_IN_SKILL_LINE"}
+    if spellAlertPending then return end
+    spellAlertPending = true
     C_Timer.After(1.5, function()
+        spellAlertPending = nil
         for _, v in pairs(toastQueue) do
             ShowSpellAlert(v.name, v.icon, v.spellID)
         end

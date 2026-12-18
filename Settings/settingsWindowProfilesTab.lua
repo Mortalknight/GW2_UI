@@ -377,19 +377,16 @@ end
 local function AddProfile(name, addNewProfile, importProfileString)
     if not name or name == "" then name = UNKNOWN end
 
-    local profileList = GW.globalSettings:GetProfiles() or {}
-    local importCounter = 1
-    for _, v in pairs(profileList) do
-        if name == v then
-            if importProfileString then
-                name = name .. "-" .. importCounter
-                importCounter = importCounter + 1
-            else
-                GW.Notice(L["Profile with that name already exists"])
-                GW.ShowPopup({ text = L["Profile with that name already exists"] })
-                return
-            end
-        end
+    local profiles = GW.globalSettings.profiles
+    if profiles[name] and not importProfileString then
+        GW.Notice(L["Profile with that name already exists"])
+        GW.ShowPopup({ text = L["Profile with that name already exists"] })
+        return
+    end
+    local baseName, importCounter = name, 1
+    while profiles[name] do
+        name = baseName .. "-" .. importCounter
+        importCounter = importCounter + 1
     end
 
     if importProfileString then

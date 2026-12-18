@@ -70,8 +70,10 @@ local function AdjustChatLines(frame)
     local visibleLines = frame.visibleLines
     if not buttonFrame or not visibleLines then return end
 
-    local offset = UsesButtonStrip(frame) and (buttonFrame:GetWidth() + 2) or 0
-    local width = frame:GetWidth() + offset
+    local buttonWidth, frameWidth = buttonFrame:GetWidth(), frame:GetWidth()
+    if GW.IsSecretValue(buttonWidth) or GW.IsSecretValue(frameWidth) then return end
+    local offset = UsesButtonStrip(frame) and (buttonWidth + 2) or 0
+    local width = frameWidth + offset
     for index, fontString in ipairs(visibleLines) do
         if index == 1 then
             local point, relativeTo, relativePoint, _, yOfs = fontString:GetPoint(1)
@@ -607,8 +609,9 @@ end
 local function AlignScrollBar(chatFrame)
     local scroll, button = chatFrame.ScrollBar, chatFrame.ScrollToBottomButton
     if not (chatFrame.gwScrollBarSkinned and button:IsShown()) then return end
-    local inset = (button:GetWidth() - scroll:GetWidth()) / 2
-    local buttonLeft, frameRight = button:GetLeft(), chatFrame:GetRight()
+    local buttonWidth, scrollWidth, buttonLeft, frameRight = button:GetWidth(), scroll:GetWidth(), button:GetLeft(), chatFrame:GetRight()
+    if GW.IsSecretValue(buttonWidth) or GW.IsSecretValue(scrollWidth) or GW.IsSecretValue(buttonLeft) or GW.IsSecretValue(frameRight) then return end
+    local inset = (buttonWidth - scrollWidth) / 2
     local shift = buttonLeft and frameRight and (buttonLeft - frameRight) or 0
     scroll:ClearAllPoints()
     scroll:SetPoint("TOPLEFT", chatFrame, "TOPRIGHT", shift + inset, 0)

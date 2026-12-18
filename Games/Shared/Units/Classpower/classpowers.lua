@@ -10,6 +10,8 @@ local function selectType(f)
     f:SetScript("OnUpdate", nil)
     EventRegistry:UnregisterCallback("GW2_UI.ClasspowerPlayerUnitAura", "GW2_UI")
     f:UnregisterAllEvents()
+    f.littleManaBarEventFrame:SetScript("OnEvent", nil)
+    f.littleManaBarEventFrame:UnregisterAllEvents()
 
     -- hide all class power sub-pieces and reset anything needed
     f.defaultResourceBar:SetValue(0)

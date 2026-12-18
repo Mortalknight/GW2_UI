@@ -561,11 +561,15 @@ local function StyleQuestDetails()
     end
 
     -- what blizzard hung under the last objective makes room for its bar, the description keeps some more distance
-    for _, region in ipairs({QuestLogRequiredMoneyText, QuestLogSuggestedGroupNum, QuestLogDescriptionTitle}) do
-        local point, relativeTo, relativePoint, x, y = region:GetPoint(1)
-        local extra = (previousBar and relativeTo == previous and BAR_HEIGHT + 4 or 0) + (region == QuestLogDescriptionTitle and 6 or 0)
-        if extra > 0 then
-            region:SetPoint(point, relativeTo, relativePoint, x, y - extra)
+    -- era has no suggested group text
+    for _, name in ipairs({"QuestLogRequiredMoneyText", "QuestLogSuggestedGroupNum", "QuestLogDescriptionTitle"}) do
+        local region = _G[name]
+        if region then
+            local point, relativeTo, relativePoint, x, y = region:GetPoint(1)
+            local extra = (previousBar and relativeTo == previous and BAR_HEIGHT + 4 or 0) + (region == QuestLogDescriptionTitle and 6 or 0)
+            if extra > 0 then
+                region:SetPoint(point, relativeTo, relativePoint, x, y - extra)
+            end
         end
     end
 end

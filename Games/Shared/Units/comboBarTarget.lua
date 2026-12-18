@@ -85,11 +85,13 @@ end
 local function ToggleComboEvents(self, enable)
     if enable then
         self:RegisterEvent("PLAYER_TARGET_CHANGED")
+        self:RegisterEvent("UPDATE_SHAPESHIFT_FORM")
         self:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player", "vehicle")
         self:RegisterUnitEvent("UNIT_MAXPOWER", "player", "vehicle")
         self:RegisterEvent("PLAYER_ENTERING_WORLD")
     else
         self:UnregisterEvent("PLAYER_TARGET_CHANGED")
+        self:UnregisterEvent("UPDATE_SHAPESHIFT_FORM")
         self:UnregisterEvent("UNIT_POWER_FREQUENT")
         self:UnregisterEvent("UNIT_MAXPOWER")
         self:UnregisterEvent("PLAYER_ENTERING_WORLD")
@@ -97,10 +99,11 @@ local function ToggleComboEvents(self, enable)
 end
 
 local function comboBarOnEvent(self, event, ...)
-    if event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_ENTERING_WORLD" then
+    if event == "PLAYER_TARGET_CHANGED" or event == "PLAYER_ENTERING_WORLD" or event == "UPDATE_SHAPESHIFT_FORM" then
 		ComboFrame_Update(self)
 	elseif event == "UNIT_POWER_FREQUENT" or event == "UNIT_MAXPOWER" then
-		if ... == self.unit then
+		local unit, powerType = ...
+		if unit == self.unit and powerType == "COMBO_POINTS" then
 			ComboFrame_Update(self)
 		end
 	elseif event == "UNIT_ENTERED_VEHICLE" then

@@ -91,7 +91,10 @@ function GW.GetUnitFrameTextTarget(unit, frameName)
     }
 end
 
-local function castingbarOnUpdate(self)
+local function castingbarOnUpdate(self, elapsed)
+    self.gwTimerThrottle = (self.gwTimerThrottle or 0) - elapsed
+    if self.gwTimerThrottle > 0 then return end
+    self.gwTimerThrottle = 0.1
     local frame = self:GetParent()
     if (frame.casting or frame.channeling or frame.empowering) and frame.showCastingbarTimer and self.castingTimeString then
         local durationObject = self:GetTimerDuration()

@@ -274,7 +274,6 @@ local function LoadPaperDoll(tabContainer)
 
     heroPanelMenu.SetupBackButton = HeroPanel.SetupBackButton
 
-    dressingRoom.stats:SetScript("OnEvent", PaperDollStats_OnEvent)
     dressingRoom.stats:HookScript("OnShow", function(self)
         if self.pendingStatsRefresh then
             SchedulePaperDollStatsUpdate(self, 0)
