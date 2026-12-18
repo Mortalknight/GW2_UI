@@ -107,10 +107,10 @@ local function AddStatTile(self, entries, statKey, hideAt, editMode)
     local frame = PDE.GetStatListFrame(self)
     frame.unit = "player"
     frame.Value:SetText("")
-    PAPERDOLL_STATINFO[statKey].updateFunc(frame, "player")
+    local ok = pcall(PAPERDOLL_STATINFO[statKey].updateFunc, frame, "player")
 
     local value = frame.Value:GetText()
-    if not value or strtrim(value) == "" then
+    if not ok or not value or strtrim(value) == "" then
         self.statsFramePool:Release(frame)
         return
     end

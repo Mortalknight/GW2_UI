@@ -521,6 +521,7 @@ end
 
 local function chatBackgroundOnResize(self)
     local w, h = self:GetSize()
+    if GW.IsSecretValue(w) or GW.IsSecretValue(h) then return end
 
     w = math.min(1, w / 512)
     h = math.min(1, h / 512)
