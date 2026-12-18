@@ -285,7 +285,7 @@ local function SetCursedSurgeWaypoint(args)
 
     if C_Map.CanSetUserWaypointOnMap(CURSED_SURGE_MAP) then
         C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(CURSED_SURGE_MAP, position[1], position[2]))
-        GW.Wait(0.1, C_SuperTrack.SetSuperTrackedUserWaypoint, true)
+        C_Timer.After(0.1, function() C_SuperTrack.SetSuperTrackedUserWaypoint(true) end)
     end
 end
 

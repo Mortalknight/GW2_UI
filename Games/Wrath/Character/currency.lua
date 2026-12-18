@@ -269,18 +269,19 @@ local function LoadCurrency(tabContainer)
     curwin:SetScript(
         "OnEvent",
         function(self)
-            if GW.inWorld and self:IsShown() then
+            if GW.inWorld and self:IsVisible() then
                 loadCurrency(self)
             end
         end
     )
     curwin:RegisterEvent("CURRENCY_DISPLAY_UPDATE")
+    curwin:HookScript("OnShow", loadCurrency)
 
     -- update currency window when anyone adds a watch currency
     hooksecurefunc(
         "SetCurrencyBackpack",
         function()
-            if curwin:IsShown() then
+            if curwin:IsVisible() then
                 loadCurrency(curwin)
             end
         end
@@ -296,12 +297,13 @@ local function LoadCurrency(tabContainer)
     raidinfo:SetScript(
         "OnEvent",
         function(self)
-            if GW.inWorld and self:IsShown() then
+            if GW.inWorld and self:IsVisible() then
                 loadRaidInfo(self)
             end
         end
     )
     raidinfo:RegisterEvent("UPDATE_INSTANCE_INFO")
+    raidinfo:HookScript("OnShow", loadRaidInfo)
 
     -- setup a menu frame
     local fmMenu = CreateFrame("Frame", "GWCurrencyMenu", currencyWindow, "GwCharacterPanelMenuTemplate")

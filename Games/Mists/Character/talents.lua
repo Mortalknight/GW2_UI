@@ -658,7 +658,7 @@ local function LoadTalents(tabContainer)
     talentContainer:RegisterEvent("PLAYER_TALENT_UPDATE")
     talentContainer:RegisterEvent("PET_TALENT_UPDATE")
     talentContainer:RegisterEvent("PET_SPECIALIZATION_CHANGED")
-    talentContainer:RegisterEvent("UNIT_LEVEL")
+    talentContainer:RegisterUnitEvent("UNIT_LEVEL", "player")
     talentContainer:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
     talentContainer:RegisterEvent("TALENT_GROUP_ROLE_CHANGED")
     talentContainer:RegisterEvent("PREVIEW_TALENT_POINTS_CHANGED")
@@ -671,7 +671,7 @@ local function LoadTalents(tabContainer)
     talentContainer:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
     talentContainer:SetScript('OnEvent', function(_, event)
         if event == "ACTIONBAR_SLOT_CHANGED" then
-            if talentContainer:IsShown() then RefreshBadges(talentContainer) end
+            if talentContainer:IsVisible() then RefreshBadges(talentContainer) end
             return
         end
         C_Timer.After(0.1, function() talentContainer.topBar.unspentPoints:SetFormattedText(UNSPENT_TALENT_POINTS, UnitCharacterPoints("player") .. " |TInterface/AddOns/GW2_UI/textures/icons/talent-icon.png:24:24:0:0:0.1875:0.828125:0.1875:0.828125|t") end)

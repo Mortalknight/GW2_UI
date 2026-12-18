@@ -175,12 +175,13 @@ local function ActionButtonGlobalStyle(self)
 end
 
 local function BagSlot_OnEnter(self)
-    self:SetScript("OnUpdate", self.UpdateTooltip)
+    if self.UpdateTooltip then
+        self:UpdateTooltip()
+    end
     GameTooltip:Show()
 end
 
-local function BagSlot_OnLeave(self)
-    self:SetScript("OnUpdate", nil)
+local function BagSlot_OnLeave()
     GameTooltip_Hide()
 end
 
@@ -304,7 +305,7 @@ local function BagItemList_OnEvent()
     bagItemListQueued = true
     if not bagItemListWaitScheduled then
         bagItemListWaitScheduled = true
-        GW.Wait(1, BagItemListRun)
+        C_Timer.After(1, BagItemListRun)
     end
 end
 
@@ -427,7 +428,7 @@ local function CreateItemSetGlow(slot, size, parent)
                 StartBlitzLoop()
             end)
         end
-        C_Timer.After(math.random(0, 2), StartBlitzLoop)
+        self.itemSetTimer = C_Timer.NewTimer(math.random(0, 2), StartBlitzLoop)
     end
 
     function slot:StopSetIndicatorAnimation()

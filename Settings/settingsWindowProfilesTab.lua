@@ -4,6 +4,7 @@ local L = GW.L
 local ResetToDefault = GW.ResetToDefault
 
 local ICONS = {}
+local collectAllIcons
 local ProfileWin
 local IconSelectionFrame
 
@@ -414,7 +415,10 @@ local function GetProfileData(profileName)
     local prof = GW.globalSettings.profiles[profileName] or {}
     if prof.profileCreatedDate == UNKNOWN then prof.profileCreatedDate = nil end
     if prof.profileCreatedCharacter == UNKNOWN then prof.profileCreatedCharacter = nil end
-    prof.profileIcon = prof.profileIcon or ICONS[random(1, #ICONS > 0 and #ICONS or 1)]
+    if not prof.profileIcon then
+        if #ICONS == 0 then collectAllIcons() end
+        prof.profileIcon = ICONS[random(1, #ICONS)]
+    end
     GW.globalSettings.profiles[profileName] = prof -- ensure back
 
     -- custom icons of icon packs come with their path, older profiles saved the bare file name
@@ -476,7 +480,7 @@ end
 ------------------------------------------------------------
 -- Icons
 ------------------------------------------------------------
-local function collectAllIcons()
+collectAllIcons = function()
     wipe(ICONS)
     local activeIcons = {}
 
@@ -868,8 +872,6 @@ local function LoadSettingsProfileTab(container)
     settingsProfile.name = "GwSettingsProfilePanel"
     settingsProfile.headerBreadcrumbText = L["Profiles"]
     container:AddTab("Interface/AddOns/GW2_UI/textures/uistuff/tabicon_profiles.png", settingsProfile)
-
-    collectAllIcons()
 
     GW.SettingsMenuButtonSetUp(settingsProfile.menu.profiles, true)
     GW.SettingsMenuButtonSetUp(settingsProfile.menu.characterData, false)

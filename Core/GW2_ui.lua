@@ -1067,40 +1067,6 @@ local function AddToClique(frame)
 end
 GW.AddToClique = AddToClique
 
-local waitTable = {}
-local waitFrame = nil
-local function wait_OnUpdate(_, elapse)
-    local count = #waitTable
-    local i = 1
-    while (i <= count) do
-        local waitRecord = tremove(waitTable, i)
-        local d = tremove(waitRecord, 1)
-        local f = tremove(waitRecord, 1)
-        local p = tremove(waitRecord, 1)
-        if (d > elapse) then
-            tinsert(waitTable, i, {d - elapse, f, p})
-            i = i + 1
-        else
-            count = count - 1
-            f(unpack(p))
-        end
-    end
-end
-
-
-local function Wait(delay, func, ...)
-    if type(delay) ~= "number" or type(func) ~= "function" then
-        return false
-    end
-    if waitFrame == nil then
-        waitFrame = CreateFrame("Frame", "GwWaitFrame", UIParent)
-        waitFrame:SetScript("OnUpdate", wait_OnUpdate)
-    end
-    tinsert(waitTable, {delay, func, {...}})
-    return true
-end
-GW.Wait = Wait
-
 local function Self_Hide(self)
     self:Hide()
 end

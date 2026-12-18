@@ -318,7 +318,9 @@ local function LoadEquipments(parent, fmMenu)
     GwDressingRoom:SetScript("OnClick", resetBagInventory)
 
     local fmGPDBIL = CreateFrame("Frame", "GwPaperDollBagItemList", parent, "GwPaperDollBagItemList")
-    fmGPDBIL:SetScript("OnEvent", updateBagItemListAll)
+    fmGPDBIL:SetScript("OnEvent", function(self)
+        if self:IsVisible() then updateBagItemListAll() end
+    end)
     fmGPDBIL:SetScript("OnHide", resetBagInventory)
     fmGPDBIL:SetScript("OnShow", GwPaperDollBagItemList_OnShow)
     fmGPDBIL:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")

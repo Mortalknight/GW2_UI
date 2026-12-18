@@ -301,7 +301,7 @@ local function GwSetFrameTemplate(frame, style)
     if not frame.SetBackdrop then
         Mixin(frame, BackdropTemplateMixin)
 
-        if frame.OnSizeChanged then
+        if frame.OnBackdropSizeChanged then
             frame:HookScript("OnSizeChanged", frame.OnBackdropSizeChanged)
         end
     end

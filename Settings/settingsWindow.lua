@@ -186,6 +186,11 @@ local function BuildSettingsWindow()
 
     settingsContainer:SetScript("OnHide", function()
         GW.CloseActiveSettingsPreview()
+        for _, tab in ipairs(settingsContainer.tabs) do
+            if tab:IsShown() and tab.callbackOnClose then
+                tab.callbackOnClose()
+            end
+        end
         if not settingsContainer.switching and not GW.InMoveHudMode and GW.ShowRlPopup then
             -- the pending list is NOT cleared here: if the reload is declined, the
             -- changes still require one - the hint stays and toggling a setting

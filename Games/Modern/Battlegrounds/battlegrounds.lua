@@ -283,12 +283,16 @@ function BattlegroundHudMixin:GetPoints(widget)
     return false
 end
 
+local function GetClassificationFaction(unit)
+    local classification = UnitPvpClassification(unit)
+    return not GW.IsSecretValue(classification) and PvPClassificationFaction[classification]
+end
+
 -- the faction whose player carries the flag, "H" or "A"; the first carrier found counts
 local function GetFlagCarrierFaction()
     for _, unit in ipairs(ARENA_UNITS) do
         if GW.UnitExists(unit) then
-            local classification = UnitPvpClassification(unit)
-            local faction = not GW.IsSecretValue(classification) and PvPClassificationFaction[classification]
+            local faction = GetClassificationFaction(unit)
             if faction == "H" or faction == "A" then
                 return faction
             end
@@ -405,7 +409,7 @@ function BattlegroundHudMixin:TimerFlagOnUpdate(elapsed)
         for i = 1, 5 do
             local unit = ARENA_UNITS[i]
             if GW.UnitExists(unit) then
-                signature = signature .. i .. (PvPClassificationFaction[UnitPvpClassification(unit)] or "N")
+                signature = signature .. i .. (GetClassificationFaction(unit) or "N")
             end
         end
         if signature == self.flagSignature then
@@ -421,7 +425,7 @@ function BattlegroundHudMixin:TimerFlagOnUpdate(elapsed)
                 local f = self.flagFramePool:Acquire()
                 f:SetPoint("CENTER", self.MID, "BOTTOMLEFT", 36 * (counter + (self.poiCount or 0)) + 18, self.hasTimer and 32 or 45)
 
-                local classificationFaction = PvPClassificationFaction[UnitPvpClassification(unit)]
+                local classificationFaction = GetClassificationFaction(unit)
                 if classificationFaction == "H" then
                     f.IconBackground:SetVertexColor(GW.Colors.FactionColors.Horde:GetRGB())
                 elseif classificationFaction == "A" then

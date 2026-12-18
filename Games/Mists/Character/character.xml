@@ -238,45 +238,6 @@
                         </FontString>
                     </Layer>
                 </Layers>
-                <Scripts>
-                    <OnLoad>
-                        self.header:SetFont(DAMAGE_TEXT_FONT, 14, "")
-                        self.header:SetText("|TInterface\\AddOns\\GW2_UI\\textures\\party\\roleicon-healer.png:12:12:0:1|t " .. STAT_CATEGORY_ATTRIBUTES)
-                        self:RegisterEvent("PLAYER_ENTERING_WORLD")
-
-                        self:RegisterEvent("CHARACTER_POINTS_CHANGED")
-                        self:RegisterEvent("UNIT_MODEL_CHANGED")
-                        self:RegisterEvent("UNIT_LEVEL")
-                        self:RegisterEvent("UNIT_STATS")
-                        self:RegisterEvent("UNIT_RANGEDDAMAGE")
-                        self:RegisterEvent("UNIT_ATTACK_POWER")
-                        self:RegisterEvent("UNIT_RANGED_ATTACK_POWER")
-                        self:RegisterEvent("UNIT_ATTACK")
-                        self:RegisterEvent("UNIT_SPELL_HASTE")
-                        self:RegisterEvent("UNIT_RESISTANCES")
-                        self:RegisterEvent("PLAYER_GUILD_UPDATE")
-                        self:RegisterEvent("SKILL_LINES_CHANGED")
-                        self:RegisterEvent("COMBAT_RATING_UPDATE")
-                        self:RegisterEvent("UNIT_NAME_UPDATE")
-                        self:RegisterEvent("BAG_UPDATE")
-                        self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-                        self:RegisterEvent("PLAYERBANKSLOTS_CHANGED")
-                        self:RegisterEvent("PLAYER_AVG_ITEM_LEVEL_UPDATE")
-                        self:RegisterEvent("PLAYER_DAMAGE_DONE_MODS")
-                        self:RegisterEvent("SPELL_POWER_CHANGED")
-                        self:RegisterEvent("ACTIVE_TALENT_GROUP_CHANGED")
-                        self:RegisterEvent("CHARACTER_ITEM_FIXUP_NOTIFICATION")
-                        self:RegisterEvent("UNIT_NAME_UPDATE")
-                        self:RegisterEvent("UNIT_INVENTORY_CHANGED")
-                        self:RegisterEvent("UPDATE_INVENTORY_ALERTS")
-                        self:RegisterEvent("MASTERY_UPDATE")
-
-                        self:RegisterUnitEvent("UNIT_DAMAGE", "player")
-                        self:RegisterUnitEvent("UNIT_ATTACK_SPEED", "player")
-                        self:RegisterUnitEvent("UNIT_MAXHEALTH", "player")
-                        self:RegisterUnitEvent("UNIT_AURA", "player")
-                    </OnLoad>
-                </Scripts>
             </Frame>
             <Frame name="$parentGear" parentKey="gear">
                 <Size x="184" y="301"></Size>

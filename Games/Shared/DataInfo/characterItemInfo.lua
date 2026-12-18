@@ -276,7 +276,7 @@ local function UpdateCharacterInfo(self, event)
     characterInfoQueued = true
     if not characterInfoWaitScheduled then
         characterInfoWaitScheduled = true
-        GW.Wait(1, RunCharacterInfoUpdate, self)
+        C_Timer.After(1, function() RunCharacterInfoUpdate(self) end)
     end
 end
 

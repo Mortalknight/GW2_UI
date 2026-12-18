@@ -914,7 +914,7 @@ local function LoadUpcomingSpells(spellBook, onChange)
 
     local function Refresh()
         dirty = true
-        if upcomingSpellsFrame:IsShown() then
+        if upcomingSpellsFrame:IsVisible() then
             RefreshRewardList(upcomingSpellsFrame)
         end
         onChange()
@@ -938,7 +938,7 @@ local function LoadUpcomingSpells(spellBook, onChange)
                 end
             end
             if event == "PLAYER_MONEY" or event == "PLAYER_XP_UPDATE" or event == "UNIT_PET_EXPERIENCE" then
-                if self:IsShown() then
+                if self:IsVisible() then
                     RefreshRewardList(self)
                 end
                 return

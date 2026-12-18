@@ -740,7 +740,7 @@ do
         if GW.settings.minimap.resetZoom > 0 and not isResetting then
             isResetting = true
 
-            GW.Wait(GW.settings.minimap.resetZoom, ResetZoom)
+            C_Timer.After(GW.settings.minimap.resetZoom, ResetZoom)
         end
     end
     GW.SetupZoomReset = SetupZoomReset

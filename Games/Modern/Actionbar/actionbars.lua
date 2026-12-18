@@ -1,7 +1,6 @@
 ---@class GW2
 local GW = select(2, ...)
 local RegisterMovableFrame = GW.RegisterMovableFrame
-local Wait = GW.Wait
 local Self_Hide = GW.Self_Hide
 local AddUpdateCB = GW.AddUpdateCB
 
@@ -920,36 +919,27 @@ local function setLeaveVehicleButton()
 end
 
 
-actionBarEquipUpdate = function()
-    local bars = {
-        "MultiBarBottomRightButton",
-        "MultiBarBottomLeftButton",
-        "MultiBarRightButton",
-        "MultiBarLeftButton",
-        "ActionButton",
-        "MultiBar5Button",
-        "MultiBar6Button",
-        "MultiBar7Button"
-    }
-    for b = 1, #bars do
-        local barname = bars[b]
+local EQUIP_BARS = {"MultiBarBottomRightButton", "MultiBarBottomLeftButton", "MultiBarRightButton", "MultiBarLeftButton", "ActionButton",
+    "MultiBar5Button", "MultiBar6Button", "MultiBar7Button"}
+local equipUpdatePending
+
+local function ColorEquippedBorders()
+    equipUpdatePending = nil
+    for _, barname in ipairs(EQUIP_BARS) do
         for i = 1, 12 do
-            local button = _G[barname .. i]
-            if button then
-                if C_ActionBar.IsEquippedAction(button.action) then
-                    local borname = barname .. i .. "Border"
-                    if _G[borname] then
-                        Wait(
-                            0.05,
-                            function()
-                                _G[borname]:SetVertexColor(0, 1.0, 0, 1)
-                            end
-                        )
-                    end
-                end
+            local button, border = _G[barname .. i], _G[barname .. i .. "Border"]
+            if button and border and C_ActionBar.IsEquippedAction(button.action) then
+                border:SetVertexColor(0, 1.0, 0, 1)
             end
         end
     end
+end
+
+-- a set swap fires the event once per slot, the borders are colored once afterwards
+actionBarEquipUpdate = function()
+    if equipUpdatePending then return end
+    equipUpdatePending = true
+    C_Timer.After(0.05, ColorEquippedBorders)
 end
 
 

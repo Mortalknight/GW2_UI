@@ -84,7 +84,7 @@ end
 local function StopMoving(event)
     if event == "CRITERIA_UPDATE" then
         local speed = GetUnitSpeed("player") or 0
-        if state.falling or (GW.NotSecretValue(speed) and speed > 0) then return end
+        if not ticker or IsFalling() or (GW.NotSecretValue(speed) and speed > 0) then return end
         state.falling = nil
     elseif IsFalling() then
         state.falling = true

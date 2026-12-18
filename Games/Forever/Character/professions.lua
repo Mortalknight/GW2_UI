@@ -448,7 +448,7 @@ end
 local function UpdateRecipeHover(scrollBox)
     local hovered
     if scrollBox:IsMouseOver() then
-        for _, child in next, {scrollBox.ScrollTarget:GetChildren()} do
+        for _, child in scrollBox:EnumerateFrames() do
             if child.gwHoverTexture and child:IsShown() and child:IsMouseOver() then
                 hovered = child
                 break

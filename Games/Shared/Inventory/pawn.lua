@@ -96,6 +96,7 @@ GW.RegisterItemButtonDecorator(function(button)
     if info and info.hyperlink and info.hyperlink:find("|Hitem:", 1, true) then
         ShowUpgradeIcon(button, info.hyperlink)
     else
+        waiting[button] = nil
         button.UpgradeIcon:Hide()
     end
 end)

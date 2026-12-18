@@ -1002,6 +1002,7 @@ GW.IsItemEligibleForItemLevelDisplay = IsItemEligibleForItemLevelDisplay
 
 -- minItemLevel hides the number below that value, the bags offer it as a setting
 local function SetItemLevel(button, quality, itemInput, slot, minItemLevel)
+    button.__gwPendingLink = itemInput
     if not itemInput or itemInput == "" then
         button.itemlevel:SetText("")
         button.__gwLastItemLink = nil
@@ -1011,9 +1012,16 @@ local function SetItemLevel(button, quality, itemInput, slot, minItemLevel)
     if button.__gwLastItemLink == itemInput and button.__gwLastMinItemLevel == minItemLevel then return end
 
     local function applyItemLevel(ilvl, color, usedLink)
-        if not ilvl or ilvl <= 0 or (minItemLevel and ilvl < minItemLevel) then
+        if not ilvl or ilvl <= 0 then
             button.itemlevel:SetText("")
             button.__gwLastItemLink = nil
+            return
+        end
+
+        button.__gwLastItemLink = usedLink
+        button.__gwLastMinItemLevel = minItemLevel
+        if minItemLevel and ilvl < minItemLevel then
+            button.itemlevel:SetText("")
             return
         end
 
@@ -1021,9 +1029,6 @@ local function SetItemLevel(button, quality, itemInput, slot, minItemLevel)
         if color then
             button.itemlevel:SetTextColor(color.r, color.g, color.b, 1)
         end
-
-        button.__gwLastItemLink = usedLink
-        button.__gwLastMinItemLevel = minItemLevel
     end
 
     LoadItemAsync(itemInput, function(itemLink)
@@ -1031,6 +1036,8 @@ local function SetItemLevel(button, quality, itemInput, slot, minItemLevel)
         local item = Item:CreateFromItemLink(itemLink)
 
         GW.ContinueOnItemLoad(item, function()
+            -- the slot may show another item by now
+            if button.__gwPendingLink ~= itemInput then return end
             -- our own bag buttons carry the id as gwBagID, foreign buttons still as bagID
             local buttonBagID = button.gwBagID or button.bagID
             if buttonBagID and button:GetID() or button.itemLocation then

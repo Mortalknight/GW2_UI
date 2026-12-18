@@ -24,6 +24,7 @@ function GwObjectivesItemButtonMixin:OnUpdate(elapsed)
 		if ( rangeTimer <= 0 ) then
 			local link, item, charges, showItemWhenComplete = GetQuestLogSpecialItemInfo(self.questLogIndex)
 			if ( not charges or charges ~= self.charges ) then
+				self.rangeTimer = TOOLTIP_UPDATE_TIME
 				return
 			end
 			local count = self.HotKey

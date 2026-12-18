@@ -823,7 +823,10 @@ local function RefreshSettingsAfterProfileSwitch()
     -- the callbacks apply the new profile, so every widget has to exist here
     for _, of in pairs(GW.GetAllSettingsWidgets(true)) do
         if of.optionType == "slider" then
+            -- the value comes from the new profile, setting it again would stamp the profile as changed
+            of.gwSyncing = true
             of.slider:SetValue(RoundDec(of.get(), of.decimalNumbers))
+            of.gwSyncing = nil
             of.inputFrame.input:SetText(FormatSliderValue(of, of.get()))
             if of.callback then
                 of.callback()
@@ -1472,6 +1475,10 @@ local function UpdateSpellListScrollbar(of, v, totalRows, visibleRows, entryHeig
 
         -- drag: track cursor while held and translate into a scroll offset
         local function SetOffsetFromCursor()
+            if not IsMouseButtonDown("LeftButton") then
+                of.spellScrollTrack:SetScript("OnUpdate", nil)
+                return
+            end
             local ids = GetSpellListIDs(of)
             local vRows = tonumber(v.maxVisibleRows) or 5
             local maxOffset = math.max(0, #ids - vRows)
@@ -1960,6 +1967,11 @@ local function SettingsInitOptionWidget(of, v, panel)
 
             StopListDrag(of, v)
         end)
+        -- a closed window cancels the drag, the ghost sits on UIParent
+        of.list:HookScript("OnHide", function()
+            of.dragIndex = nil
+            StopListDrag(of, v)
+        end)
         of.list:SetScript("OnMouseWheel", function(_, delta)
             ScrollListOption(of, v, delta)
         end)
@@ -2065,6 +2077,7 @@ local function SettingsInitOptionWidget(of, v, panel)
         if v.step then of.slider:SetValueStep(v.step) end
         of.slider:SetObeyStepOnDrag(true)
         of.slider:SetScript("OnValueChanged", function(self)
+            if of.gwSyncing then return end
             if ShouldHandleIncompatibility(v) then
                 if not HandleIncompatibility(v, nil, not v.isIncompatibleAddonLoadedButOverride) then
                     self:SetValue(of.get())

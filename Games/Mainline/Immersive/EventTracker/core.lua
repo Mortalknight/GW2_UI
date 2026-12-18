@@ -489,7 +489,8 @@ function ET:GetTracker(event)
                 if WorldMapFrame:IsShown() then
                     frame.bgTickAccum = 0
                     frame.tickFunc()
-                else
+                -- with the map closed only the alerts need the time
+                elseif functions.ticker.alert then
                     frame.bgTickAccum = (frame.bgTickAccum or 0) + interval
                     if frame.bgTickAccum >= 1 then
                         frame.bgTickAccum = 0
