@@ -1,7 +1,5 @@
 ---@class GW2
 local GW = select(2, ...)
-local LRI = GW.Libs.LRI
-local REALM_FLAGS = GW.REALM_FLAGS
 
 local stringtoboolean = {["true"] = true, ["false"] = false}
 -- the classic and tbc clients send UNIT_HEALTH not on every change
@@ -191,17 +189,6 @@ local function Create_Tags()
         return GW.NotSecretValue(faction) and ICONS[faction]
     end)
     GW.oUF.Tags.SharedEvents.PLAYER_ENTERING_WORLD = true
-
-    AddTag("GW2_Grid:realmFlag", "PARTY_LEADER_CHANGED UNIT_NAME_UPDATE", function(unit, realUnit, ...)
-        local realmLocal = select(5, LRI:GetRealmInfoByUnit(realUnit or unit))
-        local realmflag = ""
-        local setting = ...
-        if realmLocal and setting then
-            realmflag = setting == "DIFFERENT" and GW.mylocal ~= realmLocal and REALM_FLAGS[realmLocal] or setting == "ALL" and REALM_FLAGS[realmLocal] or ""
-        end
-
-        return realmflag
-    end)
 
     AddTag("GW2_Grid:mainTank", "PARTY_LEADER_CHANGED UNIT_NAME_UPDATE", function(unit, realUnit, ...)
         local setting = stringtoboolean[...]

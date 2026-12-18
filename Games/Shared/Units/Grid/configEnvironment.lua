@@ -16,7 +16,7 @@ local NIL_ATTRIBUTE = {}
 -- tags that show unit data and therefore run in the fake environment
 local FAKED_TAGS = {
     "GW2_Grid:name", "GW2_Grid:leaderIcon", "GW2_Grid:assistIcon", "GW2_Grid:roleIcon",
-    "GW2_Grid:realmFlag", "GW2_Grid:mainTank", "GW2_Grid:healtValue", "GW2_Grid:power",
+    "GW2_Grid:mainTank", "GW2_Grid:healtValue", "GW2_Grid:power",
 }
 
 -- unit functions the tags call, answered from the fake member when the unit is one of ours

@@ -277,6 +277,16 @@ local function SetContentTitle(context, title)
     hub.content.title:SetText(title or "")
 end
 
+-- sections of old panels with a preview button get one in the header that clicks it
+local function UpdatePreviewButton()
+    local preview = hub.content.preview
+    preview:SetShown(preview.target ~= nil)
+    if preview.target then
+        preview:SetEnabled(preview.target:IsEnabled())
+        preview:SetAlpha(preview.target:IsEnabled() and 1 or 0.4)
+    end
+end
+
 local function ShowSection(section, keepScroll)
     local dp = CreateDataProvider()
     if section == "top" then
@@ -296,6 +306,8 @@ local function ShowSection(section, keepScroll)
         hub.content.ScrollBox:ScrollToBegin()
     end
     hub.section = section
+    hub.content.preview.target = section ~= "top" and section.panelFrame.preview or nil
+    UpdatePreviewButton()
     for _, button in ipairs(hub.navButtons) do
         GW.SetSettingsMenuButtonActive(button, button:IsShown() and button.section == section)
         button.newIcon:SetShown(button:IsShown() and button.section ~= "top" and HasNew(button.section.opts))
@@ -322,6 +334,8 @@ local function Search(text)
         end
     end
     SetContentTitle(nil, SETTINGS_SEARCH_RESULTS or SEARCH)
+    hub.content.preview.target = nil
+    UpdatePreviewButton()
     hub.content.ScrollBox:ScrollToBegin()
     ShowRows(dp, all, true)
 end
@@ -500,6 +514,7 @@ function GW.RefreshSettingsHub()
             ShowSection(hub.section, true)
         end
     end
+    UpdatePreviewButton()
     hub.UpdateReloadHint()
 end
 
@@ -1265,6 +1280,18 @@ local function BuildContent()
     line:SetPoint("TOPLEFT", 16, -58)
     line:SetPoint("TOPRIGHT", -14, -58)
     content.header = {sep, content.context, content.title, accent, line}
+
+    content.preview = CreateFrame("Button", nil, content)
+    content.preview:SetSize(120, 20)
+    content.preview:SetPoint("BOTTOMRIGHT", line, "TOPRIGHT", 0, 8)
+    content.preview.text = content.preview:CreateFontString(nil, "OVERLAY")
+    content.preview.text:SetFont(UNIT_NAME_FONT, 12)
+    content.preview.text:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+    content.preview.text:SetPoint("RIGHT")
+    content.preview.text:SetText(PREVIEW)
+    content.preview:SetScript("OnEnter", function(self) self.text:SetTextColor(GW.Colors.FallbackWhite:GetRGB()) end)
+    content.preview:SetScript("OnLeave", function(self) self.text:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB()) end)
+    content.preview:SetScript("OnClick", function(self) self.target:Click() end)
 
     content.ScrollBox = CreateFrame("Frame", nil, content, "WowScrollBoxList")
     content.ScrollBox:SetPoint("TOPLEFT", 10, -64)

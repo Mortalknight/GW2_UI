@@ -114,22 +114,6 @@ GW.TARGET_FRAME_ART = {
     realboss = "Interface/AddOns/GW2_UI/textures/units/targetshadow-raidboss.png"
 }
 
-GW.REALM_FLAGS = {
-    enUS = "|TInterface/AddOns/GW2_UI/textures/flags/us.png:10:12:0:0|t",
-    ptBR = "|TInterface/AddOns/GW2_UI/textures/flags/br.png:10:12:0:0|t",
-    ptPT = "|TInterface/AddOns/GW2_UI/textures/flags/pt.png:10:12:0:0|t",
-    esMX = "|TInterface/AddOns/GW2_UI/textures/flags/mx.png:10:12:0:0|t",
-    deDE = "|TInterface/AddOns/GW2_UI/textures/flags/de.png:10:12:0:0|t",
-    enGB = "|TInterface/AddOns/GW2_UI/textures/flags/gb.png:10:12:0:0|t",
-    koKR = "|TInterface/AddOns/GW2_UI/textures/flags/kr.png:10:12:0:0|t",
-    frFR = "|TInterface/AddOns/GW2_UI/textures/flags/fr.png:10:12:0:0|t",
-    esES = "|TInterface/AddOns/GW2_UI/textures/flags/es.png:10:12:0:0|t",
-    itIT = "|TInterface/AddOns/GW2_UI/textures/flags/it.png:10:12:0:0|t",
-    ruRU = "|TInterface/AddOns/GW2_UI/textures/flags/ru.png:10:12:0:0|t",
-    zhTW = "|TInterface/AddOns/GW2_UI/textures/flags/tw.png:10:12:0:0|t",
-    zhCN = "|TInterface/AddOns/GW2_UI/textures/flags/cn.png:10:12:0:0|t"
-}
-
 GW.ShortPrefixStyles = {
     TCHINESE = {{1e8, "億"}, {1e4, "萬"}},
     CHINESE = {{1e8, "亿"}, {1e4, "万"}},

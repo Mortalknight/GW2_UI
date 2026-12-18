@@ -177,9 +177,6 @@ local BLOCKS = {
         preview = function(block, _, unit)
             return (unit.inBattleground or not block.onlyBattleground) and GW.GridTagIcons.Horde or ""
         end},
-    realmFlag = {category = "icon", label = L["Country Flag"], desc = L["The language of the realm."],
-        modes = {{"DIFFERENT", L["Different Than Own"]}, {"ALL", ALL}}, tag = "GW2_Grid:realmFlag", args = ModeTag,
-        preview = function() return GW.REALM_FLAGS.enUS or "" end},
 
     level = {category = "status", label = LEVEL, desc = L["The level, or ?? when it is unknown."],
         checks = {{key = "smart", label = L["+ on Elites, Boss on Bosses"]}, {key = "colored", label = L["Difficulty Color"]}},
@@ -229,7 +226,7 @@ GW.TagTextBlockOrder = {
     "name", "class", "guild", "unitTarget", "race", "sex", "creature", "faction", "arenaspec",
     "healthValue", "absorb", "status",
     "power", "classPower", "classBarValue",
-    "roleIcon", "leaderIcon", "assistIcon", "mainTankIcon", "factionIcon", "realmFlag",
+    "roleIcon", "leaderIcon", "assistIcon", "mainTankIcon", "factionIcon",
     "level", "group", "leader", "classification", "pvp", "resting", "threat", "happiness",
     "colorStart", "colorEnd",
     "space", "separator", "newLine", "text",
@@ -258,11 +255,8 @@ end
 
 GW.TagTextPresets = {
     name = {Preset({NAME_BLOCK}), Preset({{k = "leaderIcon"}, NAME_BLOCK}), Preset({{k = "leaderIcon"}, {k = "roleIcon"}, NAME_BLOCK})},
-    groupName = {Preset(GroupName()), Preset({NAME_BLOCK}), Preset({{k = "roleIcon"}, NAME_BLOCK}),
-        Preset(GroupName({k = "space"}, {k = "realmFlag", mode = "DIFFERENT"}), L["Different Than Own"]),
-        Preset(GroupName({k = "space"}, {k = "realmFlag", mode = "ALL"}), ALL)},
-    petName = {Preset({NAME_BLOCK}), Preset({NAME_BLOCK, {k = "space"}, {k = "realmFlag", mode = "DIFFERENT"}}, L["Different Than Own"]),
-        Preset({NAME_BLOCK, {k = "space"}, {k = "realmFlag", mode = "ALL"}}, ALL)},
+    groupName = {Preset(GroupName()), Preset({NAME_BLOCK}), Preset({{k = "roleIcon"}, NAME_BLOCK})},
+    petName = {Preset({NAME_BLOCK})},
     level = {Preset({}), Preset({{k = "level"}}), Preset({{k = "level", colored = true}})},
     health = {Preset({}), Preset({Health("PREC")}), Preset({Health("HEALTH")}), Preset({Health("HEALTH", true)}),
         Preset({Health("LOSTHEALTH")}), Preset({Health("LOSTHEALTH", true)}),

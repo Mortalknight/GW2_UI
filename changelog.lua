@@ -13,6 +13,10 @@ AddChange(string addonVersion, table changeList)
   }
 ]]
 
+addChange("13.1.0", {
+    {GW.Enum.ChangelogType.change, [=[Group frames: the country flag text block is gone, its realm data was outdated]=]},
+})
+
 addChange("13.0.0", {
     {GW.Enum.ChangelogType.feature, [=[Settings: a new settings menu, the old one can still be opened from its header until 13.1.0]=]},
     {GW.Enum.ChangelogType.feature, [=[Action bars: the main action bar can be moved with Move HUD, together with the health globe and the HUD background as Main HUD]=]},

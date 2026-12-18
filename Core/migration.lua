@@ -49,11 +49,6 @@ local function MigrateGridTexts(db, isPet)
         end
         if Value("showRoleIcon", not isPet) then tinsert(blocks, {k = "roleIcon"}) end
         tinsert(blocks, {k = "name"})
-        local flags = Value("unitFlags", "NONE")
-        if flags ~= "NONE" then
-            tinsert(blocks, {k = "space"})
-            tinsert(blocks, {k = "realmFlag", mode = flags})
-        end
         db.nameText = blocks
     end
 
@@ -121,6 +116,20 @@ local function MigrateHealthGlobeTexts(unitframes)
             globe.absorbText = GlobeTextBlocks(globe.absorbValue or "VALUE", globe.shortShieldValues == true, "absorb", "\n")
         end
         globe.absorbValue, globe.shortShieldValues = nil, nil
+    end
+end
+
+-- the country flag went with LibRealmInfo, its block leaves the text lines
+local function RemoveTextBlock(tbl, key)
+    for index = #tbl, 1, -1 do
+        if type(tbl[index]) == "table" and tbl[index].k == key then
+            tremove(tbl, index)
+        end
+    end
+    for _, value in pairs(tbl) do
+        if type(value) == "table" then
+            RemoveTextBlock(value, key)
+        end
     end
 end
 
@@ -230,6 +239,7 @@ local function MigrateProfileSettings(profile)
     if type(profile) ~= "table" then return end
 
     ConvertLegacyValues(profile)
+    RemoveTextBlock(profile, "realmFlag")
 
     for _, bar in ipairs(GW.MultiBarMigrationKeys) do
         local old = profile[bar]

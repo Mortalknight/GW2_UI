@@ -151,13 +151,9 @@ do
     end
 
     AddLib("AceDB", "AceDB-3.0", true)
-    AddLib("LRI", "LibRealmInfo", true)
     AddLib("LSM", "LibSharedMedia-3.0", true)
     AddLib("AceLocale", "AceLocale-3.0", true)
 end
-
--- triger GetCurrentRegion() for LRI to unpack all data on startup
-GW.Libs.LRI:GetCurrentRegion()
 
 do
     GW.UnlocalizedClasses = {}

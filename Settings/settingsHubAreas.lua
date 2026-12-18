@@ -77,6 +77,7 @@ GW.SettingsHubAreas = {
         desc = L["Party, raid and debuffs"],
         icon = "Interface/AddOns/GW2_UI/textures/uistuff/settingshub/group.png",
         sections = {
+            {panel = "raid_general", name = GENERAL},
             {panel = "party_general"},
             {panel = "raid_party"},
             {panel = "raid10"},
@@ -85,7 +86,6 @@ GW.SettingsHubAreas = {
             {panel = "raid_maintank"},
             {panel = "raid_pet"},
             {panel = "party_pet"},
-            {panel = "raid_general", name = GENERAL},
             {panel = "auras_general"},
             {panel = "auras_indicators"},
             {panel = "objectives_general", name = L["Boss Times"], filter = Headers(L["Boss Times"])},
