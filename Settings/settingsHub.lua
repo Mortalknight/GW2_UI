@@ -307,7 +307,7 @@ local function Search(text)
         for _, section in ipairs(area.shownSections) do
             local hits = {}
             for _, opt in ipairs(section.opts) do
-                if not IsHeader(opt) and (S.Norm(opt.name):find(q, 1, true) or S.Norm(opt.desc):find(q, 1, true)) then
+                if not IsHeader(opt) and (S.Norm(opt.name):find(q, 1, true) or S.Norm(opt.groupHeaderName):find(q, 1, true) or S.Norm(opt.desc):find(q, 1, true)) then
                     tinsert(hits, opt)
                     tinsert(all, opt)
                 end

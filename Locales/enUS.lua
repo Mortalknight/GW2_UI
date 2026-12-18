@@ -1383,3 +1383,4 @@ L["Character Pane and Professions"] = true
 L["Replace the default character window and the professions."] = true
 L["Hide when not in use"] = true
 L["Hides the experience bar while it has nothing to show, like at max level without a tracked reputation. The space stays free."] = true
+L["Edit experience bar settings."] = true

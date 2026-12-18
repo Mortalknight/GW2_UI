@@ -56,6 +56,19 @@ local function LoadHudPanel(sWindow)
     microBar.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
     microBar.breadcrumb:SetText(L["Micro Bar"])
 
+    local xpBar = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
+    xpBar.panelId = "hud_xpbar"
+    xpBar.header:SetFont(DAMAGE_TEXT_FONT, 20)
+    xpBar.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    xpBar.header:SetText(UIOPTIONS_MENU)
+    xpBar.sub:SetFont(UNIT_NAME_FONT, 12)
+    xpBar.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
+    xpBar.sub:SetText(L["Edit experience bar settings."])
+    xpBar.header:SetWidth(xpBar.header:GetStringWidth())
+    xpBar.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
+    xpBar.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    xpBar.breadcrumb:SetText(XPBAR_LABEL)
+
     local minimap = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
     minimap.panelId = "hud_minimap"
     minimap.header:SetFont(DAMAGE_TEXT_FONT, 20)
@@ -124,8 +137,6 @@ local function LoadHudPanel(sWindow)
 
 
     --GENERAL
-    general:AddOption(XPBAR_LABEL, L["Shows the experience and reputation bar at the bottom of the screen."], {getterSetter = "hud.xpBar", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
-    general:AddOption(L["Hide when not in use"], L["Hides the experience bar while it has nothing to show, like at max level without a tracked reputation. The space stays free."], {getterSetter = "hud.xpBarHideUnused", callback = function() if GW.UpdateExpBar then GW.UpdateExpBar() end end, dependence = {["hud.xpBar"] = true}})
     general:AddOption(BATTLEGROUND .. " HUD", nil, {getterSetter = "general.battlegroundHud", callback = function() GW.ShowRlPopup = true end, hidden = not GW.isModern})
     general:AddOption(L["Show HUD background"], L["The HUD background changes color in the following situations: In Combat, Not In Combat, In Water, Low HP, Ghost"], {getterSetter = "hud.background", callback = GW.ToggleHudBackground})
     general:AddOption(L["Dynamic HUD"], L["Enable or disable the dynamically changing HUD background."], {getterSetter = "hud.dynamicBackground", dependence = {["hud.background"] = true}})
@@ -133,6 +144,10 @@ local function LoadHudPanel(sWindow)
     general:AddOptionDropdown(L["HUD background in combat"], L["Death, forms, skyriding and class effects keep their own background."], {getterSetter = "hud.backgroundArtCombat", callback = GW.UpdateHudBackgroundArt, optionsList = select(1, GW.GetHudBackgroundArtOptions()), optionNames = select(2, GW.GetHudBackgroundArtOptions()), dependence = {["hud.background"] = true}})
     general:AddOptionSlider(L["HUD background opacity"], nil, {getterSetter = "hud.backgroundAlpha", callback = GW.UpdateHudBackgroundAlpha, isPercent = true, min = 0, max = 1, decimalNumbers = 2, step = 0.05, dependence = {["hud.background"] = true}})
     general:AddOption(L["Screen border"], L["Shows the frame around the edges of the screen."], {getterSetter = "hud.screenBorder", callback = GW.ToggleHudBackground})
+
+    -- EXPERIENCE BAR
+    xpBar:AddOption(ENABLE, L["Shows the experience and reputation bar at the bottom of the screen."], {getterSetter = "hud.xpBar", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true, groupHeaderName = XPBAR_LABEL})
+    xpBar:AddOption(L["Hide when not in use"], L["Hides the experience bar while it has nothing to show, like at max level without a tracked reputation. The space stays free."], {getterSetter = "hud.xpBarHideUnused", callback = function() if GW.UpdateExpBar then GW.UpdateExpBar() end end, dependence = {["hud.xpBar"] = true}, groupHeaderName = XPBAR_LABEL})
 
     -- MICRO BAR
     microBar:AddOption(ENABLE, L["Use the GW2 UI micro menu."], {getterSetter = "micromenu.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true, gamepadReplaced = true})
@@ -447,6 +462,7 @@ local function LoadHudPanel(sWindow)
     local panels = {
         {name = GENERAL, frame = general},
         {name = L["Micro Bar"], frame = microBar},
+        {name = XPBAR_LABEL, frame = xpBar},
         {name = MINIMAP_LABEL, frame = minimap},
         {name = WORLDMAP_BUTTON, frame = worldmap},
     }
