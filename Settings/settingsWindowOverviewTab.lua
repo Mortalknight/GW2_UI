@@ -579,28 +579,6 @@ function GW.LoadSettingsOverview(container)
     settingsOverview:HookScript("OnShow", RefreshUpdateHint)
     RefreshUpdateHint()
 
-    -- used by the update micro menu icon
-    GW.ShowSettingsChangelog = function()
-        if InCombatLockdown() then
-            GW.Notice(L["Settings are not available in combat!"])
-            return
-        end
-        GwSettingsWindow:Show()
-        GwSettingsWindow:SwitchTab("GwSettingsOverview")
-        ShowChangelog(settingsOverview.ScrollBox)
-    end
-
-    -- /gw2 status
-    GW.ShowStatusReport = function()
-        if InCombatLockdown() then
-            GW.Notice(L["Settings are not available in combat!"])
-            return
-        end
-        GwSettingsWindow:Show()
-        GwSettingsWindow:SwitchTab("GwSettingsOverview")
-        ShowSystemInfo(settingsOverview.ScrollBox)
-    end
-
     local odd = true
     for _, button in ipairs(buttons) do
         GW.SettingsMenuButtonSetUp(button.button, odd)

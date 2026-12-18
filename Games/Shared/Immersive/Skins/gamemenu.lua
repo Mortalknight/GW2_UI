@@ -36,7 +36,7 @@ local function ToggleGw2Settings()
         return
     end
     if not GW.InMoveHudMode then
-        GwSettingsWindow:Show()
+        GW.ShowSettingsHub()
         -- with forever's gamepad interface this taints the gamepad window focus (blizzard bug, addon code
         -- can not close the game menu cleanly); left as it is until blizzard fixes it
         HideUIPanel(GameMenuFrame)

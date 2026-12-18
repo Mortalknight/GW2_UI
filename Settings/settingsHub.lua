@@ -1079,10 +1079,10 @@ local function BuildInfo(home, left)
     profilesBar:SetHideIfUnscrollable(true)
 
     home.infoPages = {
-        {name = L["Profiles"], icon = "uistuff/settingshub/profiles", view = profiles, show = ShowProfiles},
-        {name = L["Changelog"], icon = "character/questlog-window-icon", view = changelogView, show = ShowChangelog},
-        {name = L["System info"], icon = "character/statistics-window-icon", view = home.pageScroll, show = ShowPageFrame, frame = GW.CreateSystemInfoPage(home.pageScroll, TILE_TEXTURE)},
-        {name = L["Credits"], icon = "character/achievements-window-icon", view = home.pageScroll, show = ShowPageFrame, frame = GW.CreateCreditsPage(home.pageScroll, TILE_TEXTURE)},
+        {id = "profiles", name = L["Profiles"], icon = "uistuff/settingshub/profiles", view = profiles, show = ShowProfiles},
+        {id = "changelog", name = L["Changelog"], icon = "character/questlog-window-icon", view = changelogView, show = ShowChangelog},
+        {id = "systemInfo", name = L["System info"], icon = "character/statistics-window-icon", view = home.pageScroll, show = ShowPageFrame, frame = GW.CreateSystemInfoPage(home.pageScroll, TILE_TEXTURE)},
+        {id = "credits", name = L["Credits"], icon = "character/achievements-window-icon", view = home.pageScroll, show = ShowPageFrame, frame = GW.CreateCreditsPage(home.pageScroll, TILE_TEXTURE)},
     }
 end
 
@@ -1476,7 +1476,8 @@ local function BuildHub()
     SetView("home")
 end
 
-function GW.ShowSettingsHub()
+-- target: a panel id or an info page id
+function GW.ShowSettingsHub(target)
     if InCombatLockdown() then
         GW.Notice(L["Settings are not available in combat!"])
         return
@@ -1485,6 +1486,21 @@ function GW.ShowSettingsHub()
         BuildHub()
     end
     hub:Show()
+    for _, page in ipairs(hub.home.infoPages) do
+        if page.id == target then
+            SetView("home")
+            if hub.home.infoPage ~= page then ShowInfo(page) end
+            return
+        end
+    end
+    for _, area in ipairs(areas) do
+        for _, section in ipairs(area.shownSections) do
+            if section.panel == target then
+                hub:OpenArea(area, section)
+                return
+            end
+        end
+    end
 end
 
 -- /gw2 daytime: runs the banner tint through one day in 12 seconds, the header shows the hour

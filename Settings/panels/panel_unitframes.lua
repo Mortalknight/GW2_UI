@@ -500,7 +500,7 @@ local function LoadTargetPanel(sWindow)
     -- deliberately without a dependence: when the grid took over, every other option on
     -- this page is greyed out and this link is the only thing left that still explains why
     party:AddOptionButton(L["Go to the party grid settings"], L["The stylised party frames and the raid style party grid are two separate displays, each with its own settings page. This opens the other one."], {
-        callback = function() GW.GetSettingsTabFrame():OpenSettingsToPanel("raid_party") end,
+        callback = function() GW.ShowSettingsHub("raid_party") end,
         forceNewLine = true,
         group = "partyPageLink",
     })

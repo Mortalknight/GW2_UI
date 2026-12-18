@@ -14,7 +14,7 @@ AddChange(string addonVersion, table changeList)
 ]]
 
 addChange("13.0.0", {
-    {GW.Enum.ChangelogType.feature, [=[Settings: a new settings menu (beta) opens from the header of the settings or with /gw2 new]=]},
+    {GW.Enum.ChangelogType.feature, [=[Settings: a new settings menu, the old one can still be opened from its header until 13.1.0]=]},
     {GW.Enum.ChangelogType.feature, [=[Action bars: the main action bar can be moved with Move HUD, together with the health globe and the HUD background as Main HUD]=]},
     {GW.Enum.ChangelogType.feature, [=[Action bars: empty slots can be hidden completely, they show while an action is dragged]=]},
     {GW.Enum.ChangelogType.change, [=[Action bars: GW2 UI no longer forces its own edit mode layout, any own layout can be used; the possess bar can be moved with Move HUD]=]},

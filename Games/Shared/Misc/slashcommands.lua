@@ -30,13 +30,6 @@ local function LoadSlashCommands()
                 GW.Notice(L["  /gw2 test arenaframes -> Toggle test arena frames in the quest tracker"])
             end
         elseif msg == "settings" then
-            if InCombatLockdown() then
-                GW.Notice(L["Settings are not available in combat!"])
-                return
-            end
-            GwSettingsWindow:Show()
-            --UIFrameFadeIn(GwSettingsWindow, 0.2, 0, 1)
-        elseif msg == "new" then
             GW.ShowSettingsHub()
         elseif msg == "daytime" then
             GW.SimulateSettingsHubDayTime()
@@ -50,7 +43,7 @@ local function LoadSlashCommands()
             GW.settings.skins.guildBank.pos = nil
             C_UI.Reload()
         elseif msg == "status" then
-            GW.ShowStatusReport()
+            GW.ShowSettingsHub("systemInfo")
         elseif msg == "kb" then
             if InCombatLockdown() then
                 GW.Notice(L["Settings are not available in combat!"])

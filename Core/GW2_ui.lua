@@ -818,7 +818,7 @@ local function evPlayerLogin(self)
     if GW.private.GW2_UI_VERSION == "WELCOME" then
         GW.ShowWelcomePanel()
     elseif GW.private.GW2_UI_VERSION ~= GW.GetVersionString() then
-        GwSettingsWindow:Show()
+        GW.ShowSettingsHub("changelog")
         HideUIPanel(GameMenuFrame)
     end
     GW.private.GW2_UI_VERSION = GW.GetVersionString()

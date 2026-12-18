@@ -158,7 +158,7 @@ local function CreateRaidControlFrame()
         if IsInGroup() and not IsInRaid() then
             panel = (GW.settings.groupFrames.enabled and GW.settings.groupFrames.party.enabled) and "raid_party" or "party_general"
         end
-        GW.GetSettingsTabFrame():OpenSettingsToPanel(panel)
+        GW.ShowSettingsHub(panel)
     end)
     -- the invite button stays enabled, the protected group frame hangs on it
     local function InviteTypedName(box)

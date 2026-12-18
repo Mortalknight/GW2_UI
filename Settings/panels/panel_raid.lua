@@ -722,7 +722,7 @@ local function LoadPartyProfile(panel)
     -- deliberately without a dependence: when this grid is off, every other option on this
     -- page is greyed out and this link is the only thing left that still explains why
     party:AddOptionButton(L["Go to the party frame settings"], L["The stylised party frames and the raid style party grid are two separate displays, each with its own settings page. This opens the other one."], {
-        callback = function() GW.GetSettingsTabFrame():OpenSettingsToPanel("party_general") end,
+        callback = function() GW.ShowSettingsHub("party_general") end,
         forceNewLine = true,
         group = "partyPageLink",
     })

@@ -22,13 +22,6 @@ local function AddCompleteAlert(text)
     end
 end
 
-local function settings_OnClick(self)
-    local t = self.target
-    wpanel:Hide()
-    t:Show()
-    UIFrameFadeIn(t, 0.2, 0, 1)
-end
-
 -- ============================
 -- Step appliers
 -- ============================
@@ -2347,8 +2340,10 @@ local function CreateLandingFrame()
     settings:SetHeight(24)
     settings:SetPoint("BOTTOMRIGHT", landingFrame, "BOTTOMRIGHT", -136, 16)
     settings:SetText(CHAT_CONFIGURATION)
-    settings.target = GwSettingsWindow
-    settings:SetScript("OnClick", settings_OnClick)
+    settings:SetScript("OnClick", function()
+        wpanel:Hide()
+        GW.ShowSettingsHub()
+    end)
 
     local close = CreateActionButton(landingFrame, 110)
     close:SetHeight(24)

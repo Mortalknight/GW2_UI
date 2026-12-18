@@ -1366,7 +1366,6 @@ L["Most important"] = true
 L["What would you like to change?"] = true
 L["Old menu"] = true
 L["New menu"] = true
-L["Beta"] = true
 L["The look of the Blizzard windows"] = true
 L["When the main action bar is shown."] = true
 L["Shows a player frame like the target frame instead of the health globe."] = true

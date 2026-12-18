@@ -1531,11 +1531,7 @@ local function SetupNotificationArea(mbf)
     updateIcon:Hide()
     updateIcon:HookScript("OnEnter", update_OnEnter)
     updateIcon:HookScript("OnLeave", GameTooltip_Hide)
-    updateIcon:SetScript("OnClick", function()
-        if GW.ShowSettingsChangelog then
-            GW.ShowSettingsChangelog()
-        end
-    end)
+    updateIcon:SetScript("OnClick", function() GW.ShowSettingsHub("changelog") end)
     updateIcon:SetFrameLevel(mbf.cf:GetFrameLevel() + 10)
     RegisterMicroMenuNotificationIcon(updateIcon)
     SetSlotButton("update", updateIcon)
