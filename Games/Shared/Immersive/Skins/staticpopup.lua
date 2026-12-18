@@ -346,7 +346,7 @@ local function LoadStaticPopupSkin()
         StyleStaticPopupButton(extraButton)
 
         -- ready check style divider and footer shade behind the button row
-        GW.CreatePopupPanelDecoration(StaticPopup, button1)
+        GW.CreatePopupPanelDecoration(StaticPopup, StaticPopup.ButtonContainer or button1)
 
         StaticPopup:HookScript("OnShow", UpdatePopupButtonSchemes)
         StaticPopup:HookScript("OnShow", SkinInsertedFrame)

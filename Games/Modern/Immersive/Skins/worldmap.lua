@@ -245,6 +245,7 @@ local function worldMapSkin()
 
     QuestMapFrame.DetailsFrame:GwStripTextures(true)
 
+    QuestMapFrame.DetailsFrame.RewardsFrameContainer:SetPoint("BOTTOMLEFT", 0, 30)
     QuestMapFrame.DetailsFrame.RewardsFrameContainer.RewardsFrame:GwStripTextures()
     QuestMapFrame.DetailsFrame.RewardsFrameContainer.RewardsFrame:GwCreateBackdrop(GW.BackdropTemplates.DopwDown)
     QuestMapFrame.DetailsFrame.RewardsFrameContainer.RewardsFrame.backdrop:SetPoint("TOPLEFT", -3, -14)

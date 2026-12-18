@@ -992,7 +992,8 @@ local function LoadChat()
         QuickJoinToastButton.FriendsButton:GwStripTextures(true)
         QuickJoinToastButton.FriendCount:SetTextColor(GW.Colors.FallbackWhite:GetRGB())
         QuickJoinToastButton.FriendCount:SetShadowOffset(1, 1)
-        QuickJoinToastButton.FriendCount:SetPoint("TOP", QuickJoinToastButton, "BOTTOM", 1, 1)
+        QuickJoinToastButton.FriendCount:ClearAllPoints()
+        QuickJoinToastButton.FriendCount:SetPoint("TOP", QuickJoinToastButton, "BOTTOM", 1, 7)
 
         if GW.settings.chat.buttonsPosition == "LEFT" then
             QuickJoinToastButton.ClearAllPoints = GW.NoOp

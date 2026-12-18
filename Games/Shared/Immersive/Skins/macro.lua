@@ -126,6 +126,15 @@ local function SkinButtons()
         buttons[i]:GwSkinButton(false, true)
     end
     MacroDeleteButton:GwSkinNegativeButton()
+    -- blizzard sets OnEnter and OnLeave of these buttons on every update
+    hooksecurefunc(MacroFrame, "UpdateButtons", function()
+        for _, button in ipairs({MacroEditButton, MacroDeleteButton, MacroNewButton}) do
+            button:HookScript("OnEnter", GwStandardButton_OnEnter)
+            button:HookScript("OnLeave", GwStandardButton_OnLeave)
+        end
+        MacroDeleteButton.isGwNegativeButton = nil
+        MacroDeleteButton:GwSkinNegativeButton()
+    end)
     MacroNewButton:ClearAllPoints()
     MacroNewButton:SetPoint("BOTTOMRIGHT", MacroExitButton, "BOTTOMLEFT", -1, 0)
 

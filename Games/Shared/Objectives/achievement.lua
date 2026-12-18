@@ -123,6 +123,8 @@ function GwAchievementTrackerContainerMixin:BlockOnClick(mouseButton)
             if AchievementFrameAchievements_ForceUpdate then
                 AchievementFrameAchievements_ForceUpdate();
             end
+        elseif InCombatLockdown() then
+            UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
         elseif (not AchievementFrame:IsShown()) then
             if C_AddOns.IsAddOnLoaded("Narcissus_Achievements") and isNarcissusAchievementFrameDefault then
                 AttemptToOpenAchievement(self.id, true)
@@ -149,7 +151,9 @@ function GwAchievementTrackerContainerMixin:BlockOnClick(mouseButton)
             local _, achievementName = GetAchievementInfo(self.id);
             rootDescription:CreateTitle(achievementName)
             rootDescription:CreateButton(OBJECTIVES_VIEW_ACHIEVEMENT, function()
-                if C_AddOns.IsAddOnLoaded("Narcissus_Achievements") and isNarcissusAchievementFrameDefault then
+                if InCombatLockdown() then
+                    UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
+                elseif C_AddOns.IsAddOnLoaded("Narcissus_Achievements") and isNarcissusAchievementFrameDefault then
                     AttemptToOpenAchievement(self.id, true)
                     CloseDefaultWindow()
                 else

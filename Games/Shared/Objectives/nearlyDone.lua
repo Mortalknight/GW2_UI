@@ -202,6 +202,10 @@ function GwObjectivesNearlyDoneContainerMixin:OnEvent(event)
 end
 
 local function OpenAchievement(id)
+    if InCombatLockdown() then
+        UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
+        return
+    end
     if not AchievementFrame then
         AchievementFrame_LoadUI()
     end
