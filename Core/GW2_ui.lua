@@ -214,11 +214,11 @@ local function gw_OnUpdate(_, elapsed)
                 animation.completed = true
 
                 if animation.method then
-                    animation.method(animation.progress)
+                    securecallfunction(animation.method, animation.progress)
                 end
 
                 if animation.onCompleteCallback then
-                    animation.onCompleteCallback()
+                    securecallfunction(animation.onCompleteCallback)
                 end
 
                 completedCount = completedCount + 1
@@ -228,7 +228,7 @@ local function gw_OnUpdate(_, elapsed)
                 animation.progress = GW.lerp(animation.from, animation.to, t)
 
                 if animation.method then
-                    animation.method(animation.progress)
+                    securecallfunction(animation.method, animation.progress)
                 end
             end
         end
@@ -271,11 +271,11 @@ local function gw_OnUpdate(_, elapsed)
         if cb.interval > 0 then
             cb.elapsed = cb.elapsed + elapsed
             if cb.elapsed >= cb.interval then
-                cb.func(cb.payload, cb.elapsed)
+                securecallfunction(cb.func, cb.payload, cb.elapsed)
                 cb.elapsed = 0
             end
         else
-            cb.func(cb.payload, elapsed)
+            securecallfunction(cb.func, cb.payload, elapsed)
         end
     end
 end

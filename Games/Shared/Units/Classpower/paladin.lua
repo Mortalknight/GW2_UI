@@ -103,7 +103,7 @@ local function setPaladin(f)
     f:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
 
     if GW.myspec == 2 then
-        if GW.Retail then
+        if GW.isModern then
             -- Shield of the Righteous decay: the aura values are secret in combat, so the
             -- bar is driven engine-side by a tracker container (the Lua-driven intensity
             -- overlays of the old animated bar are not possible with secrets)

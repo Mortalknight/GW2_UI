@@ -256,15 +256,17 @@ end
 -- Content
 -- =========================
 local function LeaveRows()
-    S.MarkOptionsSeen(hub.shownOpts or {})
+    if not hub.shownSearch then
+        S.MarkOptionsSeen(hub.shownOpts or {})
+    end
     hub.shownOpts = nil
 end
 
-local function ShowRows(dp, opts)
+local function ShowRows(dp, opts, isSearch)
     if hub.shownOpts ~= opts then
         LeaveRows()
     end
-    hub.shownOpts = opts
+    hub.shownOpts, hub.shownSearch = opts, isSearch
     hub.signature = VisibilitySignature(opts)
     hub.content.ScrollBox:SetDataProvider(dp, ScrollBoxConstants.RetainScrollPosition)
     hub.content.empty:SetShown(dp:IsEmpty())
@@ -320,7 +322,7 @@ local function Search(text)
     end
     SetContentTitle(nil, SETTINGS_SEARCH_RESULTS or SEARCH)
     hub.content.ScrollBox:ScrollToBegin()
-    ShowRows(dp, all)
+    ShowRows(dp, all, true)
 end
 
 -- =========================

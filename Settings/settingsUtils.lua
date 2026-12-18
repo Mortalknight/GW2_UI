@@ -876,8 +876,12 @@ local function RefreshSettingsAfterProfileSwitch()
 end
 GW.RefreshSettingsAfterProfileSwitch = RefreshSettingsAfterProfileSwitch
 
+-- sliders and text boxes pass no button, they only change a value while the override is on
 local function HandleIncompatibility(v, button, override)
-    if (IsControlKeyDown() and button and button == "LeftButton") or button == nil then
+    if button == nil then
+        return v.isIncompatibleAddonLoadedButOverride
+    end
+    if IsControlKeyDown() and button == "LeftButton" then
         GW.SetOverrideIncompatibleAddons(v.incompatibleAddonsType, override)
         return true
     end

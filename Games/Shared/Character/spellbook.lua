@@ -84,7 +84,7 @@ end
 
 -- the duration object needs no comparisons, forever hands secret cooldowns in combat
 local function spellbookButton_onEvent(self)
-    if not spellbookFrame:IsShown() or not self.cooldown or not self.spellId or self.isFlyout then return end
+    if not spellbookFrame:IsVisible() or not self.cooldown or not self.spellId or self.isFlyout then return end
 
     local durationObject = C_Spell.GetSpellCooldownDuration(self.spellId)
     if durationObject then
@@ -903,9 +903,21 @@ local function RefreshBadges(self)
     end
 end
 
+local function RefreshCooldowns(self)
+    for _, tab in ipairs(self.tabs) do
+        for _, button in ipairs(tab.buttons) do
+            if button:GetScript("OnEvent") then
+                spellbookButton_onEvent(button)
+            end
+        end
+    end
+end
+
 local function OnEvent(self, event)
     if event == "ACTIONBAR_SLOT_CHANGED" then
-        RefreshBadges(self)
+        if self:IsVisible() then
+            RefreshBadges(self)
+        end
         return
     elseif event == "PLAYER_ENTERING_WORLD" then
         self:UnregisterEvent(event)
@@ -917,7 +929,7 @@ local function OnEvent(self, event)
         return
     end
 
-    if not self:IsShown() then
+    if not self:IsVisible() then
         self.spellbookDirty = true
         return
     end
@@ -1086,8 +1098,11 @@ local function LoadSpellBook(tabContainer)
 
     menu:SetAttribute("tabopen", 2)
     menu:SetScript("OnShow", function()
-        if InCombatLockdown() or spellBook.spellbookDirty == false then return end
-        updateSpellbookTab(spellBook)
+        if not InCombatLockdown() and spellBook.spellbookDirty ~= false then
+            updateSpellbookTab(spellBook)
+        end
+        RefreshCooldowns(spellBook)
+        RefreshBadges(spellBook)
     end)
     if ToggleSpellBook then
         hooksecurefunc("ToggleSpellBook", function()

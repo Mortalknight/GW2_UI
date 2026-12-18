@@ -82,7 +82,7 @@ function Gw2ErrorHandlerMixin:Toggle()
 end
 
 function Gw2ErrorHandlerMixin:ShouldHandleError()
-    return self.errors <= self.LOG_MAX_ERRORS
+    return self.errors < self.LOG_MAX_ERRORS
         and self.errorRate - self.LOG_MAX_ERROR_RATE * (GetTime() - self.errorPrev) < self.LOG_MAX_ERROR_RATE
 end
 
@@ -179,9 +179,10 @@ local function CreateErrorHandler()
 
             if errorFrame:ShouldHandleError() then
                 local stack = debugstack(1 + lvl)
-                local locals = not (InCombatLockdown() or UnitAffectingCombat("player")) and debuglocals(1 + lvl) or ""
-
-                errorFrame:OnError(msg, stack, locals)
+                if stack:find(addonName, 1, true) then
+                    local locals = not (InCombatLockdown() or UnitAffectingCombat("player")) and debuglocals(1 + lvl) or ""
+                    errorFrame:OnError(msg, stack, locals)
+                end
             end
 
             return r

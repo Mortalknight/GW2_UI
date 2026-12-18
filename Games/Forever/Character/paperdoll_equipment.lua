@@ -147,7 +147,9 @@ local function updateStats(self)
 
     if InCombatLockdown() or GW.IsRestrictedAuras() then
         SetStatsHint(self, self.statsFramePool:GetNumActive() == 0)
-        GW.CombatQueue:Queue("update character stats", updateStats, {self})
+        if InCombatLockdown() then
+            GW.CombatQueue:Queue("update character stats", updateStats, {self})
+        end
         return
     end
     SetStatsHint(self, false)
@@ -212,7 +214,7 @@ end
 local STATS_EVENTS = {
     "PLAYER_ENTERING_WORLD", "CHARACTER_POINTS_CHANGED", "SKILL_LINES_CHANGED", "COMBAT_RATING_UPDATE",
     "BAG_UPDATE", "PLAYER_EQUIPMENT_CHANGED", "PLAYERBANKSLOTS_CHANGED", "PLAYER_AVG_ITEM_LEVEL_UPDATE",
-    "PLAYER_DAMAGE_DONE_MODS", "SPELL_POWER_CHANGED", "UPDATE_INVENTORY_ALERTS", "SPEED_UPDATE",
+    "PLAYER_DAMAGE_DONE_MODS", "SPELL_POWER_CHANGED", "UPDATE_INVENTORY_ALERTS", "SPEED_UPDATE", "ADDON_RESTRICTION_STATE_CHANGED",
 }
 -- only for the player, they fire for every nameplate as well
 local STATS_UNIT_EVENTS = {

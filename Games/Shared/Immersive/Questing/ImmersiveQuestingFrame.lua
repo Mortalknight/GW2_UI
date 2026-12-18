@@ -808,8 +808,11 @@ function GwImmersiveQuestFrameMixin:showQuestFrame()
         -- checks this should have functional (though sometimes ugly) fallbacks
         npc_name = "Secret Value"
     end
-    local is_self = UnitIsUnit("questnpc", "player")
+    local is_self = GW.UnitIsUnit("questnpc", "player")
     local is_dead = UnitIsDead("questnpc")
+    if GW.IsSecretValue(is_dead) then
+        is_dead = false
+    end
 
     local PC_kit = self.recent_player_choice and PlayerChoiceFrame and PlayerChoiceFrame.uiTextureKit
     GW.Debug("quest giver - name:", npc_name, "| self:", is_self, "| dead:", is_dead, "| PC_kit:", PC_kit)

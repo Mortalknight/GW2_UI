@@ -100,7 +100,8 @@ local function getCreatureID(target)
         return 0
     end
     if UnitCreatureID then
-        return UnitCreatureID(target)
+        local id = UnitCreatureID(target)
+        return GW.NotSecretValue(id) and id or nil
     end
 	return tonumber(string.match(UnitGUID(target), "Creature%-.-%-.-%-.-%-.-%-(.-)%-"))
 end

@@ -571,13 +571,13 @@ local function LoadTalents(tabContainer)
 
     talentFrame:RegisterEvent("ACTIONBAR_SLOT_CHANGED")
     talentFrame:SetScript("OnEvent", function(_, event)
+        if not talentFrame:IsVisible() then return end
         if event == "ACTIONBAR_SLOT_CHANGED" then
-            if talentFrame:IsShown() then RefreshBadges(talentFrame) end
+            RefreshBadges(talentFrame)
             return
         end
         loadTalentsFrames(talentFrame)
         talentFrame.bottomBar.unspentPoints:SetFormattedText(UNSPENT_TALENT_POINTS, UpdateTalentPoints())
-        if not talentFrame:IsShown() then return end
         updateTalentTrees(talentFrame)
     end)
     talentFrame:SetScript("OnShow", function()

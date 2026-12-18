@@ -399,7 +399,9 @@ local function SetOption(element, opt, state)
 end
 
 local function AddCorrespondingFrames(element, frameName)
-    tinsert(element.correspondingFrames, frameName)
+    if not tContains(element.correspondingFrames, frameName) then
+        tinsert(element.correspondingFrames, frameName)
+    end
     if element.Hover then
         if not element._faderHookedFrames[frameName] then
             local frame = _G[frameName]

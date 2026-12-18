@@ -63,9 +63,9 @@ local function UpdatePetStats(stats)
                     local tile = GetPetStatTile(stats, index + 1)
                     tile.unit = "pet"
                     tile.tooltip, tile.tooltip2, tile.onEnterFunc = nil, nil, nil
-                    info.updateFunc(tile, "pet")
+                    local ok = pcall(info.updateFunc, tile, "pet")
                     GW.SetPaperDollStatIcon(tile, stat.stat)
-                    if stat.hideAt ~= nil and stat.hideAt == tile.numericValue then
+                    if not ok or (stat.hideAt ~= nil and stat.hideAt == tile.numericValue) then
                         tile:Hide()
                     else
                         index = index + 1

@@ -531,10 +531,16 @@ local function CreateAchievementStatus(journal, bar, categoryID, categoryName)
     end
     button:SetScript("OnClick", function(self)
         if Kiosk.IsEnabled() or not CanShowAchievementUI() then return end
+        if InCombatLockdown() then
+            UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
+            return
+        end
         if not (AchievementFrame and AchievementFrame:IsShown()) then
             ToggleAchievementFrame()
         end
-        AchievementFrame_UpdateAndSelectCategory(self.categoryID)
+        if AchievementFrame_UpdateAndSelectCategory then
+            AchievementFrame_UpdateAndSelectCategory(self.categoryID)
+        end
     end)
     button:SetScript("OnEnter", function(self)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")

@@ -201,6 +201,8 @@ function GwObjectivesCollectionContainerMixin:BlockOnClick(button)
                 C_ContentTracking.StopTracking(self.trackableType, self.trackableID, Enum.ContentTrackingStopType.Manual)
             elseif (self.trackableType == Enum.ContentTrackingType.Appearance) and IsModifiedClick("DRESSUP") then
                 DressUpVisual(self.trackableID);
+            elseif self.targetType == Enum.ContentTrackingTargetType.Achievement and InCombatLockdown() then
+                UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
             elseif self.targetType == Enum.ContentTrackingTargetType.Achievement then
                 if not AchievementFrame then
                     AchievementFrame_LoadUI()

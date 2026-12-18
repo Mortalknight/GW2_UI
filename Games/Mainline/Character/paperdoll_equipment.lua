@@ -204,8 +204,10 @@ local function updateStats(self)
 
     local primaryStat = select(6, C_SpecializationInfo.GetSpecializationInfo(GW.myspec, nil, nil, nil, GW.mysex))
 
-    if InCombatLockdown() or GW.IsRestrictedAuras() then
+    if InCombatLockdown() then
         GW.CombatQueue:Queue("update character stats", updateStats, {self})
+        return
+    elseif GW.IsRestrictedAuras() then
         return
     end
     self.statsFramePool:ReleaseAll()
@@ -299,7 +301,7 @@ local function stats_OnEvent(self, event, ...)
         end
     end
     if IsIn(event,"COMBAT_RATING_UPDATE", "MASTERY_UPDATE", "SPEED_UPDATE", "LIFESTEAL_UPDATE", "AVOIDANCE_UPDATE", "BAG_UPDATE", "PLAYER_EQUIPMENT_CHANGED",
-            "PLAYERBANKSLOTS_CHANGED", "PLAYER_AVG_ITEM_LEVEL_UPDATE", "PLAYER_DAMAGE_DONE_MODS", "CHALLENGE_MODE_MAPS_UPDATE") then
+            "PLAYERBANKSLOTS_CHANGED", "PLAYER_AVG_ITEM_LEVEL_UPDATE", "PLAYER_DAMAGE_DONE_MODS", "CHALLENGE_MODE_MAPS_UPDATE", "ADDON_RESTRICTION_STATE_CHANGED") then
         self:SetScript("OnUpdate", stats_QueuedUpdate)
     elseif (event == "PLAYER_TALENT_UPDATE") then
         updateUnitData(parent)
@@ -339,6 +341,9 @@ local function RegisterStatsEvents(frame)
 
     for _, event in ipairs(events) do
         frame:RegisterEvent(event)
+    end
+    if C_EventUtils.IsEventValid("ADDON_RESTRICTION_STATE_CHANGED") then
+        frame:RegisterEvent("ADDON_RESTRICTION_STATE_CHANGED")
     end
     -- the unit events only for the player, they fire for every nameplate as well
     for _, event in ipairs({"UNIT_MODEL_CHANGED", "UNIT_LEVEL", "UNIT_STATS", "UNIT_RANGEDDAMAGE", "UNIT_ATTACK_POWER", "UNIT_RANGED_ATTACK_POWER",
