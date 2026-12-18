@@ -114,7 +114,7 @@ local function LoadGeneralPanel(sWindow)
     end
 
     -- blizzard fixes
-    blizzardFix:AddOption(GUILD_NEWS, L["This will fix the current Guild News jam."], {getterSetter = "general.fixGuildNewsSpam", callback = function() GW:FixBlizzardIssues() end})
+    blizzardFix:AddOption(GUILD_NEWS, L["This will fix the current Guild News jam."], {getterSetter = "general.fixGuildNewsSpam", callback = function(value) if value then GW:FixBlizzardIssues() else GW.ShowRlPopup = true end end})
 
     sWindow:AddSettingsPanel(p, GENERAL, L["Edit general interface settings."], {{name = GENERAL, frame = general}, {name = L["Custom Class Colors"], frame = classcolors}, {name = L["Blizzard Fixes"], frame = blizzardFix}})
 end

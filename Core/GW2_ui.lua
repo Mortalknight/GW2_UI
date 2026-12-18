@@ -511,8 +511,6 @@ end
 
 local function evPlayerEnteringWorld()
     commonEntering()
-
-    GW:FixBlizzardIssues()
 end
 
 
@@ -528,6 +526,7 @@ local function evPlayerLogin(self)
         return
     end
     GW.LoadFonts()
+    GW:FixBlizzardIssues()
     GW.loadedWithGamepadInterface = GW.Gamepad.IsInterface() or false
     if GW.loadedWithGamepadInterface then
         GW.Gamepad.HideFocusFrames()
