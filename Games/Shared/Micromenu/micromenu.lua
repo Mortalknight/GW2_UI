@@ -5,6 +5,8 @@ local updateIcon
 local microMenuNotificationAnimatedIcons = {}
 
 local PERFORMANCE_BAR_UPDATE_INTERVAL = 1
+local MEMORY_UPDATE_INTERVAL = 10
+local memoryUpdated = 0
 local MAIL_ICON_ANIMATION_CONFIG = {
     texture = "Interface/AddOns/GW2_UI/textures/icons/microicons/MailMicroButton-up.png",
     size = 30,
@@ -592,78 +594,86 @@ local function update_OnEnter(self)
 end
 
 
-local AddonMemoryArray = {}
-local function LatencyInfoToolTip()
-    local frameRate = GW.RoundInt(GetFramerate())
-    local down, up, lagHome, lagWorld = GetNetStats()
-    local addonMemory = 0
-    local numAddons = C_AddOns.GetNumAddOns()
+local IP_TYPES = {"IPv4", "IPv6"}
+local PROTOCOL_TYPES = {"TCP", "UDP"}
+local topAddons = {{}, {}, {}}
 
-    -- wipe and reuse our memtable to avoid temp pre-GC bloat on the tooltip (still get a bit from the sort)
-    for i = 1, #AddonMemoryArray do
-        AddonMemoryArray[i].addonIndex = 0
-        AddonMemoryArray[i].addonMemory = 0
-    end
-
-    UpdateAddOnMemoryUsage()
-    GameTooltip:SetOwner(MainMenuMicroButton, "ANCHOR_BOTTOMLEFT", 16 + (GameTooltip:GetWidth() / 2), -10)
-    GameTooltip:ClearLines()
-    GameTooltip_AddNewbieTip(MainMenuMicroButton, MainMenuMicroButton.tooltipText, 1.0, 1.0, 1.0, MainMenuMicroButton.newbieText)
+local function AddBlock(text)
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(L["FPS"] .. " " .. frameRate .." fps", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine(L["Latency (Home)"] .. " " .. lagHome .." ms", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine(L["Latency (World)"] .. " " .. lagWorld .." ms", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine(" ", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine(L["Bandwidth (Download)"] .. " " .. GW.RoundDec(down,2) .. " Kbps", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine(L["Bandwidth (Upload)"] .. " " .. GW.RoundDec(up,2) .. " Kbps", 0.8, 0.8, 0.8)
-    GameTooltip:AddLine(" ", 0.8, 0.8, 0.8)
+    GameTooltip:AddLine(text, 1, 1, 1)
+end
 
-    for i = 1, numAddons do
-        addonMemory = addonMemory + GetAddOnMemoryUsage(i)
+local function MemoryText(memory, mbFormat, kbFormat, name)
+    if memory > 1024 then
+        return format(mbFormat, memory / 1024, name)
+    end
+    return format(kbFormat, memory, name)
+end
+
+-- blizzards performance tooltip, but the memory scan only runs every few seconds
+local function LatencyInfoToolTip()
+    local _, _, latencyHome, latencyWorld = GetNetStats()
+    local protocolHome, protocolWorld = GetProtocolTypes()
+    GameTooltip:SetOwner(MainMenuMicroButton, "ANCHOR_NONE")
+    GameTooltip:SetPoint("TOP", MainMenuMicroButton, "BOTTOM", 0, -10)
+    GameTooltip:SetText(MicroButtonTooltipText(MAINMENU_BUTTON, "TOGGLEGAMEMENU"), 1, 1, 1)
+    AddBlock(format(MAINMENUBAR_LATENCY_LABEL, latencyHome, latencyWorld))
+    if GetCVarBool("useIPv6") then
+        local ipHome, ipWorld = GetNetIpTypes()
+        AddBlock(format(MAINMENUBAR_PROTOCOLS_LABEL, IP_TYPES[ipHome] or UNKNOWN, IP_TYPES[ipWorld] or UNKNOWN))
+    end
+    AddBlock(format(MAINMENUBAR_COMMUNICATION_PROTOCOL_LABEL, PROTOCOL_TYPES[protocolHome] or UNKNOWN, PROTOCOL_TYPES[protocolWorld] or UNKNOWN))
+    AddBlock(format(MAINMENUBAR_FPS_LABEL, GetFramerate()))
+    AddBlock(format(MAINMENUBAR_BANDWIDTH_LABEL, GetAvailableBandwidth()))
+    local downloaded = floor(GetDownloadedPercentage() * 100 + 0.5)
+    if downloaded < 100 then
+        AddBlock(format(MAINMENUBAR_DOWNLOAD_PERCENT_LABEL, downloaded))
     end
 
-    GameTooltip:AddLine(L["Memory for Addons:"] .. " " .. GW.RoundDec(addonMemory / 1024, 2) .. " MB", 0.8, 0.8, 0.8)
-
-    for i = 1, numAddons do
-        if type(AddonMemoryArray[i]) ~= "table" then
-            AddonMemoryArray[i] = {}
+    if C_AddOnProfiler.IsEnabled() then
+        AddBlock(AddonList:GetOverallMetric(ADDON_LIST_PERFORMANCE_AVERAGE_CPU, Enum.AddOnProfilerMetric.SessionAverageTime))
+        GameTooltip:AddLine(AddonList:GetOverallMetric(ADDON_LIST_PERFORMANCE_PEAK_CPU, Enum.AddOnProfilerMetric.PeakTime), 1, 1, 1)
+        for _, result in ipairs(C_AddOnProfiler.GetTopKAddOnsForMetric(Enum.AddOnProfilerMetric.RecentAverageTime, #topAddons)) do
+            GameTooltip:AddLine(AddonList:GetAddonMetricPercent(result.addOnName, ADDON_PERFORMANCE_MENU_TOOLTIP, Enum.AddOnProfilerMetric.RecentAverageTime), 1, 1, 1)
         end
-        AddonMemoryArray[i].addonIndex = i
-        AddonMemoryArray[i].addonMemory = GetAddOnMemoryUsage(i)
     end
 
-    table.sort(AddonMemoryArray, function(a, b) return a.addonMemory > b.addonMemory end)
-
-    for _, v in pairs(AddonMemoryArray) do
-            if v.addonIndex ~= 0 and (C_AddOns.IsAddOnLoaded(v.addonIndex) and v.addonMemory ~= 0) then
-                addonMemory = GW.RoundDec(v.addonMemory / 1024, 2)
-                if addonMemory ~= "0.00" then
-                    GameTooltip:AddLine("(" .. addonMemory .. " MB) " .. C_AddOns.GetAddOnInfo(v.addonIndex), 0.8, 0.8, 0.8)
-                end
+    -- walks the whole Lua memory, once a second it makes the game stutter
+    if GetTime() - memoryUpdated > MEMORY_UPDATE_INTERVAL then
+        UpdateAddOnMemoryUsage()
+        memoryUpdated = GetTime()
+    end
+    local total = 0
+    for _, entry in ipairs(topAddons) do
+        entry.memory = 0
+    end
+    for i = 1, C_AddOns.GetNumAddOns() do
+        local memory = GetAddOnMemoryUsage(i)
+        total = total + memory
+        for slot, entry in ipairs(topAddons) do
+            if memory > entry.memory then
+                tinsert(topAddons, slot, tremove(topAddons))
+                topAddons[slot].memory, topAddons[slot].index = memory, i
+                break
             end
+        end
+    end
+    AddBlock(MemoryText(total, TOTAL_MEM_MB_ABBR, TOTAL_MEM_KB_ABBR))
+    for _, entry in ipairs(topAddons) do
+        if entry.memory > 0 then
+            GameTooltip:AddLine(MemoryText(entry.memory, ADDON_MEM_MB_ABBR, ADDON_MEM_KB_ABBR, (C_AddOns.GetAddOnInfo(entry.index))), 1, 1, 1)
+        end
     end
     GameTooltip:Show()
 end
 
+-- replaces blizzards OnUpdate, its tooltip also scans the addon memory every second
 local function refreshMainMenuMicroButton(self, elapsed)
-    if self.updateInterval ~= PERFORMANCE_BAR_UPDATE_INTERVAL then
-        return
-    end
-    self:SetDisabledTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/mainmenumicrobutton-up.png")
-    self:SetNormalTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/mainmenumicrobutton-up.png")
-    self:SetPushedTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/mainmenumicrobutton-up.png")
-    self:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/mainmenumicrobutton-up.png")
-    if self.MainMenuBarPerformanceBar then
-        self.MainMenuBarPerformanceBar:SetAlpha(0)
-        self.MainMenuBarPerformanceBar:SetScale(0.00001)
-    elseif MainMenuMicroButton.PerformanceIndicator then
-        MainMenuMicroButton.PerformanceIndicator:SetAlpha(0)
-        MainMenuMicroButton.PerformanceIndicator:SetScale(0.00001)
-    else
-        MainMenuBarPerformanceBarFrame:Hide()
-        if MainMenuMicroButton.hover then
-            LatencyInfoToolTip()
-        end
+    self.gwUpdateInterval = (self.gwUpdateInterval or 0) - elapsed
+    if self.gwUpdateInterval > 0 then return end
+    self.gwUpdateInterval = PERFORMANCE_BAR_UPDATE_INTERVAL
+    if self.hover and not KeybindFrames_InQuickKeybindMode() then
+        LatencyInfoToolTip()
     end
 end
 
@@ -1224,7 +1234,7 @@ local function setupMicroButtons(mbf)
     -- SpellbookMicroButton (retail keeps blizzards spell book, the others can use ours)
     if not GW.Retail and GW.settings.windows.spellbook.enabled and hasCharacterWindow then
         local sref = CreateFrame("Button", "GwPlayerSpellsMicroButton", mbf, "SecureHandlerClickTemplate")
-        sref.tooltipText = MicroButtonTooltipText(SPELLBOOK_ABILITIES_BUTTON, "TOGGLESPELLBOOK")
+        sref.tooltipText = MicroButtonTooltipText(GW.isModern and SPELLBOOK or SPELLBOOK_ABILITIES_BUTTON, "TOGGLESPELLBOOK")
         sref.newbieText = NEWBIE_TOOLTIP_SPELLBOOK
         reskinMicroButton(sref, "SpellbookMicroButton", mbf)
         sref:SetFrameRef("GwCharacterWindow", GwCharacterWindow)
@@ -1258,6 +1268,17 @@ local function setupMicroButtons(mbf)
             tref.tooltipText = MicroButtonTooltipText(TALENTS, "TOGGLETALENTS")
             tref.newbieText = NEWBIE_TOOLTIP_TALENTS
             reskinMicroButton(tref, "TalentMicroButton", mbf)
+            if GW.isModern then
+                tref:SetScript("OnEnter", MainMenuBarMicroButtonMixin.OnEnter)
+                tref:SetScript("OnLeave", function() MainMenuBarMicroButtonMixin.OnLeave(tref); GameTooltip:Hide() end)
+            else
+                tref:HookScript("OnEnter", function(self)
+                    if GW.EnsureMicroMenuTooltip(self) then
+                        GameTooltip:Show()
+                    end
+                end)
+                tref:HookScript("OnLeave", GameTooltip_Hide)
+            end
 
             tref:SetFrameRef("GwCharacterWindow", GwCharacterWindow)
             tref:SetAttribute(
@@ -1446,8 +1467,10 @@ local function setupMicroButtons(mbf)
         MainMenuBarPerformanceBar:SetAlpha(0)
         MainMenuBarPerformanceBar:SetScale(0.00001)
         if MainMenuBarDownload then MainMenuBarDownload:Hide() end
+        if MainMenuBarPerformanceBarFrame then MainMenuBarPerformanceBarFrame:Hide() end
     end
-    MainMenuMicroButton:HookScript("OnUpdate", refreshMainMenuMicroButton)
+    MainMenuMicroButton:SetScript("OnUpdate", refreshMainMenuMicroButton)
+    MainMenuMicroButton:HookScript("OnEnter", function(self) self.gwUpdateInterval = 0 end)
     SetSlotButton("mainmenu", MainMenuMicroButton)
 
     -- HelpMicroButton

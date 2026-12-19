@@ -313,44 +313,6 @@ local function SkinIconButton(button)
     button.Icon:SetSize(18, 18)
 end
 
-local function SkinSearchResult(button)
-    button:GetNormalTexture():SetAlpha(0)
-    button:GetPushedTexture():SetAlpha(0)
-    button.HighlightTexture:SetTexture(MENU_HOVER)
-    button.HighlightTexture:SetVertexColor(GW.Colors.SkinColors.HighlightWhite:GetRGBA())
-    button.HighlightTexture:SetBlendMode("BLEND")
-    local text = button.Name or button.Text
-    text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-    if button.IconFrame then
-        button.IconFrame:SetAlpha(0)
-        SkinIconTexture(button.Icon)
-    end
-end
-
-local function SkinSearchPreview(container, searchBox)
-    container:GwStripTextures()
-    container:GwCreateBackdrop(GW.BackdropTemplates.Default, true)
-    container:ClearAllPoints()
-    container:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -2)
-    container:SetPoint("TOPRIGHT", searchBox, "BOTTOMRIGHT", 0, -2)
-    container.OverflowCount.Text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-
-    ScrollUtil.AddAcquiredFrameCallback(container.ScrollBox, function(_, button)
-        if not button.gwSkinned then
-            SkinSearchResult(button)
-            button.gwSkinned = true
-        end
-    end, container)
-    hooksecurefunc(container, "UpdateResultsDisplay", function(self)
-        for button in self.suggestedResultButtonsPool:EnumerateActive() do
-            if not button.gwSkinned then
-                SkinSearchResult(button)
-                button.gwSkinned = true
-            end
-        end
-    end)
-end
-
 local function SkinTreePage(page)
     page.Background:Hide()
     page.VerticalDivider:Hide()
@@ -369,7 +331,7 @@ local function SkinTreePage(page)
     summary.Shield.Points:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal, "THINOUTLINE")
     GW.SkinEditBox(panel.SearchBox, {search = true})
     panel.SearchBox:SetHeight(CONTROL_HEIGHT)
-    SkinSearchPreview(panel.SearchPreviewContainer, panel.SearchBox)
+    GW.SkinSearchPreview(panel.SearchPreviewContainer, panel.SearchBox)
     panel.ApplyButton:GwSkinButton(false, true)
     SkinIconButton(panel.ResetButton)
     SkinIconButton(panel.UndoButton)

@@ -575,7 +575,10 @@ local function CreateDetail()
     detail.delete:SetHeight(20)
     detail.delete:SetPoint("TOPRIGHT", -6, -8)
     GW.AddTextTabArt(detail.delete)
-    local function UpdateDelete() GW.SetTextTab(detail.delete, DELETE, false) end
+    local function UpdateDelete()
+        GW.SetTextTab(detail.delete, DELETE, false)
+        detail.delete.gwLabel:SetTextColor((detail.delete:IsMouseOver() and GW.Colors.TextColors.LightHeader or GW.Colors.SkinColors.Negative):GetRGB())
+    end
     detail.delete:SetScript("OnEnter", UpdateDelete)
     detail.delete:SetScript("OnLeave", UpdateDelete)
     UpdateDelete()

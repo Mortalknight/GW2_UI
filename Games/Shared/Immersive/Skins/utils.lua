@@ -1753,3 +1753,44 @@ local function HandleModelControlFrame(controlFrame)
     end
 end
 GW.HandleModelControlFrame = HandleModelControlFrame
+
+local function SkinSearchResult(button)
+    button:GetNormalTexture():SetAlpha(0)
+    button:GetPushedTexture():SetAlpha(0)
+    button.HighlightTexture:SetTexture("Interface/AddOns/GW2_UI/textures/character/menu-hover.png")
+    button.HighlightTexture:SetVertexColor(GW.Colors.SkinColors.HighlightWhite:GetRGBA())
+    button.HighlightTexture:SetBlendMode("BLEND")
+    local text = button.Name or button.Text
+    text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+    if button.IconFrame then
+        button.IconFrame:SetAlpha(0)
+        GW.HandleIcon(button.Icon, true, GW.BackdropTemplates.DefaultWithColorableBorder, true)
+        button.Icon.backdrop:SetBackdropBorderColor(GW.Colors.SkinColors.IconBorder:GetRGBA())
+    end
+end
+
+-- the result list of blizzards spell search template (talents, legacy tree)
+local function SkinSearchPreview(container, searchBox)
+    container:GwStripTextures()
+    container:GwCreateBackdrop(GW.BackdropTemplates.Default, true)
+    container:ClearAllPoints()
+    container:SetPoint("TOPLEFT", searchBox, "BOTTOMLEFT", 0, -2)
+    container:SetPoint("TOPRIGHT", searchBox, "BOTTOMRIGHT", 0, -2)
+    container.OverflowCount.Text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+
+    ScrollUtil.AddAcquiredFrameCallback(container.ScrollBox, function(_, button)
+        if not button.gwSkinned then
+            SkinSearchResult(button)
+            button.gwSkinned = true
+        end
+    end, container)
+    hooksecurefunc(container, "UpdateResultsDisplay", function(self)
+        for button in self.suggestedResultButtonsPool:EnumerateActive() do
+            if not button.gwSkinned then
+                SkinSearchResult(button)
+                button.gwSkinned = true
+            end
+        end
+    end)
+end
+GW.SkinSearchPreview = SkinSearchPreview

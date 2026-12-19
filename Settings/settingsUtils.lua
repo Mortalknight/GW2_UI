@@ -52,6 +52,23 @@ function GW.DeactivateSettingsPreview(key)
     end
 end
 
+-- the version line for bug reports, shown in the old window and in the hub
+function GW.GetSettingsVersionText()
+    return GW.GetVersionString() .. " (DB " .. (GW.settings.settingsVersion or 0) .. ")"
+end
+
+function GW.ShowVersionCopyPopup()
+    local clientVersion, clientBuild = GetBuildInfo()
+    GW.ShowPopup({text = L["Ctrl + C copies the version."],
+        hasEditBox = true,
+        hideOnEscape = true,
+        EditBoxOnEnterPressed = function(popup) popup:Hide() end,
+        EditBoxOnEscapePressed = function(popup) popup:Hide() end,
+        button2 = CLOSE,
+        inputText = format("GW2 UI %s | %s %s.%s | %s", GW.GetSettingsVersionText(), GW.GetClientFlavorName(), clientVersion, clientBuild, GetLocale()),
+    })
+end
+
 --helper functions for settings
 local function CreateSettingProxy(fullPath, isPrivateSetting, isMultiselect)
     local keys = {}

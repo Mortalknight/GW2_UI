@@ -14,7 +14,9 @@ AddChange(string addonVersion, table changeList)
 ]]
 
 addChange("13.1.0", {
+    {GW.Enum.ChangelogType.feature, [=[Settings: the new settings menu shows the version, a click copies it for bug reports]=]},
     {GW.Enum.ChangelogType.change, [=[Group frames: the country flag text block is gone, its realm data was outdated]=]},
+    {GW.Enum.ChangelogType.bug, [=[Micro menu: the game menu tooltip no longer makes the game stutter every second]=]},
 })
 
 addChange("13.0.0", {

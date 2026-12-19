@@ -89,7 +89,7 @@ local function BuildSettingsWindow()
     settingsContainer.brandTextLeft:ClearAllPoints()
     settingsContainer.brandTextLeft:SetPoint("LEFT", brand, "RIGHT", 8, 3)
     settingsContainer.versionString:SetFont(UNIT_NAME_FONT, 12)
-    settingsContainer.versionString:SetText(GW.GetVersionString() .. " (DB " .. (GW.settings.settingsVersion or 0) .. ")")
+    settingsContainer.versionString:SetText(GW.GetSettingsVersionText())
 
     local versionButton = CreateFrame("Button", nil, settingsContainer)
     versionButton:SetPoint("CENTER", settingsContainer.versionString)
@@ -104,17 +104,7 @@ local function BuildSettingsWindow()
         settingsContainer.versionString:SetTextColor(1, 0.93, 0.73)
         GameTooltip_Hide()
     end)
-    versionButton:SetScript("OnClick", function()
-        local clientVersion, clientBuild = GetBuildInfo()
-        GW.ShowPopup({text = L["Ctrl + C copies the version."],
-            hasEditBox = true,
-            hideOnEscape = true,
-            EditBoxOnEnterPressed = function(popup) popup:Hide() end,
-            EditBoxOnEscapePressed = function(popup) popup:Hide() end,
-            button2 = CLOSE,
-            inputText = format("GW2 UI %s | %s %s.%s | %s", settingsContainer.versionString:GetText(), GW.GetClientFlavorName(), clientVersion, clientBuild, GetLocale()),
-        })
-    end)
+    versionButton:SetScript("OnClick", GW.ShowVersionCopyPopup)
 
     settingsContainer.brandSeparator:SetVertexColor(GW.Colors.AccentLight:GetRGB())
     settingsContainer.flavorString = settingsContainer:CreateFontString(nil, "OVERLAY")

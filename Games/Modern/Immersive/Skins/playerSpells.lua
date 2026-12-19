@@ -543,8 +543,7 @@ local function skinPlayerSpells()
 
     GW.SkinEditBox(TalentsFrame.SearchBox, {search = true})
     TalentsFrame.SearchBox:SetHeight(20)
-    TalentsFrame.SearchPreviewContainer:GwStripTextures()
-    TalentsFrame.SearchPreviewContainer:GwCreateBackdrop(GW.BackdropTemplates.Default, true)
+    GW.SkinSearchPreview(TalentsFrame.SearchPreviewContainer, TalentsFrame.SearchBox)
 
     if TalentsFrame.PvPTalentList then
         TalentsFrame.PvPTalentList:GwStripTextures()
