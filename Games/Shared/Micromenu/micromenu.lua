@@ -883,7 +883,7 @@ local MICRO_BAR_LAYOUTS = {
         {key = "collections", available = BlizzardMenuRule},
         {key = "professions", available = BlizzardMenuRule},
         {key = "mainmenu"},
-        {key = "help", available = BlizzardMenuRule},
+        {key = "help", available = function() return BlizzardMenuRule(HelpMicroButton) end},
         {key = "store", available = function(frame) return BlizzardMenuRule(frame) and not C_AddOns.IsAddOnLoaded("Dominos") end},
         {key = "update", notification = true},
         {key = "mail", notification = true},
@@ -1469,8 +1469,24 @@ local function setupMicroButtons(mbf)
     MainMenuMicroButton:HookScript("OnEnter", function(self) self.gwUpdateInterval = 0 end)
     SetSlotButton("mainmenu", MainMenuMicroButton)
 
-    -- HelpMicroButton
-    SetSlotButton("help", HelpMicroButton)
+    -- HelpMicroButton: blizzards store update hides it on every micro button update and in combat it can not
+    -- be shown again, so an own button clicks blizzards one securely
+    local href = CreateFrame("Button", "GwHelpMicroButton", mbf, "SecureActionButtonTemplate")
+    reskinMicroButton(href, "HelpMicroButton", mbf)
+    href:RegisterForClicks("AnyUp")
+    href:SetAttribute("useOnKeyDown", false)
+    href:SetAttribute("type", "click")
+    href:SetAttribute("clickbutton", HelpMicroButton)
+    href:HookScript("OnEnter", function(self)
+        self.tooltipText = HelpMicroButton.tooltipText
+        if GW.EnsureMicroMenuTooltip(self) then
+            GameTooltip:Show()
+        end
+    end)
+    href:HookScript("OnLeave", GameTooltip_Hide)
+    HelpMicroButton:ClearAllPoints()
+    HelpMicroButton:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -40, 40)
+    SetSlotButton("help", href)
 
     if GW.isModern then
         SetSlotButton("store", StoreMicroButton)
@@ -1761,7 +1777,6 @@ hook_UpdateMicroButtons = function(fromDeferredUpdate)
         return
     end
 
-    HelpMicroButton:Show()
     local m = GW.Classic and SocialsMicroButton or GuildMicroButton
     if (GW.TBC or GW.Wrath or GW.Mists) and SocialsMicroButton:IsShown() then
         m = SocialsMicroButton
