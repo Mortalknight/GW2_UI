@@ -1268,17 +1268,12 @@ local function setupMicroButtons(mbf)
             tref.tooltipText = MicroButtonTooltipText(TALENTS, "TOGGLETALENTS")
             tref.newbieText = NEWBIE_TOOLTIP_TALENTS
             reskinMicroButton(tref, "TalentMicroButton", mbf)
-            if GW.isModern then
-                tref:SetScript("OnEnter", MainMenuBarMicroButtonMixin.OnEnter)
-                tref:SetScript("OnLeave", function() MainMenuBarMicroButtonMixin.OnLeave(tref); GameTooltip:Hide() end)
-            else
-                tref:HookScript("OnEnter", function(self)
-                    if GW.EnsureMicroMenuTooltip(self) then
-                        GameTooltip:Show()
-                    end
-                end)
-                tref:HookScript("OnLeave", GameTooltip_Hide)
-            end
+            tref:HookScript("OnEnter", function(self)
+                if GW.EnsureMicroMenuTooltip(self) then
+                    GameTooltip:Show()
+                end
+            end)
+            tref:HookScript("OnLeave", GameTooltip_Hide)
 
             tref:SetFrameRef("GwCharacterWindow", GwCharacterWindow)
             tref:SetAttribute(
@@ -1482,6 +1477,7 @@ local function setupMicroButtons(mbf)
     -- forever: the legacy system button
     if LegacyMicroButton then
         SetSlotButton("legacy", LegacyMicroButton)
+        LegacyMicroButton:HookScript("OnEnter", GW.Legacy_OnEnter)
     end
 
     if GW.Retail then

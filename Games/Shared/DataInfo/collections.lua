@@ -24,29 +24,34 @@ local function GetMountCounts()
     return collected, total
 end
 
+-- the icons of blizzards journal tabs, only the modern clients have them
+local function Label(text, icon)
+    return GW.isModern and format("|T%s:14:14:0:0:64:64:5:59:5:59|t %s", icon, text) or text
+end
+
 local function Collections_OnEnter(self)
     local lines = {}
 
     local mountsCollected, mountsTotal = GetMountCounts()
     if mountsTotal and mountsTotal > 0 then
-        tinsert(lines, {MOUNTS, mountsCollected, mountsTotal})
+        tinsert(lines, {Label(MOUNTS, "Interface/ICONS/INV_Horse3Saddle008_Chestnut"), mountsCollected, mountsTotal})
     end
     if C_PetJournal and C_PetJournal.GetNumPets then
         local numPets, numOwned = C_PetJournal.GetNumPets()
         if numPets and numPets > 0 then
-            tinsert(lines, {PETS, numOwned or 0, numPets})
+            tinsert(lines, {Label(PETS, "Interface/ICONS/INV_ArfusPet_Classic"), numOwned or 0, numPets})
         end
     end
     if C_ToyBox and C_ToyBox.GetNumTotalDisplayedToys then
         local total = C_ToyBox.GetNumTotalDisplayedToys()
         if total and total > 0 then
-            tinsert(lines, {TOY_BOX, C_ToyBox.GetNumLearnedDisplayedToys() or 0, total})
+            tinsert(lines, {Label(TOY_BOX, "Interface/ICONS/INV_SideTab_ToyBox_c60"), C_ToyBox.GetNumLearnedDisplayedToys() or 0, total})
         end
     end
     if C_Heirloom and C_Heirloom.GetNumHeirlooms then
         local total = C_Heirloom.GetNumHeirlooms()
         if total and total > 0 then
-            tinsert(lines, {HEIRLOOMS, C_Heirloom.GetNumKnownHeirlooms() or 0, total})
+            tinsert(lines, {Label(HEIRLOOMS, "Interface/ICONS/INV_Misc_Bag_EnchantedRunecloth"), C_Heirloom.GetNumKnownHeirlooms() or 0, total})
         end
     end
 
