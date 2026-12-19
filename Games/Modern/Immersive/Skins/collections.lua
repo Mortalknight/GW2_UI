@@ -1375,7 +1375,12 @@ local function collectionsSkin()
     GW.HandlePortraitFrame(journal)
     GW.CreateFrameHeaderWithBody(journal, journal.TitleContainer.TitleText, "Interface/AddOns/GW2_UI/textures/character/worldmap-window-icon.png", nil, nil, false, true)
 
-    journal:SetClampedToScreen(true)
+    -- the journal is protected, opened in combat it gets clamped afterwards
+    if InCombatLockdown() then
+        GW.CombatQueue:Queue("gw_collections_clamp", journal.SetClampedToScreen, {journal, true})
+    else
+        journal:SetClampedToScreen(true)
+    end
     journal:SetClampRectInsets(0, 0, journal.gwHeader:GetHeight() - 20, 0)
     journal.CloseButton:ClearAllPoints()
     journal.CloseButton:SetPoint("TOPRIGHT", -10, -2)
