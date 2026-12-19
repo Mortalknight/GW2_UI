@@ -183,11 +183,9 @@ local function BuildMenu(_, root)
     end
 end
 
-local function Guild_OnClick(self, button)
-    if button == "LeftButton" then
-        self:OnClick()
-    elseif button == "RightButton" and IsInGuild() then
+local function Guild_OnMouseUp(self, button)
+    if button == "RightButton" and IsInGuild() then
         MenuUtil.CreateContextMenu(self, BuildMenu)
     end
 end
-GW.Guild_OnClick = Guild_OnClick
+GW.Guild_OnMouseUp = Guild_OnMouseUp
