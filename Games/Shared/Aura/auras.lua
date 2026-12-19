@@ -542,8 +542,8 @@ end
 GW.UpdateBuffLayout = UpdateBuffLayout
 
 local function ForceUpdate(element)
-    local parent = element:GetParent()
-    UpdateBuffLayout(parent, "ForceUpdate", parent.gwUnit)
+    local owner = element.__owner
+    UpdateBuffLayout(owner, "ForceUpdate", owner.gwUnit)
 end
 
 -- No use for player (not secure)

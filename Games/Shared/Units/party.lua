@@ -2,7 +2,6 @@
 local GW = select(2, ...)
 local RegisterMovableFrame = GW.RegisterMovableFrame
 local SetClassIcon = GW.SetClassIcon
-local IsIn = GW.IsIn
 
 local GW_PORTRAIT_BACKGROUND = {
     [1] = {l = 0, r = 0.828, t = 0, b = 0.166015625},
@@ -12,7 +11,9 @@ local GW_PORTRAIT_BACKGROUND = {
     [5] = {l = 0, r = 0.828, t = 0.166015625 * 4, b = 0.166015625 * 5}
 }
 
-local partyFrames = {}
+local partyHeader
+local PARTY_FRAME_WIDTH, PARTY_FRAME_HEIGHT = 82, 80
+local PARTY_VISIBILITY = "[@raid1,exists][@party1,noexists] hide;show"
 local previewMode = false
 local SUMMON_ICON_PREFIX = GW.isModern and "RaidFrame-Icon-" or "Raid-Icon-"
 local PARTY_HORIZONTAL_AURA_SIZE = 16
@@ -27,14 +28,7 @@ local PARTY_VERTICAL_PET_Y_OFFSET = -17
 local PARTY_HORIZONTAL_AURA_GAP = 4
 local PARTY_HORIZONTAL_PET_GAP = 10
 local PARTY_HORIZONTAL_PET_AURA_GAP = 6
-
-local function GetPartyUnit(i)
-    return (i == 1 and GW.settings.unitframes.party.showPlayer) and "player" or "party" .. (i - (GW.settings.unitframes.party.showPlayer and 1 or 0))
-end
-
-local function GetPartyPetUnit(i)
-    return (i == 1 and GW.settings.unitframes.party.showPlayer) and "pet" or "partypet" .. (i - (GW.settings.unitframes.party.showPlayer and 1 or 0))
-end
+local PARTY_PET_HEIGHT = 15
 
 local function GetVisiblePartyFrameCount()
     return GW.settings.unitframes.party.showPlayer and 5 or 4
@@ -92,7 +86,7 @@ local function UpdatePartyAuraContainer(frame)
         end
     end
 
-    container:SetUnit(frame.gwUnit)
+    container:GwSetUnit(frame.gwUnit)
     container:ClearAllPoints()
     container:SetPoint(cfg.anchorPoint, element, cfg.anchorPoint)
     container:GwUpdateLayout()
@@ -100,7 +94,7 @@ local function UpdatePartyAuraContainer(frame)
 end
 
 local function ForceUpdateAuras(frame)
-    if not frame then return end
+    if not frame or not UnitExists(frame.gwUnit) then return end
     if GW.isModern and frame.aurasContainer then
         UpdatePartyAuraContainer(frame)
     elseif frame.auras and frame.auras.ForceUpdate then
@@ -234,41 +228,56 @@ local function UpdatePartyFrameSubLayout(frame)
     return 0
 end
 
-local function UpdatePartyLayout()
-    local anchorFrame = partyFrames[1]
-    if not anchorFrame then return end
-
-    local orientation = GW.settings.unitframes.party.orientation or "VERTICAL"
-    local spacing = tonumber(GW.settings.unitframes.party.spacing) or 0
-    local visibleCount = GetVisiblePartyFrameCount()
-    local partyWidth = anchorFrame:GetWidth()
-    local partyHeight = anchorFrame:GetHeight()
-    local petWidth = GW.settings.unitframes.party.showPets and (anchorFrame.PetFrame:GetWidth() + 15) or 0
-    local petHeight = GW.settings.unitframes.party.showPets and (anchorFrame.PetFrame:GetHeight() + 17) or 0
-    local blockWidth = math.max(partyWidth, petWidth)
-    local horizontalExtraHeight = 0
-
-    for i, frame in ipairs(partyFrames) do
-        frame:ClearAllPoints()
-
-        if i == 1 then
-            frame:SetPoint("TOPLEFT", frame.gwMover)
-        elseif orientation == "HORIZONTAL" then
-            frame:SetPoint("TOPLEFT", partyFrames[i - 1], "TOPLEFT", blockWidth + spacing, 0)
-        else
-            local currentBlockHeight = frame:GetHeight() + (GW.settings.unitframes.party.showPets and (frame.PetFrame:GetHeight() + 17) or 0)
-            frame:SetPoint("TOPLEFT", partyFrames[i - 1], "TOPLEFT", 0, -(currentBlockHeight + spacing))
-        end
-
-        horizontalExtraHeight = math.max(horizontalExtraHeight, UpdatePartyFrameSubLayout(frame))
+-- the preview fills the slots with the player, the unit watch keeps them shown without a real unit
+local function SetPartyFramePreview(frame, shown)
+    UnregisterUnitWatch(frame)
+    RegisterUnitWatch(frame, shown)
+    frame.__unit = shown and "player" or nil
+    if shown then
+        frame:Show()
+        frame:UpdateAllElements("RefreshUnit")
     end
+end
 
-    if anchorFrame.gwMover then
-        local moverWidth = orientation == "HORIZONTAL" and (blockWidth * visibleCount) + (spacing * (visibleCount - 1)) or blockWidth
-        local blockHeight = partyHeight + (orientation == "HORIZONTAL" and horizontalExtraHeight or petHeight)
-        local moverHeight = orientation == "HORIZONTAL" and blockHeight or (blockHeight * visibleCount) + (spacing * (visibleCount - 1))
+-- every header update hands the slots their real units again, so this runs after each of them
+local function ApplyPartyPreview()
+    local count = previewMode and GetVisiblePartyFrameCount() or 0
+    local units = IsInGroup() and GetNumSubgroupMembers() + (GW.settings.unitframes.party.showPlayer and 1 or 0) or 0
 
-        anchorFrame.gwMover:SetSize(moverWidth, moverHeight)
+    partyHeader:SetAttribute("startingIndex", previewMode and math.min(1, units - count + 1) or 1)
+    for i = 1, MAX_PARTY_MEMBERS + 1 do
+        local frame = partyHeader:GetAttribute("child" .. i)
+        SetPartyFramePreview(frame, i <= count)
+        if GW.settings.unitframes.party.showPets then
+            SetPartyFramePreview(frame.PetFrame, i <= count)
+        end
+        if i > count then
+            -- hands the real unit back to oUF, also for a slot that had the same unit before
+            frame:SetAttribute("unit", frame:GetAttribute("unit"))
+        end
+    end
+end
+
+local function UpdatePartyLayout()
+    if not partyHeader then return end
+    local horizontal = GW.settings.unitframes.party.orientation == "HORIZONTAL"
+    local spacing = tonumber(GW.settings.unitframes.party.spacing) or 0
+    local count = GetVisiblePartyFrameCount()
+    local petHeight = GW.settings.unitframes.party.showPets and (PARTY_PET_HEIGHT - PARTY_VERTICAL_PET_Y_OFFSET) or 0
+    local extraHeight = 0
+
+    partyHeader:SetAttribute("point", horizontal and "LEFT" or "TOP")
+    partyHeader:SetAttribute("xOffset", horizontal and spacing or 0)
+    partyHeader:SetAttribute("yOffset", horizontal and 0 or -(spacing + petHeight))
+    for _, frame in ipairs({partyHeader:GetChildren()}) do
+        extraHeight = math.max(extraHeight, UpdatePartyFrameSubLayout(frame))
+    end
+    partyHeader.gwMover:SetSize(
+        horizontal and (PARTY_FRAME_WIDTH * count + spacing * (count - 1)) or PARTY_FRAME_WIDTH,
+        horizontal and (PARTY_FRAME_HEIGHT + extraHeight) or ((PARTY_FRAME_HEIGHT + petHeight) * count + spacing * (count - 1)))
+
+    if previewMode then
+        ApplyPartyPreview()
     end
 end
 GW.UpdatePartyLayout = UpdatePartyLayout
@@ -446,18 +455,6 @@ function GwPartyFrameMixin:UpdatePortrait()
     self.portrait:SetDesaturated(GW.NotSecretValue(phaseReason) and phaseReason)
 end
 
-function GwPartyFrameMixin:UpdateFrame()
-    self:UpdatePowerBar()
-    self:UpdateHealthBar()
-    self.health:SetStatusBarColor((UnitIsConnected(self.gwUnit) and GW.Colors.UnitFrameReactionColors.Friendly or GW.Colors.UnitFrameDisconnected):GetRGB())
-    self:UpdateAwayData()
-    self:UpdatePortrait()
-
-    if self.classicon then SetClassIcon(self.classicon, select(3, UnitClass(self.gwUnit))) end
-    self:UpdateTextTags()
-    self:UpdateTargetGlow()
-end
-
 function GwPartyFrameMixin:UpdateTargetGlow()
     if not self.targetGlow then return end
     local isTarget = GW.UnitIsUnitSecret(self.gwUnit, "target")
@@ -468,125 +465,68 @@ function GwPartyFrameMixin:UpdateTargetGlow()
     end
 end
 
-function GwPartyFrameMixin:OnEvent(event, unit, ...)
-    if not UnitExists(self.gwUnit) or IsInRaid() then
-        self.gwAuraGUID = nil
-        return
-    end
-
-    if event == "load" then
-        self:UpdateFrame()
-        ForceUpdateAuras(self)
-    end
-
-    if event == "UNIT_MAXHEALTH" or event == "UNIT_HEALTH" or event == "UNIT_HEALTH_FREQUENT" or event == "UNIT_HEAL_PREDICTION" or event == "UNIT_ABSORB_AMOUNT_CHANGED" or event == "UNIT_HEAL_ABSORB_AMOUNT_CHANGED" then
-        self:UpdateHealthBar()
-    elseif event == "UNIT_POWER_FREQUENT" or event == "UNIT_MAXPOWER" then
-        self:UpdatePowerBar()
-    elseif IsIn(event, "UNIT_LEVEL", "GROUP_ROSTER_UPDATE", "UNIT_MODEL_CHANGED", "UNIT_PET", "PLAYER_ENTERING_WORLD") then
-        self:UpdateFrame()
-        local guid = UnitGUID(self.gwUnit)
-        if GW.IsSecretValue(guid) then guid = nil end
-        if event == "PLAYER_ENTERING_WORLD" or not guid or guid ~= self.gwAuraGUID then
-            self.gwAuraGUID = guid
-            ForceUpdateAuras(self)
+function GwPartyFrameMixin:OnReadyCheckFinished()
+    C_Timer.After(1.5, function()
+        if UnitInParty(self.gwUnit) then
+            self.classicon:SetTexture("Interface/AddOns/GW2_UI/textures/party/classicons.png")
+            SetClassIcon(self.classicon, select(3, UnitClass(self.gwUnit)))
         end
-    elseif IsIn(event,"UNIT_PHASE", "PARTY_MEMBER_DISABLE", "PARTY_MEMBER_ENABLE", "UNIT_THREAT_SITUATION_UPDATE", "INCOMING_RESURRECT_CHANGED", "INCOMING_SUMMON_CHANGED") then
-        self:UpdateAwayData()
-        if event == "UNIT_PHASE" then
-            self:UpdatePortrait()
-        end
-    elseif event == "UNIT_CONNECTION" then
-        self:UpdateFrame()
-    elseif event == "UNIT_PORTRAIT_UPDATE" or event == "PORTRAITS_UPDATED" then
-        self:UpdatePortrait()
-    elseif event == "PLAYER_TARGET_CHANGED" then
-        self:UpdateTargetGlow()
-    elseif event == "UNIT_NAME_UPDATE" or event == "PLAYER_ROLES_ASSIGNED" then
-        self:UpdateFrame()
-    elseif event == "UNIT_AURA" and unit == self.gwUnit then
-        GW.UpdateBuffLayout(self, event, self.gwUnit, ...)
-    elseif event == "READY_CHECK" or (event == "READY_CHECK_CONFIRM" and unit == self.gwUnit) then
-        self:UpdateAwayData()
-    elseif event == "READY_CHECK_FINISHED" then
-        C_Timer.After(1.5, function()
-            if UnitInParty(self.gwUnit) then
-                self.classicon:SetTexture("Interface/AddOns/GW2_UI/textures/party/classicons.png")
-                SetClassIcon(self.classicon, select(3, UnitClass(self.gwUnit)))
-            end
-        end)
+    end)
+end
+
+local function SetPartyBarTextures(frame)
+    local textureKey = GW.settings.unitframes.party.healthBarTexture
+    if textureKey == GW.DEFAULT_UNITFRAME_STATUSBAR_TEXTURE then
+        frame.antiHeal:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/antiheal.png")
+        frame.health:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/statusbar.png")
+        frame.absorbbg:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/absorb.png")
+        frame.healPrediction:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png")
+
+        frame.absorbbg:SetStatusBarColor(1, 1, 1, 0.66)
+    else
+        local texture = GW.Libs.LSM:Fetch("statusbar", textureKey)
+        frame.antiHeal:SetStatusBarTexture(texture)
+        frame.health:SetStatusBarTexture(texture)
+        frame.absorbbg:SetStatusBarTexture(texture)
+        frame.healPrediction:SetStatusBarTexture(texture)
+
+        frame.absorbbg:SetStatusBarColor(248/255, 232/255, 159/255, 0.66)
     end
+    frame.healPrediction:SetStatusBarColor(0.58431, 0.9372, 0.2980, 0.60)
+end
+
+local function ApplyPartyFrameSettings(frame)
+    frame.showAbsorbBar = GW.settings.unitframes.party.showAbsorbBar
+    frame.displayBuffs = GW.settings.unitframes.party.showBuffs and 32 or 0
+    frame.displayDebuffs = (GW.settings.unitframes.party.showDebuffs or GW.settings.unitframes.party.showRaidInstanceDebuffs) and 40 or 0
+    frame.auras.ignoredAuraSpellIDs = GW.settings.unitframes.party.ignoredAuras -- Classic engine; Retail runs via container excludeSpellIDs
+end
+
+local function RefreshPartyFrame(frame)
+    SetPartyBarTextures(frame)
+    ApplyPartyFrameSettings(frame)
+    frame:ApplyTextTags()
+    frame:UpdateAllElements("RefreshUnit")
 end
 
 local function UpdatePartyFrames()
-    for _, frame in ipairs(partyFrames) do
-        -- statusbar texture
-        local textureKey =  GW.settings.unitframes.party.healthBarTexture
-        if textureKey == GW.DEFAULT_UNITFRAME_STATUSBAR_TEXTURE then
-            frame.antiHeal:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/antiheal.png")
-            frame.health:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/statusbar.png")
-            frame.absorbbg:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/absorb.png")
-            frame.healPrediction:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png")
-
-            frame.PetFrame.antiHeal:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/antiheal.png")
-            frame.PetFrame.health:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/statusbar.png")
-            frame.PetFrame.absorbbg:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/absorb.png")
-            frame.PetFrame.healPrediction:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png")
-        else
-            local texture = GW.Libs.LSM:Fetch("statusbar", textureKey)
-            frame.antiHeal:SetStatusBarTexture(texture)
-            frame.health:SetStatusBarTexture(texture)
-            frame.absorbbg:SetStatusBarTexture(texture)
-            frame.healPrediction:SetStatusBarTexture(texture)
-
-            frame.PetFrame.antiHeal:SetStatusBarTexture(texture)
-            frame.PetFrame.health:SetStatusBarTexture(texture)
-            frame.PetFrame.absorbbg:SetStatusBarTexture(texture)
-            frame.PetFrame.healPrediction:SetStatusBarTexture(texture)
-        end
-
-        frame.displayBuffs = GW.settings.unitframes.party.showBuffs and 32 or 0
-        frame.displayDebuffs = (GW.settings.unitframes.party.showDebuffs or GW.settings.unitframes.party.showRaidInstanceDebuffs) and 40 or 0
-        frame.showAbsorbBar = GW.settings.unitframes.party.showAbsorbBar
-        frame.health:SetStatusBarColor(GW.Colors.UnitFrameReactionColors.Friendly:GetRGB())
-        frame.auras.smallSize = GW.settings.unitframes.party.auraIconSize
-        frame.auras.bigSize = GW.settings.unitframes.party.auraIconSize
-        frame.auras.ignoredAuraSpellIDs = GW.settings.unitframes.party.ignoredAuras -- Classic engine; Retail runs via container excludeSpellIDs
-        frame:ApplyTextTags()
-        frame:OnEvent("load")
-        frame.PetFrame.auras.smallSize = GW.settings.unitframes.party.auraIconSize - 6
-        frame.PetFrame.auras.bigSize = GW.settings.unitframes.party.auraIconSize - 6
-        frame.PetFrame.auras.ignoredAuraSpellIDs = GW.settings.unitframes.party.ignoredAuras
-        frame.PetFrame.displayDebuffs = (GW.settings.unitframes.party.showDebuffs or GW.settings.unitframes.party.showRaidInstanceDebuffs) and 40 or 0
-        frame.PetFrame.displayBuffs = GW.settings.unitframes.party.showBuffs and 32 or 0
-        frame.PetFrame.health:SetStatusBarColor(GW.Colors.UnitFrameReactionColors.Friendly:GetRGB())
-        frame.showAbsorbBar = GW.settings.unitframes.party.showAbsorbBar
-        frame.PetFrame:ApplyTextTags()
-        frame.PetFrame:OnEvent("load")
+    if not partyHeader then return end
+    for _, frame in ipairs({partyHeader:GetChildren()}) do
+        RefreshPartyFrame(frame)
+        RefreshPartyFrame(frame.PetFrame)
     end
-
     UpdatePartyLayout()
 end
 GW.UpdatePartyFrames = UpdatePartyFrames
 
-local function UpdatePetVisibility(alwaysHide)
-    for i, frame in ipairs(partyFrames) do
-        local petFrame = frame.PetFrame
-        if not GW.settings.unitframes.party.showPets or alwaysHide then
-            RegisterStateDriver(petFrame, "visibility", "hide")
+local function UpdatePetVisibility()
+    if not partyHeader then return end
+    for _, frame in ipairs({partyHeader:GetChildren()}) do
+        if GW.settings.unitframes.party.showPets then
+            RegisterUnitWatch(frame.PetFrame)
         else
-            local petUnit = GetPartyPetUnit(i)
-            local vis = ("[group:raid] hide; [group:party,@%s,exists] show; hide"):format(petUnit)
-            RegisterStateDriver(petFrame, "visibility", vis)
-        end
-
-        if i == 5 then
-            if not GW.settings.unitframes.party.showPlayer then
-                petFrame:SetScript("OnEvent", nil)
-                RegisterStateDriver(petFrame, "visibility", "hide")
-            else
-                petFrame:SetScript("OnEvent", frame.OnEvent)
-            end
+            UnregisterUnitWatch(frame.PetFrame)
+            frame.PetFrame:Hide()
         end
     end
 
@@ -594,68 +534,11 @@ local function UpdatePetVisibility(alwaysHide)
 end
 GW.UpdatePartyPetVisibility = UpdatePetVisibility
 
-local FRAME_UNIT_EVENTS = { "UNIT_AURA", "UNIT_LEVEL", "UNIT_PHASE", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_NAME_UPDATE", "UNIT_MODEL_CHANGED", "UNIT_HEAL_PREDICTION", "UNIT_THREAT_SITUATION_UPDATE", "UNIT_PORTRAIT_UPDATE", "UNIT_CONNECTION" }
-local PET_UNIT_EVENTS = { "UNIT_AURA", "UNIT_LEVEL", "UNIT_PHASE", "UNIT_HEALTH", "UNIT_MAXHEALTH", "UNIT_POWER_FREQUENT", "UNIT_MAXPOWER", "UNIT_NAME_UPDATE", "UNIT_HEAL_PREDICTION" }
-
--- RegisterUnitEvent replaces the unit of an event, so this also moves a frame to another unit
-local function RegisterPartyUnitEvents(frame, events, unit)
-    for _, ev in ipairs(events) do
-        if ev ~= "UNIT_AURA" or not GW.isModern then -- on Retail the AuraContainer handles aura updates itself
-            frame:RegisterUnitEvent(ev, unit)
-        end
-    end
-    if GW.isModern or GW.Mists then
-        frame:RegisterUnitEvent("UNIT_ABSORB_AMOUNT_CHANGED", unit)
-        frame:RegisterUnitEvent("UNIT_HEAL_ABSORB_AMOUNT_CHANGED", unit)
-    elseif GW.Classic or GW.TBC then
-        frame:RegisterUnitEvent("UNIT_HEALTH_FREQUENT", unit)
-    end
-    if frame.aurasContainer then
-        frame.aurasContainer:SetUnit(unit)
-    end
-end
-
 local function UpdatePlayerInPartySetting(alwaysHide)
-    for i, frame in ipairs(partyFrames) do
-        local petFrame = frame.PetFrame
-
-        local unit = GetPartyUnit(i)
-        frame.gwUnit = unit
-        frame.guid = UnitGUID(unit)
-        frame:SetAttribute("unit", unit)
-        frame:ApplyTextTags()
-        RegisterPartyUnitEvents(frame, FRAME_UNIT_EVENTS, unit)
-        frame:OnEvent("load")
-
-        local petUnit = GetPartyPetUnit(i)
-        petFrame.gwUnit = petUnit
-        petFrame.guid = UnitGUID(petUnit)
-        petFrame:SetAttribute("unit", petUnit)
-        petFrame:ApplyTextTags()
-        petFrame:RegisterUnitEvent("UNIT_PET", unit)
-        RegisterPartyUnitEvents(petFrame, PET_UNIT_EVENTS, petUnit)
-        petFrame:OnEvent("load")
-
-        if alwaysHide then
-            RegisterStateDriver(frame, "visibility", "hide")
-        else
-            local vis = (unit == "player") and ("[@raid1,exists][@party1,noexists] hide;show") or
-                        (("[@raid1,exists][@%s,noexists] hide;show"):format(unit))
-            RegisterStateDriver(frame, "visibility", vis)
-        end
-
-        if i == 5 then
-            if not GW.settings.unitframes.party.showPlayer then
-                frame:SetScript("OnEvent", nil)
-                RegisterStateDriver(frame, "visibility", "hide")
-            else
-                frame:SetScript("OnEvent", frame.OnEvent)
-            end
-        end
-    end
-
+    if not partyHeader then return end
+    partyHeader:SetAttribute("showPlayer", GW.settings.unitframes.party.showPlayer)
+    partyHeader:SetVisibility("custom " .. ((previewMode and "show") or (alwaysHide and "hide") or PARTY_VISIBILITY))
     UpdatePartyLayout()
-    UpdatePetVisibility(alwaysHide)
 end
 GW.UpdatePlayerInPartySetting = UpdatePlayerInPartySetting
 
@@ -669,9 +552,7 @@ local function AddTextLines(frame)
 end
 
 -- the look of a party frame, shared by the frames and their text preview
-local function CreatePartyFrameLook(name)
-    local frame = CreateFrame("Button", name, UIParent, GW.isModern and "GwPartyFrameModernTemplate" or "GwPartyFrameTemplate")
-    GW.SetFrameRoleset(frame, "unitFrames")
+local function SetupPartyFrameLook(frame)
     AddTextLines(frame)
 
     local hg = frame.healthContainer
@@ -727,35 +608,22 @@ local function CreatePartyFrameLook(name)
         frame.absorbOverlay:SetStatusBarColor(1, 1, 1, 0.66)
     end
 
-    local textureKey =  GW.settings.unitframes.party.healthBarTexture
-    if textureKey == GW.DEFAULT_UNITFRAME_STATUSBAR_TEXTURE then
-        frame.antiHeal:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/antiheal.png")
-        frame.health:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/statusbar.png")
-        frame.absorbbg:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/absorb.png")
-        frame.healPrediction:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png")
+    SetPartyBarTextures(frame)
 
-        frame.absorbbg:SetStatusBarColor(1, 1, 1, 0.66)
-    else
-        local texture = GW.Libs.LSM:Fetch("statusbar", textureKey)
-        frame.antiHeal:SetStatusBarTexture(texture)
-        frame.health:SetStatusBarTexture(texture)
-        frame.absorbbg:SetStatusBarTexture(texture)
-        frame.healPrediction:SetStatusBarTexture(texture)
-
-        frame.absorbbg:SetStatusBarColor(248/255, 232/255, 159/255, 0.66)
+    if frame.level then
+        frame.name:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
+        frame.level:SetFont(UNIT_NAME_FONT, 12, "OUTLINE")
     end
-    frame.healPrediction:SetStatusBarColor(0.58431, 0.9372, 0.2980, 0.60)
-
-    frame.name:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
-    frame.level:SetFont(UNIT_NAME_FONT, 12, "OUTLINE")
     frame.healthString:SetFontObject(GameFontNormalSmall)
     frame.healthString:SetTextColor(GW.Colors.FallbackWhite:GetRGB())
-    return frame
 end
 
 -- the made up shaman of the preview, in reach like a member next to you
 GW.SetUnitFrameTextPreviewBuilder("party", function()
-    local frame = CreatePartyFrameLook("GwPartyFrameTextPreview")
+    local frame = CreateFrame("Frame", "GwPartyFrameTextPreview", UIParent, GW.isModern and "GwPartyFrameLookModernTemplate" or "GwPartyFrameLookTemplate")
+    Mixin(frame, GwPartyFrameMixin)
+    GW.SetFrameRoleset(frame, "unitFrames")
+    SetupPartyFrameLook(frame)
     frame.gwUnit = "party"
     frame.classicon:SetTexture("Interface/AddOns/GW2_UI/textures/party/classicons.png")
     SetClassIcon(frame.classicon, 7)
@@ -763,306 +631,148 @@ GW.SetUnitFrameTextPreviewBuilder("party", function()
     return frame
 end)
 
-local function CreatePartyFrame(i, isPlayer)
-    local registerUnit = isPlayer and "player" or "party" .. (i - (GW.settings.unitframes.party.showPlayer and 1 or 0))
-    local frame = CreatePartyFrameLook("GwPartyFrame" .. i)
-    local textureKey = GW.settings.unitframes.party.healthBarTexture
-
-    if i == 1 then
-        RegisterMovableFrame(frame, PARTY, "unitframes.party", "Unitframe,Group")
-    end
-
-    --Create party pet frame
-    local petUnit = (registerUnit == "player") and "pet" or "partypet" .. (i - (GW.settings.unitframes.party.showPlayer and 1 or 0))
-    local petFrame = CreateFrame("Button", "GwPartyPetFrame" .. i, UIParent, GW.isModern and "GwPartyPetFrameModernTemplate" or "GwPartyPetFrameTemplate")
-    GW.SetFrameRoleset(petFrame, "unitFrames")
-    petFrame.gwUnit = petUnit
-    petFrame:SetAttribute("unit", petUnit)
-    petFrame.isPet = true
-    AddTextLines(petFrame)
-
-    local phg = petFrame.healthContainer
-    if GW.isModern then
-        petFrame.absorbOverlay = phg.health.overDamageAbsorbIndicator
-        petFrame.antiHeal      = phg.healAbsorb
-        petFrame.health        = phg.health
-        petFrame.absorbbg      = phg.damageAbsorb
-        petFrame.healPrediction= phg.healPrediction
-        petFrame.healthString  = phg.health.healthString
-
-        petFrame.hpValues = CreateUnitHealPredictionCalculator()
-        petFrame.hpValues:SetDamageAbsorbClampMode(Enum.UnitDamageAbsorbClampMode.MissingHealth)
-        petFrame.hpValues:SetHealAbsorbClampMode(Enum.UnitHealAbsorbClampMode.CurrentHealth)
-        petFrame.hpValues:SetIncomingHealClampMode(Enum.UnitIncomingHealClampMode.MissingHealth)
-        petFrame.hpValues:SetHealAbsorbMode(Enum.UnitHealAbsorbMode.ReducedByIncomingHeals)
-        petFrame.hpValues:SetIncomingHealOverflowPercent(1)
-
-        petFrame.healPrediction:ClearAllPoints()
-        petFrame.healPrediction:SetPoint("TOP")
-        petFrame.healPrediction:SetPoint("BOTTOM")
-        petFrame.healPrediction:SetPoint("LEFT", petFrame.health:GetStatusBarTexture(), "RIGHT")
-
-        petFrame.absorbbg:ClearAllPoints()
-        petFrame.absorbbg:SetPoint("TOP")
-        petFrame.absorbbg:SetPoint("BOTTOM")
-        petFrame.absorbbg:SetPoint("LEFT", petFrame.healPrediction:GetStatusBarTexture(), "RIGHT")
-
-        petFrame.antiHeal:ClearAllPoints()
-        petFrame.antiHeal:SetPoint("TOP")
-        petFrame.antiHeal:SetPoint("BOTTOM")
-        petFrame.antiHeal:SetPoint("RIGHT", petFrame.health:GetStatusBarTexture())
-        petFrame.antiHeal:SetReverseFill(true)
-
-        petFrame.absorbOverlay:ClearAllPoints()
-        petFrame.absorbOverlay:SetPoint("TOP")
-        petFrame.absorbOverlay:SetPoint("BOTTOM")
-        petFrame.absorbOverlay:SetPoint("LEFT", petFrame.health, "RIGHT", -8, 0)
-        petFrame.absorbOverlay:SetWidth(16)
-    else
-        petFrame.absorbOverlay = phg.healPrediction.absorbbg.health.antiHeal.absorbOverlay
-        petFrame.antiHeal = phg.healPrediction.absorbbg.health.antiHeal
-        petFrame.health = phg.healPrediction.absorbbg.health
-        petFrame.absorbbg = phg.healPrediction.absorbbg
-        petFrame.healPrediction = phg.healPrediction
-        petFrame.healthString = phg.healPrediction.absorbbg.health.antiHeal.absorbOverlay.healthString
-
-        for _, bar in ipairs({ frame.absorbOverlay, frame.antiHeal, frame.health, frame.absorbbg, frame.healPrediction, frame.powerbar }) do
-            GW.AddStatusbarAnimation(bar, true)
-        end
-        GW.AddStatusbarAnimation(frame.healPrediction, false)
-
-        for _, bar in ipairs({ petFrame.absorbOverlay, petFrame.antiHeal, petFrame.health, petFrame.absorbbg, petFrame.healPrediction, petFrame.powerbar }) do
-            GW.AddStatusbarAnimation(bar, true)
-        end
-        GW.AddStatusbarAnimation(petFrame.healPrediction, false)
-
-        petFrame.absorbOverlay:SetStatusBarColor(1, 1, 1, 0.66)
-    end
-
-    if textureKey == GW.DEFAULT_UNITFRAME_STATUSBAR_TEXTURE then
-        petFrame.antiHeal:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/antiheal.png")
-        petFrame.health:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/statusbar.png")
-        petFrame.absorbbg:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/absorb.png")
-        petFrame.healPrediction:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png")
-
-        petFrame.absorbbg:SetStatusBarColor(1, 1, 1, 0.66)
-    else
-        local texture = GW.Libs.LSM:Fetch("statusbar", textureKey)
-        petFrame.antiHeal:SetStatusBarTexture(texture)
-        petFrame.health:SetStatusBarTexture(texture)
-        petFrame.absorbbg:SetStatusBarTexture(texture)
-        petFrame.healPrediction:SetStatusBarTexture(texture)
-
-        petFrame.absorbbg:SetStatusBarColor(248/255, 232/255, 159/255, 0.66)
-    end
-    petFrame.healPrediction:SetStatusBarColor(0.58431, 0.9372, 0.2980, 0.60)
-
-    petFrame.healthString:SetFontObject(GameFontNormalSmall)
-    petFrame.healthString:SetTextColor(GW.Colors.FallbackWhite:GetRGB())
-
-    petFrame:SetAttribute("*type1", "target")
-    petFrame:SetAttribute("*type2", "togglemenu")
-    petFrame:EnableMouse(true)
-    petFrame:RegisterForClicks("AnyDown")
-
-    -- Standard Auras und Buffs für Pet-Frame
-    petFrame.auras.FilterAura = FilterAura
-    petFrame.auras.SetPosition = AuraSetPoint
-    petFrame.auras.smallSize = GW.settings.unitframes.party.auraIconSize - 6
-    petFrame.auras.bigSize = GW.settings.unitframes.party.auraIconSize - 6
-    petFrame.displayBuffs = GW.settings.unitframes.party.showBuffs and 32 or 0
-    petFrame.displayDebuffs = (GW.settings.unitframes.party.showDebuffs or GW.settings.unitframes.party.showRaidInstanceDebuffs) and 40 or 0
-    petFrame.auras.hideDuration = true
-    if GW.isModern then
-        -- 12.1: party auras run through the AuraContainer factory; layout/filters
-        -- are applied in UpdatePartyAuraContainer (buffs and debuffs share one flow,
-        -- so no forceNewLine here)
-        petFrame.aurasContainer = GW.CreateUnitAuraContainer({
-            unit = petUnit,
-            groupFrame = true,
-            pandemicEnabled = function() return GW.settings.unitframes.party.pandemicHighlight end,
-            dispelIconEnabled = function() return GW.settings.unitframes.party.dispelIcon end,
-            newAuraAnimation = false,
-            parent = petFrame,
-            tooltipAnchor = { "ANCHOR_BOTTOMLEFT", -5, -5 },
-            elementSpacing = -1,
-            lineSpacing = 2,
-            onSettingsRefresh = function() UpdatePartyAuraContainer(petFrame) end,
-            groups = {
-                { key = "buffs", filter = "HELPFUL", size = GW.settings.unitframes.party.auraIconSize - 6, maxFrameCount = 32, hideDuration = true, showPandemic = true },
-                -- static disjoint pairs along RAID_PLAYER_DISPELLABLE, the corner dispel
-                -- icon only sits on auras the player can dispel (visibility is driven per
-                -- pair via maxFrameCount in UpdatePartyAuraContainer)
-                { key = "debuffsDispellable", filter = "HARMFUL|RAID_PLAYER_DISPELLABLE", size = GW.settings.unitframes.party.auraIconSize - 6, maxFrameCount = 40, isDebuff = true, hideDuration = true, showDispelIcon = true, dispelIconSize = 10 },
-                { key = "debuffs", filter = "HARMFUL|!RAID_PLAYER_DISPELLABLE", size = GW.settings.unitframes.party.auraIconSize - 6, maxFrameCount = 40, isDebuff = true, hideDuration = true },
-                { key = "importantDebuffsDispellable", filter = "HARMFUL|RAID_PLAYER_DISPELLABLE", candidateFilters = { isBossAura = true }, size = GW.settings.unitframes.party.auraIconSize - 6, maxFrameCount = 0, isDebuff = true, hideDuration = true, showDispelIcon = true, dispelIconSize = 10 },
-                { key = "importantDebuffs", filter = "HARMFUL|!RAID_PLAYER_DISPELLABLE", candidateFilters = { isBossAura = true }, size = GW.settings.unitframes.party.auraIconSize - 6, maxFrameCount = 0, isDebuff = true, hideDuration = true },
-            },
-        })
-    else
-        GW.LoadAuras(petFrame)
-    end
-
-    petFrame:ClearAllPoints()
-    petFrame:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 15, -17)
-    petFrame:SetScript("OnLeave", GameTooltip_Hide)
-    petFrame:SetScript("OnEnter", function()
-        GameTooltip_SetDefaultAnchor(GameTooltip, UIParent)
-        GameTooltip:SetUnit(petFrame.gwUnit)
-        GameTooltip:Show()
-    end)
-    GW.AddToClique(petFrame)
-    petFrame.health:SetStatusBarColor(GW.Colors.UnitFrameReactionColors.Friendly:GetRGB())
-    petFrame:SetScript("OnEvent", petFrame.OnEvent)
-    -- Registriere Events für Pet-Frame
-    for _, ev in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_MEMBER_DISABLE", "PARTY_MEMBER_ENABLE", "PORTRAITS_UPDATED", "PLAYER_TARGET_CHANGED", "PLAYER_ENTERING_WORLD" }) do
-        petFrame:RegisterEvent(ev)
-    end
-    petFrame:RegisterUnitEvent("UNIT_PET", registerUnit)
-    RegisterPartyUnitEvents(petFrame, PET_UNIT_EVENTS, petUnit)
-    petFrame:OnEvent("load")
-
-    -- Speichere den Pet-Frame im Party-Frame
-    frame.PetFrame = petFrame
-
-    frame.gwUnit = registerUnit
-    frame.guid = UnitGUID(registerUnit)
-    frame.ready = -1
-    frame:SetAttribute("unit", registerUnit)
-    frame:SetAttribute("*type1", "target")
-    frame:SetAttribute("*type2", "togglemenu")
-
-    frame.auras.FilterAura = FilterAura
-    frame.auras.SetPosition = AuraSetPoint
-    frame.auras.smallSize = GW.settings.unitframes.party.auraIconSize
-    frame.auras.bigSize = GW.settings.unitframes.party.auraIconSize
-    frame.auras.hideDuration = true
-    frame.displayBuffs = GW.settings.unitframes.party.showBuffs and 32 or 0
-    frame.displayDebuffs = (GW.settings.unitframes.party.showDebuffs or GW.settings.unitframes.party.showRaidInstanceDebuffs) and 40 or 0
-    frame.auras.debuffFilter = GW.settings.unitframes.party.onlyDispellableDebuffs and "RAID|HARMFUL" or "HARMFUL" --TESTING
-    if GW.isModern then
-        frame.aurasContainer = GW.CreateUnitAuraContainer({
-            unit = registerUnit,
-            groupFrame = true,
-            pandemicEnabled = function() return GW.settings.unitframes.party.pandemicHighlight end,
-            dispelIconEnabled = function() return GW.settings.unitframes.party.dispelIcon end,
-            newAuraAnimation = false,
-            parent = frame,
-            tooltipAnchor = { "ANCHOR_BOTTOMLEFT", -5, -5 },
-            elementSpacing = -1,
-            lineSpacing = 2,
-            onSettingsRefresh = function() UpdatePartyAuraContainer(frame) end,
-            groups = {
-                { key = "buffs", filter = "HELPFUL", size = GW.settings.unitframes.party.auraIconSize, maxFrameCount = 32, hideDuration = true, showPandemic = true },
-                -- static disjoint pairs along RAID_PLAYER_DISPELLABLE, the corner dispel
-                -- icon only sits on auras the player can dispel (visibility is driven per
-                -- pair via maxFrameCount in UpdatePartyAuraContainer)
-                { key = "debuffsDispellable", filter = "HARMFUL|RAID_PLAYER_DISPELLABLE", size = GW.settings.unitframes.party.auraIconSize, maxFrameCount = 40, isDebuff = true, hideDuration = true, showDispelIcon = true, dispelIconSize = 10 },
-                { key = "debuffs", filter = "HARMFUL|!RAID_PLAYER_DISPELLABLE", size = GW.settings.unitframes.party.auraIconSize, maxFrameCount = 40, isDebuff = true, hideDuration = true },
-                { key = "importantDebuffsDispellable", filter = "HARMFUL|RAID_PLAYER_DISPELLABLE", candidateFilters = { isBossAura = true }, size = GW.settings.unitframes.party.auraIconSize, maxFrameCount = 0, isDebuff = true, hideDuration = true, showDispelIcon = true, dispelIconSize = 10 },
-                { key = "importantDebuffs", filter = "HARMFUL|!RAID_PLAYER_DISPELLABLE", candidateFilters = { isBossAura = true }, size = GW.settings.unitframes.party.auraIconSize, maxFrameCount = 0, isDebuff = true, hideDuration = true },
-            },
-        })
-    else
-        GW.LoadAuras(frame)
-    end
-
-    RegisterStateDriver(frame, "visibility", ("[@raid6,exists][@%s,noexists] hide;show"):format(registerUnit))
-    frame:EnableMouse(true)
-    frame:RegisterForClicks("AnyUp")
-    frame:SetScript("OnLeave", GameTooltip_Hide)
-    frame:SetScript("OnEnter", function()
-        GameTooltip_SetDefaultAnchor(GameTooltip, UIParent)
-        GameTooltip:SetUnit(frame.gwUnit)
-        GameTooltip:Show()
-    end)
-    GW.AddToClique(frame)
-    frame.health:SetStatusBarColor(GW.Colors.UnitFrameReactionColors.Friendly:GetRGB())
-    -- the aggro glow of the portrait background, in light
-    frame.targetGlow = frame:CreateTexture(nil, "BACKGROUND", nil, 1)
-    frame.targetGlow:SetAllPoints(frame.portraitBackground)
-    frame.targetGlow:SetTexture("Interface/AddOns/GW2_UI/textures/party/portrait-selected.png")
-    frame.targetGlow:SetTexCoord(0, 0.828, 0, 0.6640625)
-    frame.targetGlow:SetAlpha(0)
-    for _, ev in ipairs({ "GROUP_ROSTER_UPDATE", "PARTY_MEMBER_DISABLE", "PARTY_MEMBER_ENABLE", "READY_CHECK", "READY_CHECK_CONFIRM", "READY_CHECK_FINISHED", "PLAYER_TARGET_CHANGED", "INCOMING_RESURRECT_CHANGED", "PORTRAITS_UPDATED", "PLAYER_ENTERING_WORLD", "PLAYER_ROLES_ASSIGNED" }) do
-        frame:RegisterEvent(ev)
-    end
-    RegisterPartyUnitEvents(frame, FRAME_UNIT_EVENTS, registerUnit)
-    frame:SetScript("OnEvent", frame.OnEvent)
-
-    if GW.isModern then
-        frame:RegisterEvent("INCOMING_SUMMON_CHANGED")
-    end
-
-    -- 12.1: private auras no longer need their own anchors —
-    -- the AuraContainer shows them as part of the regular debuffs
-
-    frame:OnEvent("load")
-
-    tinsert(partyFrames, frame)
-end
-
 local function TogglePartyPreview()
-    if previewMode then
-        for i, frame in ipairs(partyFrames) do
-            local unit = GetPartyUnit(i)
-            local petUnit = GetPartyPetUnit(i)
-            frame.gwUnit = unit
-            frame.guid = UnitGUID(unit)
-            frame:SetAttribute("unit", unit)
-            local vis = (i == 1 and GW.settings.unitframes.party.showPlayer) and
-                ("[@raid6,exists][@%s,noexists] hide;show"):format("party1") or
-                ("[@raid6,exists][@%s,noexists] hide;show"):format(unit)
-            RegisterStateDriver(frame, "visibility", vis)
-            frame:OnEvent("load")
-            frame.PetFrame.gwUnit = petUnit
-            frame.PetFrame.guid = UnitGUID(petUnit)
-            frame.PetFrame:SetAttribute("unit", petUnit)
-            if GW.settings.unitframes.party.showPets then
-                RegisterStateDriver(frame.PetFrame, "visibility", ("[group:raid] hide; [group:party,@%s,exists] show; hide"):format(petUnit))
-            else
-                RegisterStateDriver(frame.PetFrame, "visibility", "hide")
-            end
-            frame.PetFrame:OnEvent("load")
-
-            if i == 5 and not GW.settings.unitframes.party.showPlayer then
-                RegisterStateDriver(frame, "visibility", "hide")
-                RegisterStateDriver(frame.PetFrame, "visibility", "hide")
-            end
-        end
-        previewMode = false
-    else
-        for i, frame in ipairs(partyFrames) do
-            frame.gwUnit = "player"
-            frame.guid = GW.myguid
-            frame:SetAttribute("unit", "player")
-            RegisterStateDriver(frame, "visibility", "show")
-            frame:OnEvent("load")
-            if GW.settings.unitframes.party.showPets then
-                frame.PetFrame.gwUnit = "player"
-                frame.PetFrame.guid = GW.myguid
-                frame.PetFrame:SetAttribute("unit", "player")
-                RegisterStateDriver(frame.PetFrame, "visibility", "show")
-                frame.PetFrame:OnEvent("load")
-            end
-            if i == 5 and not GW.settings.unitframes.party.showPlayer then
-                RegisterStateDriver(frame, "visibility", "hide")
-                RegisterStateDriver(frame.PetFrame, "visibility", "hide")
-            end
-        end
-        previewMode = true
+    if InCombatLockdown() or not partyHeader then return end
+    previewMode = not previewMode
+    if not previewMode then
+        ApplyPartyPreview()
+        UpdatePetVisibility()
     end
+    UpdatePlayerInPartySetting(GW.settings.groupFrames.enabled and GW.settings.groupFrames.party.enabled)
 end
 GW.TogglePartyPreview = TogglePartyPreview
 GW.IsPartyFramesPreviewActive = function() return previewMode end
 
+local PARTY_FRAME_LOOK_KEYS = {"portraitBackground", "portrait", "iconbg", "classicon", "level", "name", "healthContainer", "powerbar", "auras"}
+
+local function UpdatePartyHealth(self)
+    self:UpdateHealthBar()
+    self.health:SetStatusBarColor((UnitIsConnected(self.gwUnit) and GW.Colors.UnitFrameReactionColors.Friendly or GW.Colors.UnitFrameDisconnected):GetRGB())
+end
+
+local function UpdatePartyHealthPrediction(self, event)
+    if event ~= "UNIT_HEALTH" and event ~= "UNIT_MAXHEALTH" and event ~= "UNIT_HEALTH_FREQUENT" then
+        UpdatePartyHealth(self)
+    end
+end
+
+local function UpdatePartyPower(self)
+    self:UpdatePowerBar()
+end
+
+local function UpdatePartyFrame(self)
+    self.gwUnit = self.__unit
+    self:UpdateAwayData()
+    self:UpdatePortrait()
+    self:UpdateTargetGlow()
+    ForceUpdateAuras(self)
+end
+
+local function SetupPartyAuras(frame, size)
+    frame.auras.FilterAura = FilterAura
+    frame.auras.SetPosition = AuraSetPoint
+    frame.auras.smallSize = size
+    frame.auras.bigSize = size
+    frame.auras.hideDuration = true
+    if not GW.isModern then
+        GW.LoadAuras(frame)
+        frame:RegisterEvent("UNIT_AURA", GW.UpdateBuffLayout)
+        return
+    end
+    frame.aurasContainer = GW.CreateUnitAuraContainer({
+        groupFrame = true,
+        pandemicEnabled = function() return GW.settings.unitframes.party.pandemicHighlight end,
+        dispelIconEnabled = function() return GW.settings.unitframes.party.dispelIcon end,
+        newAuraAnimation = false,
+        parent = frame,
+        tooltipAnchor = { "ANCHOR_BOTTOMLEFT", -5, -5 },
+        elementSpacing = -1,
+        lineSpacing = 2,
+        onSettingsRefresh = function() ForceUpdateAuras(frame) end,
+        -- disjoint pairs along RAID_PLAYER_DISPELLABLE, UpdatePartyAuraContainer turns them on and off
+        groups = {
+            { key = "buffs", filter = "HELPFUL", size = size, maxFrameCount = 32, hideDuration = true, showPandemic = true },
+            { key = "debuffsDispellable", filter = "HARMFUL|RAID_PLAYER_DISPELLABLE", size = size, maxFrameCount = 40, isDebuff = true, hideDuration = true, showDispelIcon = true, dispelIconSize = 10 },
+            { key = "debuffs", filter = "HARMFUL|!RAID_PLAYER_DISPELLABLE", size = size, maxFrameCount = 40, isDebuff = true, hideDuration = true },
+            { key = "importantDebuffsDispellable", filter = "HARMFUL|RAID_PLAYER_DISPELLABLE", candidateFilters = { isBossAura = true }, size = size, maxFrameCount = 0, isDebuff = true, hideDuration = true, showDispelIcon = true, dispelIconSize = 10 },
+            { key = "importantDebuffs", filter = "HARMFUL|!RAID_PLAYER_DISPELLABLE", candidateFilters = { isBossAura = true }, size = size, maxFrameCount = 0, isDebuff = true, hideDuration = true },
+        },
+    })
+end
+
+local PARTY_STATUS_EVENTS = {"UNIT_PHASE", "UNIT_CONNECTION", "UNIT_THREAT_SITUATION_UPDATE", "INCOMING_RESURRECT_CHANGED", "PARTY_MEMBER_ENABLE", "PARTY_MEMBER_DISABLE", GW.isModern and "INCOMING_SUMMON_CHANGED" or nil}
+local PARTY_PORTRAIT_EVENTS = {"UNIT_PORTRAIT_UPDATE", "UNIT_MODEL_CHANGED", "UNIT_PHASE", "UNIT_CONNECTION"}
+
+local function PartyFrameOnEnter(self)
+    GameTooltip_SetDefaultAnchor(GameTooltip, UIParent)
+    GameTooltip:SetUnit(self.__unit)
+    GameTooltip:Show()
+end
+
+-- oUF turns every child frame of a header button into an oUF object (the pet), so the look sits in a plain frame made here
+local function StylePartyFrame(self, unit)
+    self.isPet = self.isChild
+    local look = CreateFrame("Frame", self:GetName() .. "Look", self, "GwParty" .. (self.isPet and "Pet" or "") .. "FrameLook" .. (GW.isModern and "Modern" or "") .. "Template")
+    look:SetAllPoints()
+    for _, key in ipairs(PARTY_FRAME_LOOK_KEYS) do
+        self[key] = look[key]
+    end
+    Mixin(self, GwUnitHealthbarMixin, GwPartyFrameMixin, GwUnitPowerbarMixin)
+    self.gwUnit = unit
+    ApplyPartyFrameSettings(self)
+    SetupPartyFrameLook(self)
+    self:ApplyTextTags()
+    SetupPartyAuras(self, GW.settings.unitframes.party.auraIconSize - (self.isPet and 6 or 0))
+
+    self.Health = self.health
+    self.Health.Override = UpdatePartyHealth
+    self.HealthPrediction = {Override = UpdatePartyHealthPrediction, UpdateSize = GW.NoOp}
+    self.Power = self.powerbar
+    self.Power.frequentUpdates = true
+    self.Power.Override = UpdatePartyPower
+    self.PreUpdate = UpdatePartyFrame
+
+    self:RegisterForClicks("AnyUp")
+    self:SetScript("OnEnter", PartyFrameOnEnter)
+    self:SetScript("OnLeave", GameTooltip_Hide)
+    if self.isPet then return end
+
+    self.targetGlow = look:CreateTexture(nil, "BACKGROUND", nil, 1)
+    self.targetGlow:SetAllPoints(self.portraitBackground)
+    self.targetGlow:SetTexture("Interface/AddOns/GW2_UI/textures/party/portrait-selected.png")
+    self.targetGlow:SetTexCoord(0, 0.828, 0, 0.6640625)
+    self.targetGlow:SetAlpha(0)
+
+    for _, event in ipairs(PARTY_STATUS_EVENTS) do
+        self:RegisterEvent(event, self.UpdateAwayData)
+    end
+    for _, event in ipairs(PARTY_PORTRAIT_EVENTS) do
+        self:RegisterEvent(event, self.UpdatePortrait)
+    end
+    self:RegisterEvent("PORTRAITS_UPDATED", self.UpdatePortrait, true)
+    self:RegisterEvent("READY_CHECK", self.UpdateAwayData, true)
+    self:RegisterEvent("READY_CHECK_CONFIRM", self.UpdateAwayData, true)
+    self:RegisterEvent("READY_CHECK_FINISHED", self.OnReadyCheckFinished, true)
+    self:RegisterEvent("PLAYER_TARGET_CHANGED", self.UpdateTargetGlow, true)
+end
+
 local function LoadPartyFrames()
     GW.CreateRaidControlFrame()
 
-    for i = 1, MAX_PARTY_MEMBERS + 1 do
-        CreatePartyFrame(i, GW.settings.unitframes.party.showPlayer and (i == 1))
-    end
+    GW.oUF:RegisterStyle("GW2_Party", StylePartyFrame)
+    GW.oUF:SetActiveStyle("GW2_Party")
+    partyHeader = GW.oUF:SpawnHeader("GW2_PartyFrameHeader", nil, "showParty", true)
+    partyHeader:SetAttribute("template", partyHeader:GetAttribute("template") .. ", GwPartyHeaderUnitTemplate")
+    RegisterMovableFrame(partyHeader, PARTY, "unitframes.party", "Unitframe,Group", {PARTY_FRAME_WIDTH, PARTY_FRAME_HEIGHT})
+    partyHeader:ClearAllPoints()
+    partyHeader:SetPoint("TOPLEFT", partyHeader.gwMover)
+
+    -- creates all five buttons now, the header cannot make new ones in combat
+    partyHeader:Show()
+    partyHeader:SetAttribute("startingIndex", -4)
+    partyHeader:SetAttribute("startingIndex", 1)
 
     UpdatePlayerInPartySetting(GW.settings.groupFrames.enabled and GW.settings.groupFrames.party.enabled)
+    UpdatePetVisibility()
 end
 GW.LoadPartyFrames = LoadPartyFrames

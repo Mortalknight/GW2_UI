@@ -219,7 +219,7 @@ end
 
 local function GroupPreviewFrames(kind)
     if kind == "partyFrames" then
-        return {GwPartyFrame1, GwPartyFrame2, GwPartyFrame3, GwPartyFrame4, GwPartyFrame5}
+        return {GW2_PartyFrameHeader}
     end
     return {kind and GW.GridGroupHeaders and GW.GridGroupHeaders[kind]}
 end

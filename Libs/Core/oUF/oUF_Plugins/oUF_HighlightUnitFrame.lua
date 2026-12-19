@@ -55,6 +55,7 @@ local function OnLeave(self)
 end
 
 local function Enable(self)
+    if not self.highlightBorder then return end
     self:RegisterEvent("PLAYER_TARGET_CHANGED", Update, true)
 
     if not hooked[self] then

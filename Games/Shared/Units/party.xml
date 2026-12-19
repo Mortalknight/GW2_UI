@@ -1,7 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
 ..\FrameXML\UI.xsd">
 
-    <Button name="GwPartyFrameTemplate" frameStrata="LOW" toplevel="true" parent="UIParent" inherits="SecureUnitButtonTemplate" virtual="true" mixin="GwUnitHealthbarMixin,GwPartyFrameMixin,GwUnitPowerbarMixin">
+    <Frame name="GwPartyFrameLookTemplate" virtual="true">
         <Size x="82" y="80"></Size>
         <Anchors>
             <Anchor point="TOPLEFT"></Anchor>
@@ -89,9 +89,9 @@
                 </Anchors>
             </Frame>
         </Frames>
-    </Button>
+    </Frame>
 
-    <Button name="GwPartyFrameModernTemplate" frameStrata="LOW" toplevel="true" parent="UIParent" inherits="SecureUnitButtonTemplate,PingableUnitFrameTemplate" virtual="true" mixin="GwUnitHealthbarMixin,GwPartyFrameMixin,GwUnitPowerbarMixin">
+    <Frame name="GwPartyFrameLookModernTemplate" virtual="true">
         <Size x="82" y="80"></Size>
         <Anchors>
             <Anchor point="TOPLEFT"></Anchor>
@@ -179,9 +179,21 @@
                 </Anchors>
             </Frame>
         </Frames>
+    </Frame>
+
+    <Button name="GwPartyHeaderUnitTemplate" virtual="true">
+        <Size x="82" y="80"/>
+        <Frames>
+            <Button name="$parentPet" parentKey="PetFrame" inherits="SecureUnitButtonTemplate,PingableUnitFrameTemplate">
+                <Size x="65" y="15"/>
+                <Attributes>
+                    <Attribute name="unitsuffix" type="string" value="pet"/>
+                </Attributes>
+            </Button>
+        </Frames>
     </Button>
 
-    <Button name="GwPartyPetFrameTemplate" frameStrata="LOW" toplevel="true" parent="UIParent" inherits="SecureUnitButtonTemplate" virtual="true" mixin="GwUnitHealthbarMixin,GwPartyFrameMixin,GwUnitPowerbarMixin">
+    <Frame name="GwPartyPetFrameLookTemplate" virtual="true">
         <Size x="65" y="15"></Size>
         <Anchors>
             <Anchor point="TOPLEFT"></Anchor>
@@ -232,9 +244,9 @@
                 </Anchors>
             </Frame>
         </Frames>
-    </Button>
+    </Frame>
 
-     <Button name="GwPartyPetFrameModernTemplate" frameStrata="LOW" toplevel="true" parent="UIParent" inherits="SecureUnitButtonTemplate,PingableUnitFrameTemplate" virtual="true" mixin="GwUnitHealthbarMixin,GwPartyFrameMixin,GwUnitPowerbarMixin">
+    <Frame name="GwPartyPetFrameLookModernTemplate" virtual="true">
         <Size x="65" y="15"></Size>
         <Anchors>
             <Anchor point="TOPLEFT"></Anchor>
@@ -285,6 +297,6 @@
                 </Anchors>
             </Frame>
         </Frames>
-    </Button>
+    </Frame>
 
 </Ui>
