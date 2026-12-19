@@ -72,6 +72,7 @@ local function updateButton(self, spellIdx)
         self:SetAttribute("type1", "spell")
         self:SetAttribute("type2", "spell")
         self:SetAttribute("spell", spellBookItemInfo and spellBookItemInfo.spellID)
+        self:SetAttribute("gwopens", spellBookItemInfo and C_TradeSkillUI.CanTradeSkillShowCraftingUI(spellBookItemInfo.spellID) or nil)
         self:Enable()
         self:SetAlpha(1)
     else
@@ -83,6 +84,7 @@ local function updateButton(self, spellIdx)
         self:SetAttribute("type1", nil)
         self:SetAttribute("type2", nil)
         self:SetAttribute("spell", nil)
+        self:SetAttribute("gwopens", nil)
         self:Disable()
         self:SetAlpha(0)
     end
@@ -149,6 +151,8 @@ local function updateOverview(fmOverview)
             fm.btn2:Show()
             updateButton(fm.btn1, num and num >= 1 and offset + 1 or nil)
             updateButton(fm.btn2, num and num >= 2 and offset + 2 or nil)
+            fm.btn1:SetAttribute("gwskill", profId)
+            fm.btn2:SetAttribute("gwskill", profId)
 
             local p = profId and profs[profId .. ""]
             if p and p.atlas then
@@ -269,6 +273,26 @@ local craftingContainer
 local fmOverview
 local fmMenu
 
+-- in combat the views only switch through the secure snippets below,
+-- a click on the open profession is dropped, its cast would close it again
+local SHOW_CRAFTING = [=[
+    if not self:GetAttribute("gwopens") then return end
+    local skill = self:GetAttribute("gwskill")
+    if owner:GetFrameRef("professions"):IsShown() and owner:GetAttribute("gwopenskill") == skill then
+        return false
+    end
+    owner:GetFrameRef("overview"):Hide()
+    owner:GetFrameRef("crafting"):Show()
+    owner:SetAttribute("gwopenskill", skill)
+]=]
+
+local function MarkActiveTab(skillLine)
+    fmMenu.overviewMenu.activeTexture:SetShown(not skillLine)
+    for _, tab in ipairs(ProfessionsFrame.rightProfessionTabs) do
+        tab.activeTexture:SetShown(skillLine ~= nil and tab.skillLine == skillLine)
+    end
+end
+
 local function ShowOverviewView()
     if InCombatLockdown() then
         GW.CombatQueue:Queue("gw_professions_view", ShowOverviewView)
@@ -276,10 +300,7 @@ local function ShowOverviewView()
     end
     craftingContainer:Hide()
     fmOverview:Show()
-    fmMenu.overviewMenu.activeTexture:Show()
-    for _, tab in ipairs(ProfessionsFrame.rightProfessionTabs) do
-        tab.activeTexture:Hide()
-    end
+    MarkActiveTab()
 end
 
 local function ShowCraftingView()
@@ -289,12 +310,8 @@ local function ShowCraftingView()
     end
     fmOverview:Hide()
     craftingContainer:Show()
-    fmMenu.overviewMenu.activeTexture:Hide()
     local info = Professions.GetProfessionInfo()
-    local skillLine = info.parentProfessionID or info.professionID
-    for _, tab in ipairs(ProfessionsFrame.rightProfessionTabs) do
-        tab.activeTexture:SetShown(tab.skillLine == skillLine)
-    end
+    MarkActiveTab(info.parentProfessionID or info.professionID)
 end
 
 local function SetContainerParent(frame, container)
@@ -676,15 +693,17 @@ local function IsOpenProfession(tab)
     return ProfessionsFrame:IsShown() and base and base.professionID == tab.skillLine
 end
 
--- attributes are prepared out of combat: casting the open profession would toggle it closed
 local function UpdateCastOverlay(tab)
     if InCombatLockdown() then return end
     local info = tab.spellOffsetIndex and C_SpellBook.GetSpellBookItemInfo(tab.spellOffsetIndex + 1, Enum.SpellBookSpellBank.Player)
     tab.gwCast:SetAttribute("spell", info and info.spellID)
-    tab.gwCast:SetAttribute("type", IsOpenProfession(tab) and "gwnone" or "spell")
+    tab.gwCast:SetAttribute("gwskill", tab.skillLine)
 end
 
 local function UpdateCastOverlays()
+    if InCombatLockdown() then return end
+    local base = ProfessionsFrame:IsShown() and C_TradeSkillUI.GetBaseProfessionInfo()
+    fmMenu.overviewMenu:SetAttribute("gwopenskill", base and base.professionID)
     for _, tab in ipairs(ProfessionsFrame.rightProfessionTabs) do
         UpdateCastOverlay(tab)
     end
@@ -774,11 +793,18 @@ local function AdoptProfessionTab(tab)
     tab.gwCast:SetAllPoints()
     tab.gwCast:RegisterForClicks("AnyUp", "AnyDown")
     tab.gwCast:SetAttribute("type", "spell")
+    tab.gwCast:SetAttribute("gwopens", true)
+    SecureHandlerWrapScript(tab.gwCast, "OnClick", fmMenu.overviewMenu, SHOW_CRAFTING)
     tab.gwCast:SetScript("PreClick", function(self, _, down)
         if InCombatLockdown() or down ~= GetCVarBool("ActionButtonUseKeyDown") or IsOpenProfession(tab) then return end
         self:SetAttribute("type", C_TradeSkillUI.OpenTradeSkill(tab.skillLine) and "gwnone" or "spell")
     end)
-    tab.gwCast:SetScript("PostClick", function()
+    tab.gwCast:SetScript("PostClick", function(self)
+        if InCombatLockdown() then
+            MarkActiveTab(tab.skillLine)
+            return
+        end
+        self:SetAttribute("type", "spell")
         if ProfessionsFrame:IsShown() then
             ShowCraftingView()
         end
@@ -864,7 +890,9 @@ local function LoadProfessions(tabContainer)
     craftingContainer = CreateFrame("Frame", "GwProfessionsCrafting", tabContainer, "GwProfessionsOverview")
     craftingContainer:Hide()
     craftingContainer:SetScript("OnHide", function()
-        ProfessionsFrame:Hide()
+        if not InCombatLockdown() then
+            ProfessionsFrame:Hide()
+        end
     end)
     tabContainer:HookScript("OnShow", function()
         if not ProfessionsFrame:IsShown() then
@@ -872,20 +900,36 @@ local function LoadProfessions(tabContainer)
         end
     end)
 
-    fmMenu.overviewMenu = CreateFrame("Button", nil, fmMenu, "GwCharacterPanelMenuButtonTemplate")
+    fmMenu.overviewMenu = CreateFrame("Button", nil, fmMenu, "SecureHandlerClickTemplate,GwCharacterPanelMenuButtonTemplate")
     fmMenu.overviewMenu:SetText(OVERVIEW)
     fmMenu.overviewMenu:GetFontString():GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Header)
     fmMenu.overviewMenu:ClearAllPoints()
     fmMenu.overviewMenu:SetPoint("TOPLEFT", fmMenu, "TOPLEFT")
-    fmMenu.overviewMenu:SetScript("OnClick", function()
-        ProfessionsFrame:Hide()
-        ShowOverviewView()
-    end)
+    fmMenu.overviewMenu:SetFrameRef("overview", fmOverview)
+    fmMenu.overviewMenu:SetFrameRef("crafting", craftingContainer)
+    fmMenu.overviewMenu:SetAttribute("_onclick", [=[
+        self:GetFrameRef("professions"):Hide()
+        self:GetFrameRef("crafting"):Hide()
+        self:GetFrameRef("overview"):Show()
+        self:SetAttribute("gwopenskill", nil)
+    ]=])
+    fmMenu.overviewMenu:SetScript("PostClick", function() MarkActiveTab() end)
+    for _, fm in ipairs(fmOverview.profs) do
+        for _, btn in ipairs({fm.btn1, fm.btn2}) do
+            SecureHandlerWrapScript(btn, "OnClick", fmMenu.overviewMenu, SHOW_CRAFTING)
+            btn:SetScript("PostClick", function(self)
+                if InCombatLockdown() and self:GetAttribute("gwopens") then
+                    MarkActiveTab(fm.profId)
+                end
+            end)
+        end
+    end
     CharacterMenuButton_OnLoad(fmMenu.overviewMenu, false)
     fmMenu.overviewMenu.activeTexture:Show()
 
     -- loaded at login so the tabs exist before the first open
     C_AddOns.LoadAddOn("Blizzard_Professions")
+    fmMenu.overviewMenu:SetFrameRef("professions", ProfessionsFrame)
     EmbedProfessionsFrame()
 end
 GW.LoadProfessions = LoadProfessions

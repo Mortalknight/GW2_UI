@@ -18,6 +18,7 @@ addChange("13.1.0", {
     {GW.Enum.ChangelogType.feature, [=[Micro menu: the legacy tooltip shows the free and spent points of each tree, the collections tooltip shows the category icons]=]},
     {GW.Enum.ChangelogType.change, [=[Group frames: the country flag text block is gone, its realm data was outdated]=]},
     {GW.Enum.ChangelogType.bug, [=[Micro menu: the game menu tooltip no longer makes the game stutter every second]=]},
+    {GW.Enum.ChangelogType.bug, [=[Professions: the professions and the summary in the hero panel can be opened in combat]=]},
 })
 
 addChange("13.0.0", {
