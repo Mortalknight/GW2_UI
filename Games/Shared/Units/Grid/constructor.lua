@@ -394,8 +394,8 @@ end
 local function GetHeaderVisibility(profile)
     if profile == "raid40" or profile == "raid25" or profile == "raid10" then
         return BuildRaidGridVisibility(profile)
-    elseif profile == "raidPet" then
-        return GW.settings.groupFrames.raidPet.enabled and profiles.raidPet.visibility or "hide"
+    elseif profile == "raidPet" or profile == "partyPet" then
+        return GW.settings.groupFrames[profile].enabled and profiles[profile].visibility or "hide"
     elseif profile == "maintank" then
         return GW.settings.groupFrames.maintank.enabled and profiles.maintank.visibility or "hide"
     end
@@ -421,12 +421,12 @@ local function UpdateGroupVisibility(header, profile, enabled)
             local group = header.groups[i]
             if group then
                 if enabled then
-                    -- register the correct visibility state driver
-                    if numGroups > 1 then
-                        local groupVisibility = visibilityToUseForGroups
-                        if i > 1 and raidWideSorting then
-                            groupVisibility = "hide"
-                        end
+                    -- also single groups, the "hide" from turning the grid off must go again
+                    local groupVisibility = visibilityToUseForGroups
+                    if i > 1 and raidWideSorting then
+                        groupVisibility = "hide"
+                    end
+                    if groupVisibility then
                         RegisterStateDriver(group, "visibility", groupVisibility)
                     end
                 else
@@ -591,9 +591,9 @@ local function UpdateGridHeaderVisibility(header, profile)
         elseif profile == "raid10" then
             GW.ToggleMover(header.gwMover, GW.settings.groupFrames.raid10.enabled)
             UpdateGroupVisibility(header, profile, GW.settings.groupFrames.raid10.enabled)
-        elseif profile == "raidPet" then
-            GW.ToggleMover(header.gwMover, GW.settings.groupFrames.raidPet.enabled)
-            UpdateGroupVisibility(header, profile, GW.settings.groupFrames.raidPet.enabled)
+        elseif profile == "raidPet" or profile == "partyPet" then
+            GW.ToggleMover(header.gwMover, GW.settings.groupFrames[profile].enabled)
+            UpdateGroupVisibility(header, profile, GW.settings.groupFrames[profile].enabled)
         elseif profile == "maintank" then
             GW.ToggleMover(header.gwMover, GW.settings.groupFrames.maintank.enabled)
             UpdateGroupVisibility(header, profile, GW.settings.groupFrames.maintank.enabled)

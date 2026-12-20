@@ -21,6 +21,7 @@ addChange("13.1.0", {
     {GW.Enum.ChangelogType.change, [=[Group frames: the country flag text block is gone, its realm data was outdated]=]},
     {GW.Enum.ChangelogType.bug, [=[Micro menu: the game menu tooltip no longer makes the game stutter every second]=]},
     {GW.Enum.ChangelogType.bug, [=[Professions: the professions and the summary in the hero panel can be opened in combat]=]},
+    {GW.Enum.ChangelogType.bug, [=[Group frames: the party pet grid hides right away when it is turned off, not only after a reload]=]},
 })
 
 addChange("13.0.0", {
