@@ -386,6 +386,7 @@ L["Level (ascending)"] = "Level (Ascending)"
 L["Level (descending)"] = "Level (Descending)"
 L["Name (descending)"] = "Name (Descending)"
 L["A list of auras that should never be shown."] = true
+L["Blizzard does not allow ignoring most debuffs on friendly units or buffs on enemies."] = true
 L["Missing Buffs"] = true
 L["A list of buffs that should only be shown when they are missing."] = true
 L["Show Aura Tooltips"] = true

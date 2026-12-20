@@ -157,7 +157,7 @@ local function LoadPlayerPanel(sWindow)
 
     -- AURAS
     p_player_aura:AddOption(ENABLE, L["Move and resize the player auras."], {getterSetter = "playerAuras.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
-    p_player_aura:AddOptionSpellList(L["Ignored Auras"], L["A list of auras that should never be shown."], { getterSetter = "playerAuras.ignoredAuras", callback = function()
+    p_player_aura:AddOptionSpellList(L["Ignored Auras"], GW.IgnoredAurasDesc, { getterSetter = "playerAuras.ignoredAuras", callback = function()
         GW.UpdateAuraHeader(GW2UIPlayerBuffs)
         GW.UpdateAuraHeader(GW2UIPlayerDebuffs)
     end, dependence = {["playerAuras.enabled"] = true}, hidden = not GW.isModern})

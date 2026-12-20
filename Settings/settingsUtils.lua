@@ -522,6 +522,8 @@ function GwSettingsPanelMixin:AddOptionSpellList(name, desc, values)
     return opt
 end
 
+GW.IgnoredAurasDesc = L["A list of auras that should never be shown."] .. (GW.isModern and "\n" .. L["Blizzard does not allow ignoring most debuffs on friendly units or buffs on enemies."] or "")
+
 -- ID list with its own lookup: like the spell list, but values.resolveEntry(id, storedValue) names the entry
 -- ({name, iconID or atlas}, nil for an invalid id) and values.entryTooltip(tooltip, id, storedValue) fills the
 -- row tooltip. The stored value may carry the name (the entry is added from where it is known).

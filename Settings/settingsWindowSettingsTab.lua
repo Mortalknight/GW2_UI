@@ -1559,6 +1559,7 @@ GW.SettingsRows = {
     CreateOrGetOptionWidget = CreateOrGetOptionWidget,
     StashWidget = StashWidget,
     PackOptionsIntoRows = PackOptionsIntoRows,
+    GetOptionRowExtent = GetOptionRowExtent,
     GetPackedRowExtent = GetPackedRowExtent,
     NeedsFullRowWidth = NeedsFullRowWidth,
     AnchorLeftHalf = AnchorLeftHalf,

@@ -238,8 +238,8 @@ local function VisibilitySignature(opts)
             local ok, visible = pcall(opt.isVisible)
             parts[#parts + 1] = (not ok or visible) and "1" or "0"
         end
-        if opt.optionType == "tagDesigner" and opt.__widget then
-            parts[#parts + 1] = math.floor(opt.__widget:GetHeight())
+        if opt.optionType == "tagDesigner" then
+            parts[#parts + 1] = math.floor(S.GetOptionRowExtent(opt))
         end
     end
     return table.concat(parts)

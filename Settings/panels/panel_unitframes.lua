@@ -250,7 +250,7 @@ local function LoadTargetPanel(sWindow)
         triState = GW.isModern,
         groupHeaderName = AURAS}
     )
-    pPlayerPet:AddOptionSpellList(L["Ignored Auras"], L["A list of auras that should never be shown."], { getterSetter = "unitframes.pet.ignoredAuras", callback = function() GwPlayerPetFrame:UpdateSettings() end, dependence = {["unitframes.pet.enabled"] = true}, groupHeaderName = AURAS})
+    pPlayerPet:AddOptionSpellList(L["Ignored Auras"], GW.IgnoredAurasDesc, { getterSetter = "unitframes.pet.ignoredAuras", callback = function() GwPlayerPetFrame:UpdateSettings() end, dependence = {["unitframes.pet.enabled"] = true}, groupHeaderName = AURAS})
     pPlayerPet:AddOptionDropdown(L["Aura Sorting"], L["Set the sorting order of the auras."], {
         getterSetter = "unitframes.pet.auraSort", callback = function() GwPlayerPetFrame:UpdateSettings() end, optionsList = {"DEFAULT", "EXPIRATION_ASC", "EXPIRATION_DESC", "NAME_ASC", "NAME_DESC"}, optionNames = {DEFAULT, L["Remaining time (ascending)"], L["Remaining time (descending)"], L["Name (ascending)"], L["Name (descending)"]}, dependence = {["unitframes.pet.enabled"] = true}, groupHeaderName = AURAS, hidden = not GW.isModern
     })
@@ -317,7 +317,7 @@ local function LoadTargetPanel(sWindow)
     )
     p_target:AddOptionSlider(GW.isModern and L["Buff size"] or L["Aura size"], nil, { getterSetter = "unitframes.target.auraSmallSize", callback = function() GwTargetUnitFrame:ToggleSettings() end, min = 10, max = 40, decimalNumbers = 0, step = 1, groupHeaderName = AURAS, dependence = {["unitframes.target.enabled"] = true}})
     p_target:AddOptionSlider(GW.isModern and L["Debuff size"] or L["Own aura size"], nil, { getterSetter = "unitframes.target.auraBigSize", callback = function() GwTargetUnitFrame:ToggleSettings() end, min = 10, max = 40, decimalNumbers = 0, step = 1, groupHeaderName = AURAS, dependence = {["unitframes.target.enabled"] = true}})
-    p_target:AddOptionSpellList(L["Ignored Auras"], L["A list of auras that should never be shown."], { getterSetter = "unitframes.target.ignoredAuras", callback = function() GwTargetUnitFrame:ToggleSettings() end, dependence = {["unitframes.target.enabled"] = true}, groupHeaderName = AURAS})
+    p_target:AddOptionSpellList(L["Ignored Auras"], GW.IgnoredAurasDesc, { getterSetter = "unitframes.target.ignoredAuras", callback = function() GwTargetUnitFrame:ToggleSettings() end, dependence = {["unitframes.target.enabled"] = true}, groupHeaderName = AURAS})
     p_target:AddOptionDropdown(L["Aura Sorting"], L["Set the sorting order of the auras."], {
         getterSetter = "unitframes.target.auraSort", callback = function() GwTargetUnitFrame:ToggleSettings() end, optionsList = {"DEFAULT", "EXPIRATION_ASC", "EXPIRATION_DESC", "NAME_ASC", "NAME_DESC"}, optionNames = {DEFAULT, L["Remaining time (ascending)"], L["Remaining time (descending)"], L["Name (ascending)"], L["Name (descending)"]}, dependence = {["unitframes.target.enabled"] = true}, groupHeaderName = AURAS, hidden = not GW.isModern
     })
@@ -417,7 +417,7 @@ local function LoadTargetPanel(sWindow)
     )
     p_focus:AddOptionSlider(GW.isModern and L["Buff size"] or L["Aura size"], nil, { getterSetter = "unitframes.focus.auraSmallSize", callback = function() GwFocusUnitFrame:ToggleSettings() end, min = 10, max = 40, decimalNumbers = 0, step = 1, groupHeaderName = AURAS, dependence = {["unitframes.focus.enabled"] = true}})
     p_focus:AddOptionSlider(GW.isModern and L["Debuff size"] or L["Own aura size"], nil, { getterSetter = "unitframes.focus.auraBigSize", callback = function() GwFocusUnitFrame:ToggleSettings() end, min = 10, max = 40, decimalNumbers = 0, step = 1, groupHeaderName = AURAS, dependence = {["unitframes.focus.enabled"] = true}})
-    p_focus:AddOptionSpellList(L["Ignored Auras"], L["A list of auras that should never be shown."], { getterSetter = "unitframes.focus.ignoredAuras", callback = function() GwFocusUnitFrame:ToggleSettings() end, dependence = {["unitframes.focus.enabled"] = true}, groupHeaderName = AURAS})
+    p_focus:AddOptionSpellList(L["Ignored Auras"], GW.IgnoredAurasDesc, { getterSetter = "unitframes.focus.ignoredAuras", callback = function() GwFocusUnitFrame:ToggleSettings() end, dependence = {["unitframes.focus.enabled"] = true}, groupHeaderName = AURAS})
     p_focus:AddOptionDropdown(L["Aura Sorting"], L["Set the sorting order of the auras."], {
         getterSetter = "unitframes.focus.auraSort", callback = function() GwFocusUnitFrame:ToggleSettings() end, optionsList = {"DEFAULT", "EXPIRATION_ASC", "EXPIRATION_DESC", "NAME_ASC", "NAME_DESC"}, optionNames = {DEFAULT, L["Remaining time (ascending)"], L["Remaining time (descending)"], L["Name (ascending)"], L["Name (descending)"]}, dependence = {["unitframes.focus.enabled"] = true}, groupHeaderName = AURAS, hidden = not GW.isModern
     })
@@ -511,7 +511,7 @@ local function LoadTargetPanel(sWindow)
     party:AddOptionDropdown(L["Show Dispel Type Icon"], L["Shows the dispel type as a small icon in the corner of the aura - on every aura with a dispel type, or only on those your group can dispel."], {optionsList = {"OFF", "ALL", "DISPELLABLE"}, optionNames = {OFF, ALL, L["Only Dispellable"]},
         getterSetter = "unitframes.party.dispelIcon", callback = GW.UpdateAuraOptionRegions, dependence = {["unitframes.party.enabled"] = true, ["PARTY_GRID_REPLACES_FRAMES"] = false}, hidden = not GW.isModern, group = "playerAuras"
     })
-    party:AddOptionSpellList(L["Ignored Auras"], L["A list of auras that should never be shown."], { getterSetter = "unitframes.party.ignoredAuras", callback = GW.UpdatePartyFrames, dependence = {["unitframes.party.enabled"] = true, ["PARTY_GRID_REPLACES_FRAMES"] = false}, group = "playerAuras"})
+    party:AddOptionSpellList(L["Ignored Auras"], GW.IgnoredAurasDesc, { getterSetter = "unitframes.party.ignoredAuras", callback = GW.UpdatePartyFrames, dependence = {["unitframes.party.enabled"] = true, ["PARTY_GRID_REPLACES_FRAMES"] = false}, group = "playerAuras"})
     party:AddOption(L["Dungeon & Raid Debuffs"], L["Show important Dungeon & Raid debuffs"], {getterSetter = "unitframes.party.showRaidInstanceDebuffs", callback = GW.UpdatePartyFrames, dependence = {["unitframes.party.enabled"] = true, ["PARTY_GRID_REPLACES_FRAMES"] = false}, group = "playerAuras"})
     party:AddOption(L["Player frame in group"], L["Show your player frame as part of the group"], {getterSetter = "unitframes.party.showPlayer", callback = function() GW.UpdatePlayerInPartySetting() end, dependence = {["unitframes.party.enabled"] = true, ["PARTY_GRID_REPLACES_FRAMES"] = false}, group = "frameContent"})
     party:AddOption(COMPACT_UNIT_FRAME_PROFILE_DISPLAYPETS, nil, {getterSetter = "unitframes.party.showPets", callback = function() GW.UpdatePartyPetVisibility() end, dependence = {["unitframes.party.enabled"] = true, ["PARTY_GRID_REPLACES_FRAMES"] = false}, group = "frameContent"});

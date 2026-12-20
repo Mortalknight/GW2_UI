@@ -17,6 +17,7 @@ L[ [=[A |cFFFF0000major|r update is available.
 It's strongly recommended that you update.]=] ] = [=[Ein |cFFFF0000wichtiges|r Update ist verfügbar.
 Es wird dringend empfohlen, ein Update durchzuführen.]=]
 L["A list of auras that should never be shown."] = "Eine Liste von Aura-Namen, die nicht angezeigt werden sollen."
+L["Blizzard does not allow ignoring most debuffs on friendly units or buffs on enemies."] = "Blizzard erlaubt nicht, die meisten Debuffs auf freundlichen Einheiten oder Buffs auf Gegnern auszublenden."
 L["A list of buffs that should only be shown when they are missing."] = "Eine Liste von Aura-Namen, die nur angezeigt werden sollen, wenn sie fehlen."
 L["Action Button Labels"] = "Aktionsbuttonzuweisungen"
 L["Add timestamp to all messages"] = "Zeitstempel bei allen Nachrichten anzeigen"

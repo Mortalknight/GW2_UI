@@ -148,7 +148,7 @@ end
 -- follows the creation order
 local function CreateIgnoredAuraSection(panel, profile, ignoredSetting, dependence)
     panel:AddGroupHeader(L["Ignored Auras"])
-    panel:AddOptionSpellList(L["Ignored Auras"], L["A list of auras that should never be shown."], {getterSetter = ignoredSetting, callback = function() GW.UpdateGridSettings(profile) end, dependence = {["groupFrames.enabled"] = true, [dependence] = true}, groupHeaderName = L["Ignored Auras"]})
+    panel:AddOptionSpellList(L["Ignored Auras"], GW.IgnoredAurasDesc, {getterSetter = ignoredSetting, callback = function() GW.UpdateGridSettings(profile) end, dependence = {["groupFrames.enabled"] = true, [dependence] = true}, groupHeaderName = L["Ignored Auras"]})
 end
 
 local function CreateClassSortebalList(panel, setting, dependence)
