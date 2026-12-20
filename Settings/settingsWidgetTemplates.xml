@@ -443,4 +443,6 @@
         </Layers>
     </Frame>
 
+    <Frame name="GwFrameTemplate" virtual="true"/>
+
 </Ui>

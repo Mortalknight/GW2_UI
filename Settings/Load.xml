@@ -1,8 +1,7 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
     <Include file = "layouts.xml"/>
     <Include file = "settingsWidgetTemplates.xml"/>
-    <Include file = "settingsWindowSettingsTab.xml"/>
-    <Include file = "settingsWindowOverviewTab.xml"/>
+    <Include file = "settingsChangelog.xml"/>
     <Include file = "smallSettingFrame.xml"/>
 
     <Script file = "api.lua"/>
@@ -12,10 +11,10 @@
     <Script file = "layouts.lua"/>
     <Script file = "moveableFrameHandler.lua"/>
     <Script file = "settingsUtils.lua"/>
-    <Script file = "settingsWindowCredits.lua"/>
-    <Script file = "settingsWindowOverviewTab.lua"/>
-    <Script file = "settingsWindowProfilesTab.lua"/>
-    <Script file = "settingsWindowSettingsTab.lua"/>
+    <Script file = "settingsCredits.lua"/>
+    <Script file = "settingsChangelog.lua"/>
+    <Script file = "settingsProfiles.lua"/>
+    <Script file = "settingsWidgets.lua"/>
     <Script file = "settingsHubAreas.lua"/>
     <Script file = "settingsHub.lua"/>
     <Script file = "tagDesigner.lua"/>

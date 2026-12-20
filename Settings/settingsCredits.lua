@@ -3,7 +3,7 @@ local GW = select(2, ...)
 
 local L = GW.L
 
--- the credits page of the overview: the creator and the lead developer on their own cards, every other role on a
+-- the credits page of the settings menu: the creator and the lead developer on their own cards, every other role on a
 -- card with the names as chips, a thank you to the community at the bottom
 local TEXTURES = "Interface/AddOns/GW2_UI/textures/uistuff/"
 local PAD = 12
