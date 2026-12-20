@@ -53,7 +53,7 @@ local function sellJunk()
     if soldCount == 0 or SellJunkTicker and SellJunkTicker._remainingIterations == 1 then
         StopSelling()
         if totalPrice > 0 then
-            DEFAULT_CHAT_FRAME:AddMessage("|cffffedbaGW2 UI:|r " .. GW.L["Sold Junk for: %s"]:format(GW.FormatMoneyForChat(totalPrice)))
+            GW.Notice(GW.L["Sold Junk for: %s"]:format(GW.FormatMoneyForChat(totalPrice)))
         end
     end
 end

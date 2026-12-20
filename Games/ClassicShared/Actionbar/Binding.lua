@@ -13,7 +13,7 @@ local function keyBindPrompt(text)
 end
 
 local function DisplayHoverBinding()
-    if InCombatLockdown() then DEFAULT_CHAT_FRAME:AddMessage("|cffffedbaGW2 UI:|r " .. ERR_AFFECTING_COMBAT) return end
+    if InCombatLockdown() then GW.Notice(ERR_AFFECTING_COMBAT) return end
     if not bind.loaded then
         local _G = getfenv(0)
 
@@ -158,7 +158,7 @@ local function DisplayHoverBinding()
                 for i = 1, #self.button.bindings do
                     SetBinding(self.button.bindings[i])
                 end
-                DEFAULT_CHAT_FRAME:AddMessage("|cffffedbaGW2 UI:|r " .. L["All key bindings cleared for"] .." |cff00ff00" .. self.button.name .. "|r.")
+                GW.Notice(L["All key bindings cleared for"] .." |cff00ff00" .. self.button.name .. "|r.")
                 self:Update(self.button, self.spellmacro)
                 if self.spellmacro ~= "MACRO" then GameTooltip:Hide() end
                 return
@@ -187,7 +187,7 @@ local function DisplayHoverBinding()
             else
                 SetBinding(alt .. ctrl .. shift .. key, self.spellmacro .. " " .. self.button.name)
             end
-            DEFAULT_CHAT_FRAME:AddMessage("|cffffedbaGW2 UI:|r " .. alt .. ctrl .. shift .. key .. " |cff00ff00" .. L['bound to'] .. " |r" .. self.button.name .. ".")
+            GW.Notice(alt .. ctrl .. shift .. key .. " |cff00ff00" .. L['bound to'] .. " |r" .. self.button.name .. ".")
             self:Update(self.button, self.spellmacro)
             if self.spellmacro ~= "MACRO" then GameTooltip:Hide() end
         end
@@ -204,10 +204,10 @@ local function DisplayHoverBinding()
             self.tooltipBinding = nil
             if save then
                 SaveBindings(GetCurrentBindingSet())
-                DEFAULT_CHAT_FRAME:AddMessage("|cffffedbaGW2 UI:|r " .. L['All key bindings have been saved.'])
+                GW.Notice(L['All key bindings have been saved.'])
             else
                 LoadBindings(GetCurrentBindingSet())
-                DEFAULT_CHAT_FRAME:AddMessage("|cffffedbaGW2 UI:|r " .. L['All newly set key bindings have been discarded.'])
+                GW.Notice(L['All newly set key bindings have been discarded.'])
             end
             self.enabled = false
             self:HideFrame()
