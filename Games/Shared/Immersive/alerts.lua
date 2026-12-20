@@ -104,6 +104,7 @@ local function AddFlare(frame, flareFrame, offsetX, offsetY)
         rotation:SetOrder(1)
     end
 end
+GW.AddFlareAnimationToObject = AddFlare
 
 local FLASH_PEAK = 0.55
 local function AddIntroGlow(frame)
