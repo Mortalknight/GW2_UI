@@ -1071,13 +1071,35 @@ local function LayoutMicroButtons()
 end
 GW.LayoutMicroButtons = LayoutMicroButtons
 
+local PANEL_CLICK = [=[
+    if button ~= "LeftButton" then return end
+    local f = self:GetFrameRef("GwCharacterWindow")
+    f:SetAttribute("keytoggle", "1")
+    f:SetAttribute("windowpanelopen", "%s")
+]=]
+
+-- opens a panel of our character window, secure so it also works in combat
+local function CreatePanelButton(mbf, name, skinName, panel, tooltip, newbieText, hook)
+    local btn = CreateFrame("Button", name, mbf, "SecureHandlerClickTemplate")
+    btn.tooltipText = tooltip
+    btn.newbieText = newbieText
+    reskinMicroButton(btn, skinName, mbf, hook)
+    btn:SetFrameRef("GwCharacterWindow", GwCharacterWindow)
+    btn:SetAttribute("_onclick", format(PANEL_CLICK, panel))
+    return btn
+end
+
+local function CreateIconButton(mbf, name, skinName, tooltip)
+    local btn = CreateFrame("Button", name, mbf, "MainMenuBarMicroButton")
+    btn.tooltipText = tooltip
+    btn.textureName = skinName
+    reskinMicroButton(btn, skinName, mbf)
+    return btn
+end
+
 local function ToggleEventTimerIcon(mbf)
     if GW.settings.micromenu.eventTimerIcon and not Gw2EventTimerMicroMenuButton then
-        local eventTimerIcon = CreateFrame("Button", "Gw2EventTimerMicroMenuButton", mbf, "MainMenuBarMicroButton")
-        eventTimerIcon.newbieText = nil
-        eventTimerIcon.tooltipText = L["Event timer"]
-        eventTimerIcon.textureName = "EventMicroButton"
-        reskinMicroButton(eventTimerIcon, "EventMicroButton", mbf)
+        local eventTimerIcon = CreateIconButton(mbf, "Gw2EventTimerMicroMenuButton", "EventMicroButton", L["Event timer"])
         eventTimerIcon:SetScript("OnEnter", GW.EventTracker.OnEnterAll)
         SetSlotButton("eventtimer", eventTimerIcon)
     end
@@ -1101,27 +1123,11 @@ local function setupMicroButtons(mbf)
     local hasCharacterWindow = GwCharacterWindow ~= nil
     local cref
     if GW.settings.windows.character.enabled and hasCharacterWindow then
-        --IsProtected()
-        cref = CreateFrame("Button", "GwCharacterMicroButton", mbf,  "SecureHandlerClickTemplate")
-        if GW.isModern then
-            Mixin(cref, MainMenuBarMicroButtonMixin)
-        end
-        cref.tooltipText = MicroButtonTooltipText(CHARACTER_BUTTON, "TOGGLECHARACTER0")
-        cref.newbieText = NEWBIE_TOOLTIP_CHARACTER
+        cref = CreatePanelButton(mbf, "GwCharacterMicroButton", "CharacterMicroButton", "paperdoll", MicroButtonTooltipText(CHARACTER_BUTTON, "TOGGLECHARACTER0"), NEWBIE_TOOLTIP_CHARACTER, true)
         cref.textureName = "CharacterMicroButton"
-        reskinMicroButton(cref, "CharacterMicroButton", mbf, true)
-        cref:SetFrameRef("GwCharacterWindow", GwCharacterWindow)
-        cref:SetAttribute(
-            "_onclick",
-            [=[
-                if button ~= "LeftButton" then return end
-                local f = self:GetFrameRef("GwCharacterWindow")
-                f:SetAttribute("keytoggle", "1")
-                f:SetAttribute("windowpanelopen", "paperdoll")
-            ]=]
-        )
         disableMicroButton(CharacterMicroButton, GW.isModern)
         if GW.isModern then
+            Mixin(cref, MainMenuBarMicroButtonMixin)
             cref:SetScript("OnEnter", MainMenuBarMicroButtonMixin.OnEnter)
             cref:SetScript("OnLeave", function() MainMenuBarMicroButtonMixin.OnLeave(cref); GameTooltip:Hide() end)
         else
@@ -1161,19 +1167,7 @@ local function setupMicroButtons(mbf)
 
     -- SpellbookMicroButton (retail keeps blizzards spell book, the others can use ours)
     if not GW.Retail and GW.settings.windows.spellbook.enabled and hasCharacterWindow then
-        local sref = CreateFrame("Button", "GwPlayerSpellsMicroButton", mbf, "SecureHandlerClickTemplate")
-        sref.tooltipText = MicroButtonTooltipText(GW.isModern and SPELLBOOK or SPELLBOOK_ABILITIES_BUTTON, "TOGGLESPELLBOOK")
-        sref.newbieText = NEWBIE_TOOLTIP_SPELLBOOK
-        reskinMicroButton(sref, "SpellbookMicroButton", mbf)
-        sref:SetFrameRef("GwCharacterWindow", GwCharacterWindow)
-        sref:SetAttribute(
-            "_onclick",
-            [=[
-            local f = self:GetFrameRef("GwCharacterWindow")
-            f:SetAttribute("keytoggle", "1")
-            f:SetAttribute("windowpanelopen", "spellbook")
-            ]=]
-        )
+        local sref = CreatePanelButton(mbf, "GwPlayerSpellsMicroButton", "SpellbookMicroButton", "spellbook", MicroButtonTooltipText(GW.isModern and SPELLBOOK or SPELLBOOK_ABILITIES_BUTTON, "TOGGLESPELLBOOK"), NEWBIE_TOOLTIP_SPELLBOOK)
 
         if SpellbookMicroButton then
             disableMicroButton(SpellbookMicroButton)
@@ -1206,10 +1200,7 @@ local function setupMicroButtons(mbf)
     -- TalentMicroButton (none retail)
     if not GW.isModern or (GW.Forever and TalentMicroButton) then
         if GW.settings.windows.talent.enabled and hasCharacterWindow then
-            local tref = CreateFrame("Button", "GwTalentMicroButton", mbf, "SecureHandlerClickTemplate")
-            tref.tooltipText = MicroButtonTooltipText(TALENTS, "TOGGLETALENTS")
-            tref.newbieText = NEWBIE_TOOLTIP_TALENTS
-            reskinMicroButton(tref, "TalentMicroButton", mbf)
+            local tref = CreatePanelButton(mbf, "GwTalentMicroButton", "TalentMicroButton", "talents", MicroButtonTooltipText(TALENTS, "TOGGLETALENTS"), NEWBIE_TOOLTIP_TALENTS)
             local data = GW.TalentData
             tref:HookScript("OnEnter", function(self)
                 if not GW.EnsureMicroMenuTooltip(self) then return end
@@ -1234,16 +1225,6 @@ local function setupMicroButtons(mbf)
                 end
                 tref:HookScript("OnEvent", tref.GwUpdateCounter)
             end
-
-            tref:SetFrameRef("GwCharacterWindow", GwCharacterWindow)
-            tref:SetAttribute(
-                "_onclick",
-                [=[
-                local f = self:GetFrameRef("GwCharacterWindow")
-                f:SetAttribute("keytoggle", "1")
-                f:SetAttribute("windowpanelopen", "talents")
-                ]=]
-            )
 
             if GW.Classic or GW.TBC then
                 disableMicroButton(TalentMicroButton, true)
@@ -1337,23 +1318,10 @@ local function setupMicroButtons(mbf)
 
         --ProfessionMicroButton (our profession panel is a retail window)
         if GW.isModern and GW.settings.windows.profession.enabled and hasCharacterWindow then
-            local pref = CreateFrame("Button", "GwProfessionMicroButton", mbf, "SecureHandlerClickTemplate")
+            local pref = CreatePanelButton(mbf, "GwProfessionMicroButton", "ProfessionMicroButton", "professions", MicroButtonTooltipText(PROFESSIONS_BUTTON, "TOGGLEPROFESSIONBOOK"), nil, true)
             Mixin(pref, MainMenuBarMicroButtonMixin)
-            pref.tooltipText = MicroButtonTooltipText(PROFESSIONS_BUTTON, "TOGGLEPROFESSIONBOOK")
-            pref.newbieText = nil
             pref.textureName = "Professions"
-            reskinMicroButton(pref, "ProfessionMicroButton", mbf, true)
             pref:RegisterForClicks("AnyUp")
-            pref:SetFrameRef("GwCharacterWindow", GwCharacterWindow)
-            pref:SetAttribute(
-                "_onclick",
-                [=[
-                    if button ~= "LeftButton" then return end
-                    local f = self:GetFrameRef("GwCharacterWindow")
-                    f:SetAttribute("keytoggle", "1")
-                    f:SetAttribute("windowpanelopen", "professions")
-                ]=]
-            )
             pref:SetScript("OnEnter", MainMenuBarMicroButtonMixin.OnEnter)
             pref:SetScript("OnLeave", function() MainMenuBarMicroButtonMixin.OnLeave(pref); GameTooltip:Hide() end)
             disableMicroButton(ProfessionMicroButton, true)
@@ -1369,21 +1337,7 @@ local function setupMicroButtons(mbf)
 
         -- PVPMicroButton
         if GW.Wrath and GW.settings.windows.character.enabled and hasCharacterWindow then
-            local pvpref = CreateFrame("Button", "GwPvpMicroButton", mbf, "SecureHandlerClickTemplate")
-            pvpref.tooltipText = MicroButtonTooltipText(PLAYER_V_PLAYER, "TOGGLECHARACTER4")
-            pvpref.newbieText = NEWBIE_TOOLTIP_PVP
-            reskinMicroButton(pvpref, "PvpMicroButton", mbf)
-
-            pvpref:SetFrameRef("GwCharacterWindow", GwCharacterWindow)
-            pvpref:SetAttribute(
-                "_onclick",
-                [=[
-                local f = self:GetFrameRef("GwCharacterWindow")
-                f:SetAttribute("keytoggle", "1")
-                f:SetAttribute("windowpanelopen", "pvp")
-                ]=]
-            )
-
+            local pvpref = CreatePanelButton(mbf, "GwPvpMicroButton", "PvpMicroButton", "pvp", MicroButtonTooltipText(PLAYER_V_PLAYER, "TOGGLECHARACTER4"), NEWBIE_TOOLTIP_PVP)
             -- blizzards button stays invisible on our slot so its events and alerts keep working
             PVPMicroButton:SetAlpha(0)
             PVPMicroButton:EnableMouse(false)
@@ -1461,11 +1415,7 @@ local function setupMicroButtons(mbf)
 
     if GW.Retail then
         -- great vault icon
-        local greatVaultIcon = CreateFrame("Button", "Gw2GreateVaultMicroMenuButton", mbf, "MainMenuBarMicroButton")
-        greatVaultIcon.newbieText = nil
-        greatVaultIcon.tooltipText = RATED_PVP_WEEKLY_VAULT
-        greatVaultIcon.textureName = "GreatVaultMicroButton"
-        reskinMicroButton(greatVaultIcon, "GreatVaultMicroButton", mbf)
+        local greatVaultIcon = CreateIconButton(mbf, "Gw2GreateVaultMicroMenuButton", "GreatVaultMicroButton", RATED_PVP_WEEKLY_VAULT)
         RegisterMicroMenuNotificationIcon(greatVaultIcon)
         greatVaultIcon:SetScript("OnEnter", GW.GreatVault_OnEnter)
         greatVaultIcon:SetScript("OnMouseUp", function(self, button, upInside)
@@ -1519,55 +1469,34 @@ local function UpdateHelpTicketButtonAnchor()
     ticket:SetPoint("CENTER", btn, 0, (y and y >= middle) and height or -height)
 end
 
-local function SetupNotificationArea(mbf)
-    -- Update icon
-    updateIcon = CreateFrame("Button", "Gw2UpdateMicroMenuButton", mbf, "MainMenuBarMicroButton")
-    updateIcon.newbieText = nil
-    updateIcon.tooltipText = ""
-    updateIcon.textureName = "UpdateMicroButton"
-    reskinMicroButton(updateIcon, "UpdateMicroButton", mbf)
-    updateIcon:Hide()
-    updateIcon:HookScript("OnEnter", update_OnEnter)
-    updateIcon:HookScript("OnLeave", GameTooltip_Hide)
-    updateIcon:SetScript("OnClick", function() GW.ShowSettingsHub("changelog") end)
-    updateIcon:SetFrameLevel(mbf.cf:GetFrameLevel() + 10)
-    RegisterMicroMenuNotificationIcon(updateIcon)
-    SetSlotButton("update", updateIcon)
-    RefreshUpdateIcon(false)
-    -- parented to the bar frame, not the fading container: always visible, but the fade must not treat
-    -- the mouse over them as leaving the bar (see the auto hide set in LoadMicroMenu)
-    mbf.notificationIcons = {updateIcon}
+-- parented to the bar frame, not the fading container: always visible, but the fade must not treat
+-- the mouse over them as leaving the bar (see the auto hide set in LoadMicroMenu)
+local function AddNotificationIcon(mbf, key, name, skinName, onEnter, refreshFn)
+    local icon = CreateIconButton(mbf, name, skinName, "")
+    icon:Hide()
+    icon:HookScript("OnEnter", onEnter)
+    icon:HookScript("OnLeave", GameTooltip_Hide)
+    icon:SetFrameLevel(mbf.cf:GetFrameLevel() + 10)
+    RegisterMicroMenuNotificationIcon(icon, refreshFn)
+    SetSlotButton(key, icon)
+    tinsert(mbf.notificationIcons, icon)
+    return icon
+end
 
-    -- Mail icon
-    local mailIcon = CreateFrame("Button", nil, mbf, "MainMenuBarMicroButton")
-    mailIcon:RegisterEvent("UPDATE_PENDING_MAIL")
-    mailIcon.newbieText = nil
-    mailIcon.tooltipText = ""
-    mailIcon.textureName = "MailMicroButton"
-    reskinMicroButton(mailIcon, "MailMicroButton", mbf)
-    mailIcon:Hide()
-    mailIcon:HookScript("OnEnter", mailIconOnEnter)
-    mailIcon:HookScript("OnLeave", GameTooltip_Hide)
+local function SetupNotificationArea(mbf)
+    mbf.notificationIcons = {}
+
+    updateIcon = AddNotificationIcon(mbf, "update", "Gw2UpdateMicroMenuButton", "UpdateMicroButton", update_OnEnter)
+    updateIcon:SetScript("OnClick", function() GW.ShowSettingsHub("changelog") end)
+    RefreshUpdateIcon(false)
+
+    local mailIcon = AddNotificationIcon(mbf, "mail", nil, "MailMicroButton", mailIconOnEnter, mailIconOnEvent)
     mailIcon:SetScript("OnEvent", mailIconOnEvent)
-    mailIcon:SetFrameLevel(mbf.cf:GetFrameLevel() + 10)
-    RegisterMicroMenuNotificationIcon(mailIcon, mailIconOnEvent)
-    SetSlotButton("mail", mailIcon)
-    tinsert(mbf.notificationIcons, mailIcon)
+    mailIcon:RegisterEvent("UPDATE_PENDING_MAIL")
 
     -- error icon: shows once GW2 caught an error, with the count, and opens the error log
-    local errorIcon = CreateFrame("Button", "Gw2ErrorMicroMenuButton", mbf, "MainMenuBarMicroButton")
-    errorIcon.newbieText = nil
-    errorIcon.tooltipText = ""
-    errorIcon.textureName = "ErrorMicroButton"
-    reskinMicroButton(errorIcon, "ErrorMicroButton", mbf)
-    errorIcon:Hide()
-    errorIcon:HookScript("OnEnter", errorIcon_OnEnter)
-    errorIcon:HookScript("OnLeave", GameTooltip_Hide)
+    local errorIcon = AddNotificationIcon(mbf, "errors", "Gw2ErrorMicroMenuButton", "ErrorMicroButton", errorIcon_OnEnter)
     errorIcon:SetScript("OnClick", function() Gw2ErrorLog:Toggle() end)
-    errorIcon:SetFrameLevel(mbf.cf:GetFrameLevel() + 10)
-    RegisterMicroMenuNotificationIcon(errorIcon)
-    SetSlotButton("errors", errorIcon)
-    tinsert(mbf.notificationIcons, errorIcon)
     local function RefreshErrorIcon(flash)
         local count = Gw2ErrorLog and #Gw2ErrorLog.log or 0
         local shouldShow = count > 0 and C_CVar.GetCVarBool("scriptErrors")
@@ -1598,24 +1527,12 @@ local function SetupNotificationArea(mbf)
     RefreshErrorIcon(true)
 
     if GW.Retail then
-        -- workorder icon
-        local workOrderIcon = CreateFrame("Button", "Gw2NotificationIconWorkorder", mbf, "MainMenuBarMicroButton")
-        workOrderIcon:RegisterEvent("CRAFTINGORDERS_UPDATE_PERSONAL_ORDER_COUNTS")
-        workOrderIcon:RegisterEvent("PLAYER_ENTERING_WORLD")
-        workOrderIcon.newbieText = nil
-        workOrderIcon.tooltipText = ""
-        workOrderIcon.textureName = "ProfessionMicroButton"
-        reskinMicroButton(workOrderIcon, "ProfessionMicroButton", mbf)
-        workOrderIcon:Hide()
-        workOrderIcon:HookScript("OnEnter", workOrderIconOnEnter)
-        workOrderIcon:HookScript("OnLeave", GameTooltip_Hide)
-        workOrderIcon:SetScript("OnEvent", workOrderIconOnEvent)
-        workOrderIcon:SetFrameLevel(mbf.cf:GetFrameLevel() + 10)
-        RegisterMicroMenuNotificationIcon(workOrderIcon, function(frame)
+        local workOrderIcon = AddNotificationIcon(mbf, "workorders", "Gw2NotificationIconWorkorder", "ProfessionMicroButton", workOrderIconOnEnter, function(frame)
             workOrderIconOnEvent(frame, "PLAYER_ENTERING_WORLD")
         end)
-        SetSlotButton("workorders", workOrderIcon)
-        tinsert(mbf.notificationIcons, workOrderIcon)
+        workOrderIcon:SetScript("OnEvent", workOrderIconOnEvent)
+        workOrderIcon:RegisterEvent("CRAFTINGORDERS_UPDATE_PERSONAL_ORDER_COUNTS")
+        workOrderIcon:RegisterEvent("PLAYER_ENTERING_WORLD")
     end
 
     LayoutMicroButtons()
