@@ -15,6 +15,14 @@ end
 GW.Achievements_OnEnter = Achievements_OnEnter
 
 -- legacy micro button (forever): unspent points and the points spent in each tree
+local function GetLegacyPoints()
+    local treeID = Constants.LegacyConsts.LEGACY_TREE_PROFESSIONS_ID
+    local configID = C_Traits.GetConfigIDByTreeID(treeID)
+    local currencies = configID and C_Traits.GetTreeCurrencyInfo(configID, treeID, false)
+    return currencies and currencies[1] and currencies[1].quantity or 0
+end
+GW.GetLegacyPoints = GetLegacyPoints
+
 local function Legacy_OnEnter(self)
     if not self:IsEnabled() or not GW.EnsureMicroMenuTooltip(self) then return end
     local consts = Constants.LegacyConsts

@@ -191,11 +191,6 @@ local function LoadHudPanel(sWindow)
         hidden = not GW.Retail,
         dependence = {["micromenu.enabled"] = true}
     })
-    local microBarSlotKeys, microBarSlotNames = {}, {}
-    for _, slot in ipairs(GW.MicroBarLayout or {}) do
-        tinsert(microBarSlotKeys, slot.key)
-        tinsert(microBarSlotNames, GW.GetMicroBarSlotName(slot.key))
-    end
     microBar:AddOptionSortableList(L["Micro bar buttons"], L["Set the order of the micro bar buttons, uncheck a button to hide it."], {
         getterSetter = "micromenu.buttonOrder",
         callback = function()
@@ -203,8 +198,16 @@ local function LoadHudPanel(sWindow)
                 GW.LayoutMicroButtons()
             end
         end,
-        optionsList = microBarSlotKeys,
-        optionNames = microBarSlotNames,
+        optionsList = function()
+            local keys, names = {}, {}
+            for _, slot in ipairs(GW.MicroBarLayout or {}) do
+                if GW.IsMicroBarSlotOffered(slot) then
+                    tinsert(keys, slot.key)
+                    tinsert(names, GW.GetMicroBarSlotName(slot.key))
+                end
+            end
+            return keys, names
+        end,
         toggle = {
             get = function(key) return GW.settings.micromenu.buttonVisibility[key] ~= false end,
             set = function(key, enabled)
@@ -217,10 +220,7 @@ local function LoadHudPanel(sWindow)
             end,
         },
         maxVisibleRows = 8,
-        dependence = {["micromenu.enabled"] = true}
-    })
-    microBar:AddOptionButton(RESET_TO_DEFAULT, L["Restores the default order and shows all buttons."], {
-        callback = function()
+        resetFunc = function()
             wipe(GW.settings.micromenu.buttonOrder)
             wipe(GW.settings.micromenu.buttonVisibility)
             local widget = GW.FindSettingsWidgetByOption("micromenu.buttonOrder")
@@ -231,7 +231,33 @@ local function LoadHudPanel(sWindow)
                 GW.LayoutMicroButtons()
             end
         end,
-        isPassiveButton = true,
+        dependence = {["micromenu.enabled"] = true}
+    })
+    local counterKeys = {"bags", "questlog", "guild"}
+    if GW.HAS_LEVEL_REWARDS then tinsert(counterKeys, 2, "spellbook") end
+    if GW.TalentData then tinsert(counterKeys, 3, "talents") end
+    if GW.Forever then tinsert(counterKeys, 4, "legacy") end
+    local counterHints = {
+        bags = L["The free bag slots."],
+        spellbook = L["The spells you can learn from a trainer now, for you and your pet."],
+        talents = L["The talent points you can still spend."],
+        legacy = L["The legacy points you can still spend."],
+        questlog = L["The quests in your quest log, red while it is full."],
+        guild = L["The guild members online."],
+    }
+    local counterNames, counterTooltips = {}, {}
+    for i, key in ipairs(counterKeys) do
+        counterNames[i] = GW.GetMicroBarSlotName(key)
+        counterTooltips[i] = counterHints[key]
+    end
+    microBar:AddOptionDropdown(L["Button counters"], L["Shows a counter on these buttons, for example the free bag slots or the free talent points."], {
+        getterSetter = "micromenu.counters",
+        callback = GW.UpdateMicroBarCounters,
+        optionsList = counterKeys,
+        optionNames = counterNames,
+        optionTooltips = counterTooltips,
+        tooltipType = "text",
+        checkbox = true,
         dependence = {["micromenu.enabled"] = true}
     })
     microBar:AddOption(L["Show update notifications"], L["Chat notice and flashing icon when a group or guild member runs a newer GW2 UI version. The update icon itself stays visible."], {

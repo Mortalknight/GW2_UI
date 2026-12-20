@@ -27,13 +27,6 @@ local function HasNew(opts)
     return false
 end
 
-local function AddNewIcon(frame, x, y)
-    frame.newIcon = frame:CreateTexture(nil, "OVERLAY")
-    frame.newIcon:SetTexture("Interface/OptionsFrame/UI-OptionsFrame-NewFeatureIcon")
-    frame.newIcon:SetSize(14, 14)
-    frame.newIcon:SetPoint("TOPRIGHT", x, y)
-end
-
 local function HasContent(opts)
     for _, opt in ipairs(opts) do
         if not IsHeader(opt) and opt.optionType ~= "note" then return true end
@@ -444,7 +437,9 @@ local function LayoutNav(area)
             button:SetSize(NAV_W, 32)
             button:SetText(text)
             GW.SettingsMenuButtonSetUp(button, index % 2 == 1)
-            AddNewIcon(button, -8, -9)
+            button.newIcon = CreateFrame("Frame", nil, button, "NewFeatureLabelTemplate")
+            button.newIcon:SetScale(0.8)
+            button.newIcon:SetPoint("RIGHT", -36, 0)
             button:SetScript("OnClick", function(self) hub:OpenArea(hub.area, self.section) end)
             hub.navButtons[index] = button
         end

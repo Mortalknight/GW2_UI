@@ -1702,6 +1702,7 @@ GW.globalDefault = {
             buttonOrder = {},
             -- [slot key] = false for hidden buttons
             buttonVisibility = {},
+            counters = {bags = true, spellbook = true, talents = true, legacy = true, questlog = true, guild = true},
             notificationIconAnimation = true,
             showBackground = true,
             fade = false,

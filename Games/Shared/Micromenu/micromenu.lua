@@ -273,6 +273,9 @@ local function updateGuildButton(self, event)
         end
 
         local _, numOnlineMembers = GetNumGuildMembers()
+        if not GW.settings.micromenu.counters.guild then
+            numOnlineMembers = 0
+        end
 
         if numOnlineMembers ~= nil and numOnlineMembers > 0 then
             gmb.GwNotifyDark:Show()
@@ -339,8 +342,10 @@ local function UpdateQuestCount()
         numQuests = select(2, GetNumQuestLogEntries())
     end
 
-    if numQuests ~= nil and numQuests > 0 then
+    if numQuests ~= nil and numQuests > 0 and GW.settings.micromenu.counters.questlog then
         qlmb.GwNotifyDark:Show()
+        local color = numQuests >= C_QuestLog.GetMaxNumQuestsCanAccept() and GW.Colors.SkinColors.Negative or GW.Colors.FallbackWhite
+        qlmb.GwNotifyText:SetTextColor(color:GetRGB())
 
         if numQuests > 9 then
             qlmb.GwNotifyText:SetText(numQuests)
@@ -369,6 +374,11 @@ end
 
 
 local function updateBagButton(self)
+    if not GW.settings.micromenu.counters.bags then
+        self.GwNotifyDark:Hide()
+        self.GwNotifyText:Hide()
+        return
+    end
     local totalEmptySlots = 0
     for i = BACKPACK_CONTAINER, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS do
         local numberOfFreeSlots, bagFamily = C_Container.GetContainerNumFreeSlots(i)
@@ -540,6 +550,12 @@ local function reskinMicroButtons(mbf, hook)
     end
 end
 
+
+local function SetNotifyCount(btn, count)
+    btn.GwNotify:SetShown(count > 0)
+    btn.GwNotifyText:SetText(count > 9 and count or count .. " ")
+    btn.GwNotifyText:SetShown(count > 0)
+end
 
 local function disableMicroButton(btn, hideOnly)
     if hideOnly then
@@ -821,13 +837,13 @@ end
 local SLOT_NAMES = {
     character = function() return CHARACTER_BUTTON end,
     bags = function() return INVENTORY_TOOLTIP end,
-    spellbook = function() return SPELLBOOK_ABILITIES_BUTTON end,
+    spellbook = function() return GW.Retail and PLAYERSPELLS_BUTTON or GW.isModern and SPELLBOOK or SPELLBOOK_ABILITIES_BUTTON end,
     talents = function() return TALENTS end,
     achievements = function() return ACHIEVEMENT_BUTTON end,
     questlog = function() return QUESTLOG_BUTTON end,
     housing = function() return HOUSING_MICRO_BUTTON or HOUSING or HousingMicroButton and HousingMicroButton.tooltipText end,
     legacy = function() return LEGACY_BUTTON end,
-    guild = function() return GUILD end,
+    guild = function() return GW.isModern and GUILD_AND_COMMUNITIES or GUILD end,
     lfd = function() return DUNGEONS_BUTTON end,
     encounterjournal = function() return ADVENTURE_JOURNAL end,
     collections = function() return COLLECTIONS end,
@@ -982,6 +998,30 @@ end
 local layoutContainer
 local slotButtons = {}
 local slotCompanions = {}
+
+-- the settings offer a slot by the same rule as the bar
+function GW.IsMicroBarSlotOffered(slot)
+    local frame = slotButtons[slot.key]
+    return not (frame and slot.available) or slot.available(frame)
+end
+
+local function UpdateSpellbookBadge()
+    local btn = slotButtons.spellbook
+    if btn and btn.GwNotify and GwSpellbookRewards then
+        local trainable, _, petTrainable = GW.GetUpcomingSpellCounts()
+        SetNotifyCount(btn, GW.settings.micromenu.counters.spellbook and trainable + petTrainable or 0)
+    end
+end
+GW.UpdateSpellbookMicroBadge = UpdateSpellbookBadge
+
+-- buttons with a counter carry GwUpdateCounter, the settings refresh them all
+function GW.UpdateMicroBarCounters()
+    for _, frame in pairs(slotButtons) do
+        if frame.GwUpdateCounter then
+            frame:GwUpdateCounter()
+        end
+    end
+end
 
 local MICRO_BAR_LENGTH = GW.isModern and 500 or (GW.Mists or GW.Wrath) and 370 or 280
 local MICRO_BAR_THICKNESS = 41
@@ -1229,6 +1269,7 @@ local function setupMicroButtons(mbf)
     updateBagButton(bref)
     bref:HookScript("OnEnter", GW.Bags_OnEnter)
     bref:HookScript("OnLeave", GameTooltip_Hide)
+    bref.GwUpdateCounter = updateBagButton
     SetSlotButton("bags", bref)
 
     -- SpellbookMicroButton (retail keeps blizzards spell book, the others can use ours)
@@ -1250,8 +1291,22 @@ local function setupMicroButtons(mbf)
         if SpellbookMicroButton then
             disableMicroButton(SpellbookMicroButton)
         end
+        sref.GwUpdateCounter = UpdateSpellbookBadge
         SetSlotButton("spellbook", sref)
         sref:HookScript("OnEnter", GW.Professions_OnEnter)
+        sref:HookScript("OnEnter", function(self)
+            if not GwSpellbookRewards then return end
+            local trainable, _, petTrainable = GW.GetUpcomingSpellCounts()
+            if trainable + petTrainable == 0 or not GW.EnsureMicroMenuTooltip(self) then return end
+            local label = GW.Colors.TextColors.LightHeader
+            GameTooltip:AddLine(" ")
+            GameTooltip:AddLine(L["Trainable Now:"], label.r, label.g, label.b)
+            GameTooltip:AddDoubleLine(CHARACTER, trainable, 1, 1, 1, 1, 1, 1)
+            if petTrainable > 0 then
+                GameTooltip:AddDoubleLine(PET, petTrainable, 1, 1, 1, 1, 1, 1)
+            end
+            GameTooltip:Show()
+        end)
         sref:HookScript("OnLeave", GameTooltip_Hide)
     elseif GW.isModern then
         local spellButton = (PlayerSpellsMicroButton and PlayerSpellsMicroButton.layoutIndex) and PlayerSpellsMicroButton or SpellbookMicroButton or PlayerSpellsMicroButton
@@ -1268,12 +1323,30 @@ local function setupMicroButtons(mbf)
             tref.tooltipText = MicroButtonTooltipText(TALENTS, "TOGGLETALENTS")
             tref.newbieText = NEWBIE_TOOLTIP_TALENTS
             reskinMicroButton(tref, "TalentMicroButton", mbf)
+            local data = GW.TalentData
             tref:HookScript("OnEnter", function(self)
-                if GW.EnsureMicroMenuTooltip(self) then
-                    GameTooltip:Show()
+                if not GW.EnsureMicroMenuTooltip(self) then return end
+                if data then
+                    GameTooltip:AddLine(" ")
+                    GameTooltip:AddLine(format(UNSPENT_TALENT_POINTS, data.GetUnspentPoints(false)), 1, 1, 1)
+                    for tree = 1, data.GetNumTrees(false) do
+                        local name, icon, spent = data.GetTreeInfo(tree, false)
+                        GameTooltip:AddDoubleLine((icon and format("|T%s:16:16:0:0:64:64:5:59:5:59|t ", icon) or "") .. name, spent, 0.8, 0.8, 0.8, 1, 1, 1)
+                    end
                 end
+                GameTooltip:Show()
             end)
             tref:HookScript("OnLeave", GameTooltip_Hide)
+            if data then
+                for _, event in ipairs(data.Events) do
+                    tref:RegisterEvent(event)
+                end
+                tref:RegisterEvent("PLAYER_ENTERING_WORLD")
+                tref.GwUpdateCounter = function(self)
+                    SetNotifyCount(self, GW.settings.micromenu.counters.talents and data.GetUnspentPoints(false) or 0)
+                end
+                tref:HookScript("OnEvent", tref.GwUpdateCounter)
+            end
 
             tref:SetFrameRef("GwCharacterWindow", GwCharacterWindow)
             tref:SetAttribute(
@@ -1308,6 +1381,7 @@ local function setupMicroButtons(mbf)
     -- QuestLogMicroButton
     QuestLogMicroButton:RegisterEvent("QUEST_LOG_UPDATE")
     QuestLogMicroButton:HookScript("OnEvent", updateQuestLogButton)
+    QuestLogMicroButton.GwUpdateCounter = UpdateQuestCount
     updateQuestLogButton()
     SetSlotButton("questlog", QuestLogMicroButton)
 
@@ -1328,6 +1402,7 @@ local function setupMicroButtons(mbf)
         gref:RegisterEvent("MODIFIER_STATE_CHANGED")
         gref:RegisterEvent("GUILD_MOTD")
         gref:HookScript("OnEvent", updateGuildButton)
+        gref.GwUpdateCounter = function(self) updateGuildButton(self, "GUILD_ROSTER_UPDATE") end
         gref:HookScript("OnEnter", function(self)
             requestGuildRosterUpdate(self, true)
             GW.Guild_OnEnter(self)
@@ -1495,7 +1570,14 @@ local function setupMicroButtons(mbf)
     if LegacyMicroButton then
         SetSlotButton("legacy", LegacyMicroButton)
         LegacyMicroButton:HookScript("OnEnter", GW.Legacy_OnEnter)
+        LegacyMicroButton:RegisterEvent("TRAIT_TREE_CURRENCY_INFO_UPDATED")
+        LegacyMicroButton:RegisterEvent("PLAYER_ENTERING_WORLD")
+        LegacyMicroButton.GwUpdateCounter = function(self)
+            SetNotifyCount(self, GW.settings.micromenu.counters.legacy and self:IsEnabled() and GW.GetLegacyPoints() or 0)
+        end
+        LegacyMicroButton:HookScript("OnEvent", LegacyMicroButton.GwUpdateCounter)
     end
+    UpdateSpellbookBadge()
 
     if GW.Retail then
         -- great vault icon

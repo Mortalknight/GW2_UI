@@ -921,6 +921,9 @@ local function LoadUpcomingSpells(spellBook, onChange)
         if GW.UpdateExpBar then
             GW.UpdateExpBar()
         end
+        if GW.UpdateSpellbookMicroBadge then
+            GW.UpdateSpellbookMicroBadge()
+        end
     end
 
     upcomingSpellsFrame:SetScript(

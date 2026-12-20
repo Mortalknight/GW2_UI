@@ -503,6 +503,7 @@ function GwSettingsPanelMixin:AddOptionSortableList(name, desc, values)
     opt.maxVisibleRows = values.maxVisibleRows
     -- optional {get = function(value) -> bool, set = function(value, enabled)}: a checkbox per row
     opt.toggle = values.toggle
+    opt.resetFunc = values.resetFunc
 
     return opt
 end
@@ -570,6 +571,17 @@ function GwSettingsPanelMixin:AddOptionDropdown(name, desc, values)
     opt.resetFunc = values.resetFunc -- a small reset button left of the dropdown runs it
 
     return opt
+end
+
+-- a small reset button next to the control runs values.resetFunc
+local function CreateResetButton(of, v)
+    local reset = CreateFrame("Button", nil, of, "GwStandardButton")
+    reset:SetText(RESET_TO_DEFAULT)
+    reset:SetSize(reset:GetFontString():GetStringWidth() + 24, 22)
+    reset:SetScript("OnClick", v.resetFunc)
+    reset:GwSkinPassiveButton()
+    of.resetButton = reset
+    return of
 end
 
 local function setDependenciesOption(of, SetEnable, deactivateColor, overrideColor, missingAddon)
@@ -926,6 +938,15 @@ local function CopyListValues(values)
     return copy
 end
 
+-- the entries of a list may come from a function returning the values and their names, read on every refresh
+local function GetListOptions(v)
+    if type(v.optionsList) == "function" then
+        return v.optionsList()
+    end
+    return v.optionsList, v.optionsNames
+end
+GW.GetSettingsListOptions = GetListOptions
+
 local function BuildListLabelMap(optionsList, optionsNames)
     local labels = {}
     if type(optionsList) ~= "table" then return labels end
@@ -938,7 +959,7 @@ local function BuildListLabelMap(optionsList, optionsNames)
 end
 
 local function GetOrderedListValues(of, v)
-    local optionsList = type(v.optionsList) == "table" and v.optionsList or {}
+    local optionsList = GetListOptions(v) or {}
     local validOptions = {}
     local usedOptions = {}
     local orderedValues = {}
@@ -1043,6 +1064,30 @@ local function GetListVisibleRows(totalRows, v)
     return totalRows
 end
 
+-- stored values the list does not offer right now keep their place behind the value stored before them
+local function KeepHiddenValues(of, order)
+    local stored = of.get and of.get()
+    if type(stored) ~= "table" then return order end
+    local inOrder = {}
+    for _, value in ipairs(order) do
+        inOrder[value] = true
+    end
+    for i, value in ipairs(stored) do
+        if not inOrder[value] then
+            local pos = 1
+            for j, other in ipairs(order) do
+                if other == stored[i - 1] then
+                    pos = j + 1
+                    break
+                end
+            end
+            tinsert(order, pos, value)
+            inOrder[value] = true
+        end
+    end
+    return order
+end
+
 local function MoveListValue(of, v, fromIndex, toIndex)
     local order = GetOrderedListValues(of, v)
 
@@ -1052,7 +1097,7 @@ local function MoveListValue(of, v, fromIndex, toIndex)
 
     local movedValue = table.remove(order, fromIndex)
     table.insert(order, toIndex, movedValue)
-    of.set(CopyListValues(order))
+    of.set(CopyListValues(KeepHiddenValues(of, order)))
 
     if of.RefreshList then
         of:RefreshList()
@@ -1340,7 +1385,7 @@ end
 
 local function RefreshListOption(of, v)
     local values = GetOrderedListValues(of, v)
-    local labels = BuildListLabelMap(v.optionsList, v.optionsNames)
+    local labels = BuildListLabelMap(GetListOptions(v))
     local entryHeight = v.entryHeight or 24
     local visibleRows = GetListVisibleRows(math.max(#values, 1), v)
     local listEnabled = of.listEnabled ~= false
@@ -1795,13 +1840,7 @@ local function SettingsInitOptionWidget(of, v, panel)
         of.dropDown.OnButtonStateChanged = GW.NoOp
         of.dropDown:GwHandleDropDownBox(nil, nil, nil, 260)
         if v.resetFunc then
-            local reset = CreateFrame("Button", nil, of, "GwStandardButton")
-            reset:SetText(RESET_TO_DEFAULT)
-            reset:SetSize(reset:GetFontString():GetStringWidth() + 24, 22)
-            reset:SetPoint("RIGHT", of.dropDown, "LEFT", -8, 0)
-            reset:SetScript("OnClick", v.resetFunc)
-            reset:GwSkinPassiveButton()
-            of.resetButton = reset
+            CreateResetButton(of, v).resetButton:SetPoint("RIGHT", of.dropDown, "LEFT", -8, 0)
         end
         of.dropDown:HookScript("OnMouseDown", function(_, button)
             if ShouldHandleIncompatibility(v) then
@@ -1961,9 +2000,16 @@ local function SettingsInitOptionWidget(of, v, panel)
         -- same 260 units and right edge as a dropdown control (see the spellList branch)
         of.list:SetPoint("TOPRIGHT", of, "TOPRIGHT", -10, -2)
 
+        if v.resetFunc then
+            CreateResetButton(of, v).resetButton:SetPoint("TOPRIGHT", of.list, "TOPLEFT", -8, 0)
+        end
+
         of.listEnabled = true
         of.SetListEnabled = function(self, enabled, titleColor)
             self.listEnabled = enabled
+            if self.resetButton then
+                self.resetButton:SetEnabled(enabled)
+            end
             self.listTextColor = {enabled and 1 or 0.4, enabled and 1 or 0.4, enabled and 1 or 0.4, enabled and 1 or 0.4}
             if titleColor then
                 self.title:SetTextColor(unpack(titleColor))

@@ -95,7 +95,7 @@ local function GetOptionRowExtent(opt)
     end
 
     if opt and opt.optionType == "list" then
-        local optionsList = type(opt.optionsList) == "table" and opt.optionsList or {}
+        local optionsList = GW.GetSettingsListOptions(opt) or {}
         local entryCount = math.max(#optionsList, 1)
         local entryHeight = opt.entryHeight or 24
         local maxVisibleRows = tonumber(opt.maxVisibleRows)
