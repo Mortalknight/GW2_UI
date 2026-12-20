@@ -232,6 +232,75 @@ function GW.UpdateLootRollBarsScale()
     LayoutBars()
 end
 
+local function SkinLootHistoryRow(row)
+    -- The same scroll box also acquires headers and spacers.
+    local art = row.BackgroundArtFrame
+    if not art then return end
+
+    if not art.gwLootStripe then
+        art.NameFrame:Hide()
+        art.BorderFrame:Hide()
+        GW.AddDetailsBackground(art)
+        row.ItemName:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
+
+        local item = row.Item
+        GW.HandleIcon(item.icon, true, GW.BackdropTemplates.DefaultWithColorableBorder, true)
+        GW.HandleIconBorder(item.IconBorder, item.icon.backdrop)
+        GW.HandleItemButtonCrop(item)
+
+        art.gwLootStripe = art:CreateTexture(nil, "BORDER")
+        art.gwLootStripe:SetAllPoints()
+        art.gwLootStripe:SetColorTexture(0, 0, 0, 0.22)
+    end
+
+    -- A pooled row can change position when the list scrolls.
+    local index = row:GetElementDataIndex()
+    if GW.NotSecretValue(index) and index then
+        art.gwLootStripe:SetShown(index % 2 == 0)
+    end
+end
+
+local function SkinLootHistory(frame)
+    GW.HandlePortraitFrameArt(frame)
+    frame:GwCreateBackdrop(GW.BackdropTemplates.DefaultWithSmallBorder, true)
+    frame.ClosePanelButton:GwSkinButton(true)
+
+    local header = frame:CreateTexture(nil, "BACKGROUND")
+    header:SetPoint("TOPLEFT", 2, -2)
+    header:SetPoint("TOPRIGHT", -2, -2)
+    header:SetHeight(23)
+    header:SetColorTexture(0, 0, 0, 0.45)
+
+    local title = frame.TitleContainer.TitleText
+    title:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal, "SHADOW")
+    title:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    frame.NoInfoString:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+    frame.NoInfoString:SetTextColor(GW.Colors.FallbackWhite:GetRGB())
+
+    local dropdown = frame.EncounterDropdown
+    local width = dropdown:GetWidth()
+    if GW.NotSecretValue(width) then
+        dropdown:GwHandleDropDownBox(nil, nil, nil, width)
+    end
+    GW.HandleTrimScrollBar(frame.ScrollBar)
+    frame.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnInitializedFrame, function(_, row)
+        SkinLootHistoryRow(row)
+    end, frame)
+    frame.ScrollBox:ForEachFrame(SkinLootHistoryRow)
+
+    -- Blizzard controls the fill width and visibility as the roll counts down.
+    local timer = frame.Timer
+    timer.Border:Hide()
+    timer.Background:ClearAllPoints()
+    timer.Background:SetPoint("TOPLEFT", timer, "TOPLEFT", 0, -4)
+    timer.Background:SetPoint("BOTTOMRIGHT", timer, "BOTTOMRIGHT")
+    timer.Background:SetColorTexture(0, 0, 0, 0.6)
+    timer.Fill:SetPoint("LEFT", timer.Background, "LEFT", 2, 0)
+    timer.Fill:SetHeight(7)
+    timer.Fill:SetTexture(BAR_TEXTURE)
+    timer.Fill:SetVertexColor(GW.Colors.TextColors.LightHeader:GetRGB())
+end
+
 function GW.LoadLootRollBars()
     if not GW.settings.skins.lootRoll.enabled then return end
 
@@ -255,6 +324,10 @@ function GW.LoadLootRollBars()
     frame:RegisterEvent("CANCEL_LOOT_ROLL")
     if C_EventUtils.IsEventValid("CANCEL_ALL_LOOT_ROLLS") then
         frame:RegisterEvent("CANCEL_ALL_LOOT_ROLLS")
+    end
+
+    if GroupLootHistoryFrame and GroupLootHistoryFrame.EncounterDropdown then
+        SkinLootHistory(GroupLootHistoryFrame)
     end
 end
 
