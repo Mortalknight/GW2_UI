@@ -379,13 +379,7 @@ local function updateBagButton(self)
         self.GwNotifyText:Hide()
         return
     end
-    local totalEmptySlots = 0
-    for i = BACKPACK_CONTAINER, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS do
-        local numberOfFreeSlots, bagFamily = C_Container.GetContainerNumFreeSlots(i)
-        if bagFamily == 0 and numberOfFreeSlots ~= nil then
-            totalEmptySlots = totalEmptySlots + numberOfFreeSlots
-        end
-    end
+    local totalEmptySlots = GW.GetFreeBagSlots()
 
     self.GwNotifyDark:Show()
     if totalEmptySlots > 9 then

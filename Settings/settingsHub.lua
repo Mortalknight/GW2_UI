@@ -444,7 +444,7 @@ local function LayoutNav(area)
             hub.navButtons[index] = button
         end
         button:ClearAllPoints()
-        button:SetPoint("TOPLEFT", hub.nav.back, "BOTTOMLEFT", 0, -6 - (index - 1) * 32)
+        button:SetPoint("TOPLEFT", hub.nav, "TOPLEFT", 0, -78 - (index - 1) * 32)
         button:SetText(text)
         button.section = section
         button:Show()
@@ -649,6 +649,18 @@ local function CreateChip(parent, text, onClick, height)
     chip.name:SetPoint("CENTER")
     chip:SetSize(chip.name:GetUnboundedStringWidth() + 20, height or 24)
     return chip
+end
+
+local function CreateBackChip(parent, onClick)
+    local back = CreateChip(parent, OVERVIEW, onClick)
+    back:SetWidth(back:GetWidth() + 14)
+    back.name:SetPoint("CENTER", 7, 0)
+    back.arrow = back:CreateTexture(nil, "OVERLAY")
+    back.arrow:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/arrow_right.png")
+    back.arrow:SetTexCoord(1, 0, 0, 1)
+    back.arrow:SetSize(10, 10)
+    back.arrow:SetPoint("LEFT", 10, 0)
+    return back
 end
 
 local function CurrentProfile()
@@ -880,15 +892,8 @@ local function BuildInfo(home, left)
     home.pageTitle:SetShadowOffset(2, -2)
     home.pageTitle:SetPoint("BOTTOMLEFT", info, "TOPLEFT", 0, 10)
 
-    local back = CreateChip(info, OVERVIEW, function() ShowInfo(nil) end)
+    local back = CreateBackChip(info, function() ShowInfo(nil) end)
     back:SetPoint("BOTTOMLEFT", home.pageTitle, "TOPLEFT", 0, 8)
-    back:SetWidth(back:GetWidth() + 14)
-    back.name:SetPoint("CENTER", 7, 0)
-    back.arrow = back:CreateTexture(nil, "OVERLAY")
-    back.arrow:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/arrow_right.png")
-    back.arrow:SetTexCoord(1, 0, 0, 1)
-    back.arrow:SetSize(10, 10)
-    back.arrow:SetPoint("LEFT", 10, 0)
 
     local changelogView = CreateFrame("Frame", nil, info)
     changelogView:SetAllPoints()
@@ -1231,19 +1236,15 @@ local function BuildNav()
     bg:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/236menubg.png")
     bg:SetAllPoints()
 
-    nav.search = CreateSearchBox(nav, NAV_W - 20)
-    nav.search:SetPoint("TOP", 0, -8)
-
-    nav.back = CreateFrame("Button", nil, nav, "GwCharacterPanelMenuButtonBackTemplate")
-    nav.back:SetSize(NAV_W, 36)
-    nav.back:SetPoint("TOPLEFT", 0, -44)
-    nav.back:SetText(OVERVIEW)
-    nav.back:GetFontString():SetFont(DAMAGE_TEXT_FONT, 16, "")
-    nav.back:SetScript("OnClick", function()
+    nav.back = CreateBackChip(nav, function()
         ClearSearch()
         hub.area = nil
         SetView("home")
     end)
+    nav.back:SetPoint("TOPLEFT", 10, -10)
+
+    nav.search = CreateSearchBox(nav, NAV_W - 20)
+    nav.search:SetPoint("TOP", 0, -42)
     hub.navButtons = {}
     return nav
 end

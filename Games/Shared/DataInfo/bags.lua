@@ -1,7 +1,26 @@
 ---@class GW2
 local GW = select(2, ...)
+local L = GW.L
 
 local iconString = "|T%s:14:14:0:0:64:64:4:60:4:60|t "
+local REAGENT_BAG = Enum.BagIndex and Enum.BagIndex.ReagentBag
+
+-- quivers, soul bags, reagent bags, ...: their slots are no free bag space
+local function IsSpecialBag(bagID, bagFamily)
+    return (bagFamily or 0) ~= 0 or bagID == REAGENT_BAG
+end
+
+local function GetFreeBagSlots()
+    local free = 0
+    for i = BACKPACK_CONTAINER, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS do
+        local numFree, bagFamily = C_Container.GetContainerNumFreeSlots(i)
+        if numFree and not IsSpecialBag(i, bagFamily) then
+            free = free + numFree
+        end
+    end
+    return free
+end
+GW.GetFreeBagSlots = GetFreeBagSlots
 
 local function Bags_OnEnter(self)
     GameTooltip:ClearLines()
@@ -19,12 +38,15 @@ local function Bags_OnEnter(self)
         end
     end
     GameTooltip:AddLine(" ")
+    local label = GW.Colors.TextColors.LightHeader
+    GameTooltip:AddDoubleLine(L["Free Slots"], GetFreeBagSlots(), label.r, label.g, label.b, 1, 1, 1)
+    GameTooltip:AddLine(" ")
 
     for i = BACKPACK_CONTAINER, NUM_TOTAL_EQUIPPED_BAG_SLOTS or NUM_BAG_SLOTS do
         local bagName = C_Container.GetBagName(i)
         if bagName then
             local numSlots = C_Container.GetContainerNumSlots(i)
-            local freeSlots = C_Container.GetContainerNumFreeSlots(i)
+            local freeSlots, bagFamily = C_Container.GetContainerNumFreeSlots(i)
             local usedSlots = numSlots - freeSlots
 
             local r2, g2, b2 = GW.ColorGradient(usedSlots / numSlots, 0.1, 1, 0.1, 1, 1, 0.1, 1, 0.1, 0.1)
@@ -38,6 +60,13 @@ local function Bags_OnEnter(self)
             end
 
             bagName = GW.settings.bags.bag.separateBags and strlen(GW.settings.bags.bag.headerNames[i]) > 0 and GW.settings.bags.bag.headerNames[i] or bagName
+            local link = i > 0 and IsSpecialBag(i, bagFamily) and GetInventoryItemLink("player", C_Container.ContainerIDToInventoryID(i))
+            if link then
+                local subType = select(7, C_Item.GetItemInfo(link))
+                if subType then
+                    bagName = bagName .. " " .. GW.Colors.SkinColors.Disabled:WrapTextInColorCode("(" .. subType .. ")")
+                end
+            end
 
             GameTooltip:AddDoubleLine(format(iconString, icon or "Interface/Buttons/Button-Backpack-Up") .. bagName, format("%d/%d", usedSlots, numSlots), color.r or 1, color.g or 1, color.b or 1, r2, g2, b2)
         end
