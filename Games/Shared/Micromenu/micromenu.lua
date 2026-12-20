@@ -2,7 +2,7 @@
 local GW = select(2, ...)
 local L = GW.L
 local updateIcon
-local microMenuNotificationAnimatedIcons = {}
+local animatedIcons = {}
 
 local PERFORMANCE_BAR_UPDATE_INTERVAL = 1
 local MEMORY_UPDATE_INTERVAL = 10
@@ -50,31 +50,7 @@ local function PlayMicroMenuNotificationFlash(frame)
 end
 
 local function RegisterMicroMenuNotificationIcon(frame, refreshFn)
-    if not frame then
-        return
-    end
-
-    for i = 1, #microMenuNotificationAnimatedIcons do
-        if microMenuNotificationAnimatedIcons[i].frame == frame then
-            if refreshFn then
-                microMenuNotificationAnimatedIcons[i].refresh = refreshFn
-            end
-            return
-        end
-    end
-
-    tinsert(microMenuNotificationAnimatedIcons, {frame = frame, refresh = refreshFn})
-end
-
-local function ForEachMicroMenuNotificationIcon(callback)
-    for i = #microMenuNotificationAnimatedIcons, 1, -1 do
-        local entry = microMenuNotificationAnimatedIcons[i]
-        if not entry or not entry.frame then
-            tremove(microMenuNotificationAnimatedIcons, i)
-        else
-            callback(entry.frame, entry.refresh)
-        end
-    end
+    animatedIcons[frame] = refreshFn or false
 end
 
 local MICRO_BUTTONS_LOCAL = {
@@ -99,6 +75,52 @@ local MICRO_BUTTONS_LOCAL = {
     "PVPMicroButton", --none Retail
     "LFGMicroButton" --none Retail
     }
+local TEXTURE_ALIASES = {SpellbookMicroButton = "PlayerSpellsMicroButton", SocialsMicroButton = "GuildMicroButton", LegacyMicroButton = "AchievementMicroButton"}
+local TEXTURE_GETTERS = {"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}
+
+local function SetMicroTextures(btn, tex)
+    btn:SetDisabledTexture(tex)
+    btn:SetNormalTexture(tex)
+    btn:SetPushedTexture(tex)
+    btn:SetHighlightTexture(tex)
+end
+
+-- blizzard brings its own atlases and sizes back on its micro button updates
+local function ApplyMicroTextures(btn)
+    btn:SetSize(24, 24)
+    SetMicroTextures(btn, btn.gwMicroTexture)
+    for _, getter in ipairs(TEXTURE_GETTERS) do
+        local t = btn[getter](btn)
+        if t then
+            t:ClearAllPoints()
+            t:SetPoint("CENTER", btn, "CENTER", 0, 0)
+            t:SetSize(32, 32)
+            t:SetTexCoord(0, 1, 0, 1)
+            if btn.gwDesaturate then
+                t:SetDesaturated(true)
+            end
+        end
+    end
+end
+
+local function SetNotifyCount(btn, count, dark, showZero)
+    local shown = count > 0 or showZero
+    btn.GwNotify:SetShown(shown and not dark)
+    btn.GwNotifyDark:SetShown(shown and dark)
+    btn.GwNotifyText:SetText(count > 9 and count or count .. " ")
+    btn.GwNotifyText:SetShown(shown)
+end
+
+local function ParkOffScreen(frame)
+    frame:ClearAllPoints()
+    frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -40, 40)
+end
+
+local function ShowTitleTooltip(self)
+    if GW.EnsureMicroMenuTooltip(self) then
+        GameTooltip:Show()
+    end
+end
 
 ---------- addon version check ----------
 local function ParseVersion(text)
@@ -262,46 +284,19 @@ do
     f:SetScript("OnEvent", SendRecieve)
 end
 
+local GUILD_TOOLTIP_EVENTS = {GUILD_ROSTER_UPDATE = true, GUILD_MOTD = true, MODIFIER_STATE_CHANGED = true}
+
 local function updateGuildButton(self, event)
     if event == "GUILD_ROSTER_UPDATE" then
-        local gmb = GW.Classic and SocialsMicroButton or GuildMicroButton
-        if (GW.TBC or GW.Wrath or GW.Mists) and SocialsMicroButton:IsShown() then
-            gmb = SocialsMicroButton
+        local gmb = GuildMicroButton
+        if GW.Classic or ((GW.TBC or GW.Wrath or GW.Mists) and SocialsMicroButton:IsShown()) then
+            gmb = SocialsMicroButton or GuildMicroButton
         end
-        if gmb == nil then
-            return
-        end
-
         local _, numOnlineMembers = GetNumGuildMembers()
-        if not GW.settings.micromenu.counters.guild then
-            numOnlineMembers = 0
-        end
-
-        if numOnlineMembers ~= nil and numOnlineMembers > 0 then
-            gmb.GwNotifyDark:Show()
-
-            if numOnlineMembers > 9 then
-                gmb.GwNotifyText:SetText(numOnlineMembers)
-            else
-                gmb.GwNotifyText:SetText(numOnlineMembers .. " ")
-            end
-            gmb.GwNotifyText:Show()
-        else
-            gmb.GwNotifyDark:Hide()
-            gmb.GwNotifyText:Hide()
-        end
-
-        if (StoreFrame and not StoreFrame_IsShown()) and GW.DoesAncestryIncludeAny(self, GetMouseFoci()) then
-            GW.Guild_OnEnter(self)
-        end
-    elseif event == "MODIFIER_STATE_CHANGED" then
-        if not IsAltKeyDown() and (StoreFrame and not StoreFrame_IsShown()) and GW.DoesAncestryIncludeAny(self, GetMouseFoci())  then
-            GW.Guild_OnEnter(self)
-        end
-    elseif event == "GUILD_MOTD" then
-        if (StoreFrame and not StoreFrame_IsShown()) and GW.DoesAncestryIncludeAny(self, GetMouseFoci())  then
-            GW.Guild_OnEnter(self)
-        end
+        SetNotifyCount(gmb, GW.settings.micromenu.counters.guild and numOnlineMembers or 0, true)
+    end
+    if GUILD_TOOLTIP_EVENTS[event] and GameTooltip:IsOwned(self) and not (event == "MODIFIER_STATE_CHANGED" and IsAltKeyDown()) then
+        GW.Guild_OnEnter(self)
     end
 end
 
@@ -342,21 +337,10 @@ local function UpdateQuestCount()
         numQuests = select(2, GetNumQuestLogEntries())
     end
 
-    if numQuests ~= nil and numQuests > 0 and GW.settings.micromenu.counters.questlog then
-        qlmb.GwNotifyDark:Show()
-        local color = numQuests >= C_QuestLog.GetMaxNumQuestsCanAccept() and GW.Colors.SkinColors.Negative or GW.Colors.FallbackWhite
-        qlmb.GwNotifyText:SetTextColor(color:GetRGB())
-
-        if numQuests > 9 then
-            qlmb.GwNotifyText:SetText(numQuests)
-        else
-            qlmb.GwNotifyText:SetText(numQuests .. " ")
-        end
-        qlmb.GwNotifyText:Show()
-    else
-        qlmb.GwNotifyDark:Hide()
-        qlmb.GwNotifyText:Hide()
-    end
+    numQuests = numQuests or 0
+    local color = numQuests >= C_QuestLog.GetMaxNumQuestsCanAccept() and GW.Colors.SkinColors.Negative or GW.Colors.FallbackWhite
+    qlmb.GwNotifyText:SetTextColor(color:GetRGB())
+    SetNotifyCount(qlmb, GW.settings.micromenu.counters.questlog and numQuests or 0, true)
 end
 
 -- the event comes in bursts, the counter reads the whole quest log
@@ -374,20 +358,8 @@ end
 
 
 local function updateBagButton(self)
-    if not GW.settings.micromenu.counters.bags then
-        self.GwNotifyDark:Hide()
-        self.GwNotifyText:Hide()
-        return
-    end
-    local totalEmptySlots = GW.GetFreeBagSlots()
-
-    self.GwNotifyDark:Show()
-    if totalEmptySlots > 9 then
-        self.GwNotifyText:SetText(totalEmptySlots)
-    else
-        self.GwNotifyText:SetText(totalEmptySlots .. " ")
-    end
-    self.GwNotifyText:Show()
+    local enabled = GW.settings.micromenu.counters.bags
+    SetNotifyCount(self, enabled and GW.GetFreeBagSlots() or 0, true, enabled)
 end
 
 
@@ -409,79 +381,18 @@ local function reskinMicroButton(btn, name, mbf, hook)
         end)
         btn.gwSetParentHooked = true
     end
-    if name == "SpellbookMicroButton" then name = "PlayerSpellsMicroButton" end
-    if name == "SocialsMicroButton" then name = "GuildMicroButton" end
-    if name == "LegacyMicroButton" then name = "AchievementMicroButton" end
-    local tex = "Interface/AddOns/GW2_UI/textures/icons/microicons/" .. name .. "-up.png"
-
-    btn:SetSize(24, 24)
+    name = TEXTURE_ALIASES[name] or name
+    btn.gwMicroTexture = "Interface/AddOns/GW2_UI/textures/icons/microicons/" .. name .. "-up.png"
+    btn.gwDesaturate = name == "HousingMicroButton"
     btn:SetHitRectInsets(0, 0, 0, 0)
-    btn:SetDisabledTexture(tex)
-    btn:SetNormalTexture(tex)
-    btn:SetPushedTexture(tex)
-    btn:SetHighlightTexture(tex)
-
-    if name == "HousingMicroButton" then
-        btn:GetNormalTexture():SetDesaturated(true)
-        btn:GetDisabledTexture():SetDesaturated(true)
-        btn:GetPushedTexture():SetDesaturated(true)
-        btn:GetHighlightTexture():SetDesaturated(true)
-    end
+    ApplyMicroTextures(btn)
 
     if hook and not btn.gwButtonTextureHooked then
-        btn:HookScript("OnEnter", function()
-            btn:SetDisabledTexture(tex)
-            btn:SetNormalTexture(tex)
-            btn:SetPushedTexture(tex)
-            btn:SetHighlightTexture(tex)
-        end)
-        btn:HookScript("OnMouseDown", function()
-            btn:SetDisabledTexture(tex)
-            btn:SetNormalTexture(tex)
-            btn:SetPushedTexture(tex)
-            btn:SetHighlightTexture(tex)
-        end)
-        btn:HookScript("OnMouseUp", function()
-            btn:SetDisabledTexture(tex)
-            btn:SetNormalTexture(tex)
-            btn:SetPushedTexture(tex)
-            btn:SetHighlightTexture(tex)
-        end)
-
+        local function restore() SetMicroTextures(btn, btn.gwMicroTexture) end
+        btn:HookScript("OnEnter", restore)
+        btn:HookScript("OnMouseDown", restore)
+        btn:HookScript("OnMouseUp", restore)
         btn.gwButtonTextureHooked = true
-    end
-
-    --hackfix for texture size
-    local t = btn:GetDisabledTexture()
-    if t then
-        t:ClearAllPoints()
-        t:SetPoint("CENTER",btn,"CENTER", 0, 0)
-        t:SetSize(32, 32)
-        t:SetTexCoord(0, 1, 0, 1)
-    end
-
-    t = btn:GetNormalTexture()
-    if t then
-        t:ClearAllPoints()
-        t:SetPoint("CENTER",btn,"CENTER", 0, 0)
-        t:SetSize(32, 32)
-        t:SetTexCoord(0, 1, 0, 1)
-    end
-
-    t = btn:GetPushedTexture()
-    if t then
-        t:ClearAllPoints()
-        t:SetPoint("CENTER",btn,"CENTER", 0, 0)
-        t:SetSize(32, 32)
-        t:SetTexCoord(0, 1, 0, 1)
-    end
-
-    t = btn:GetHighlightTexture()
-    if t then
-        t:ClearAllPoints()
-        t:SetPoint("CENTER",btn,"CENTER", 0, 0)
-        t:SetSize(32, 32)
-        t:SetTexCoord(0, 1, 0, 1)
     end
 
     if btn.PushedBackground then btn.PushedBackground:SetTexture() end
@@ -545,20 +456,13 @@ local function reskinMicroButtons(mbf, hook)
 end
 
 
-local function SetNotifyCount(btn, count)
-    btn.GwNotify:SetShown(count > 0)
-    btn.GwNotifyText:SetText(count > 9 and count or count .. " ")
-    btn.GwNotifyText:SetShown(count > 0)
-end
-
 local function disableMicroButton(btn, hideOnly)
     if hideOnly then
         -- hide it off-screen but still want events to run for alerts/notifications
         if GW.Mists then
             btn:SetParent(GW.HiddenFrame)
         else
-            btn:ClearAllPoints()
-            btn:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -40, 40)
+            ParkOffScreen(btn)
         end
     else
         btn:Disable()
@@ -758,17 +662,15 @@ end
 
 function GW.ToggleMicroMenuNotificationIconAnimation()
     local animationsEnabled = IsMicroMenuNotificationAnimationEnabled()
-
-    ForEachMicroMenuNotificationIcon(function(frame, refreshFn)
+    for frame, refreshFn in pairs(animatedIcons) do
         if refreshFn then
             refreshFn(frame)
         end
-
         if not animationsEnabled then
             GW.StopFlash(frame)
             GW.StopIconNotificationAnimation(frame)
         end
-    end)
+    end
 end
 
 --workoOrderIcon
@@ -1126,14 +1028,7 @@ local function LayoutMicroButtons()
         local frame = slotButtons[slot.key]
         if frame and IsMicroBarSlotHidden(slot.key) then
             -- parked off screen, not hidden: blizzard toggles and alerts on the button must keep working
-            frame:ClearAllPoints()
-            frame:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -40, 40)
-            if slotCompanions[slot.key] then
-                for _, companion in ipairs(slotCompanions[slot.key]) do
-                    companion:ClearAllPoints()
-                    companion:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
-                end
-            end
+            ParkOffScreen(frame)
         elseif frame and (not slot.available or slot.available(frame)) then
             frame:ClearAllPoints()
             if vertical then
@@ -1143,11 +1038,14 @@ local function LayoutMicroButtons()
                 frame:SetPoint(firstPoint, layoutContainer, firstPoint, firstX + offset, firstY)
                 offset = offset + frame:GetWidth() + 4
             end
-            if slotCompanions[slot.key] then
-                for _, companion in ipairs(slotCompanions[slot.key]) do
-                    companion:ClearAllPoints()
-                    companion:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
-                end
+        else
+            frame = nil
+        end
+        local companions = frame and slotCompanions[slot.key]
+        if companions then
+            for _, companion in ipairs(companions) do
+                companion:ClearAllPoints()
+                companion:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 0, 0)
             end
         end
     end
@@ -1167,8 +1065,7 @@ local function LayoutMicroButtons()
     for _, name in ipairs(MICRO_BUTTONS_LOCAL) do
         local btn = _G[name]
         if btn and not placed[btn] and btn:GetParent() == layoutContainer then
-            btn:ClearAllPoints()
-            btn:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -40, 40)
+            ParkOffScreen(btn)
         end
     end
 end
@@ -1228,11 +1125,7 @@ local function setupMicroButtons(mbf)
             cref:SetScript("OnEnter", MainMenuBarMicroButtonMixin.OnEnter)
             cref:SetScript("OnLeave", function() MainMenuBarMicroButtonMixin.OnLeave(cref); GameTooltip:Hide() end)
         else
-            cref:HookScript("OnEnter", function(self)
-                if GW.EnsureMicroMenuTooltip(self) then
-                    GameTooltip:Show()
-                end
-            end)
+            cref:HookScript("OnEnter", ShowTitleTooltip)
             cref:HookScript("OnLeave", GameTooltip_Hide)
         end
     else
@@ -1393,27 +1286,23 @@ local function setupMicroButtons(mbf)
             gref = SocialsMicroButton
         end
         gref:RegisterEvent("GUILD_ROSTER_UPDATE")
-        gref:RegisterEvent("MODIFIER_STATE_CHANGED")
         gref:RegisterEvent("GUILD_MOTD")
         gref:HookScript("OnEvent", updateGuildButton)
         gref.GwUpdateCounter = function(self) updateGuildButton(self, "GUILD_ROSTER_UPDATE") end
         gref:HookScript("OnEnter", function(self)
+            self:RegisterEvent("MODIFIER_STATE_CHANGED")
             requestGuildRosterUpdate(self, true)
             GW.Guild_OnEnter(self)
         end)
+        gref:HookScript("OnLeave", function(self) self:UnregisterEvent("MODIFIER_STATE_CHANGED") end)
         gref:RegisterForClicks("LeftButtonUp")
         gref:HookScript("OnMouseUp", GW.Guild_OnMouseUp)
         if not (GW.Classic or GW.TBC or GW.Wrath or GW.Mists) then
             hooksecurefunc(gref, "UpdateTabard", function()
-                gref:GetDisabledTexture():SetAlpha(1)
-                gref:GetNormalTexture():SetAlpha(1)
-                gref:GetPushedTexture():SetAlpha(1)
-                gref:GetHighlightTexture():SetAlpha(1)
-
-                gref:SetDisabledTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/guildmicrobutton-up.png")
-                gref:SetNormalTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/guildmicrobutton-up.png")
-                gref:SetPushedTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/guildmicrobutton-up.png")
-                gref:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/guildmicrobutton-up.png")
+                for _, getter in ipairs(TEXTURE_GETTERS) do
+                    gref[getter](gref):SetAlpha(1)
+                end
+                SetMicroTextures(gref, gref.gwMicroTexture)
             end)
         end
         requestGuildRosterUpdate(gref, true)
@@ -1548,13 +1437,10 @@ local function setupMicroButtons(mbf)
     href:SetAttribute("clickbutton", HelpMicroButton)
     href:HookScript("OnEnter", function(self)
         self.tooltipText = HelpMicroButton.tooltipText
-        if GW.EnsureMicroMenuTooltip(self) then
-            GameTooltip:Show()
-        end
+        ShowTitleTooltip(self)
     end)
     href:HookScript("OnLeave", GameTooltip_Hide)
-    HelpMicroButton:ClearAllPoints()
-    HelpMicroButton:SetPoint("TOPLEFT", UIParent, "TOPLEFT", -40, 40)
+    ParkOffScreen(HelpMicroButton)
     SetSlotButton("help", href)
 
     if GW.isModern then
@@ -1664,9 +1550,7 @@ local function SetupNotificationArea(mbf)
     mailIcon:HookScript("OnLeave", GameTooltip_Hide)
     mailIcon:SetScript("OnEvent", mailIconOnEvent)
     mailIcon:SetFrameLevel(mbf.cf:GetFrameLevel() + 10)
-    RegisterMicroMenuNotificationIcon(mailIcon, function(frame)
-        mailIconOnEvent(frame)
-    end)
+    RegisterMicroMenuNotificationIcon(mailIcon, mailIconOnEvent)
     SetSlotButton("mail", mailIcon)
     tinsert(mbf.notificationIcons, mailIcon)
 
@@ -1698,9 +1582,7 @@ local function SetupNotificationArea(mbf)
             return
         end
         errorIcon.errorCount = count
-        errorIcon.GwNotify:Show()
-        errorIcon.GwNotifyText:SetText(count > 9 and count or count .. " ")
-        errorIcon.GwNotifyText:Show()
+        SetNotifyCount(errorIcon, count)
         if not errorIcon:IsShown() then
             errorIcon:Show()
         end
@@ -1820,54 +1702,32 @@ local function checkElvUI()
 end
 
 
-local hook_UpdateMicroButtons
 local microUpdatePending
 
-local function queueMicroMenuUpdate()
+local function RefreshMicroButtons()
+    microUpdatePending = nil
     if InCombatLockdown() then
-        GW.CombatQueue:Queue("Update Micromenu", hook_UpdateMicroButtons)
+        GW.CombatQueue:Queue("Update Micromenu", RefreshMicroButtons)
         return
     end
-    if microUpdatePending then return end
-    microUpdatePending = true
-
-    C_Timer.After(0, function()
-        microUpdatePending = nil
-        if InCombatLockdown() then
-            GW.CombatQueue:Queue("Update Micromenu", hook_UpdateMicroButtons)
-            return
-        end
-
-        hook_UpdateMicroButtons(true)
-    end)
-end
-
-hook_UpdateMicroButtons = function(fromDeferredUpdate)
-    if GW.isModern and not fromDeferredUpdate then
-        queueMicroMenuUpdate()
-        return
-    end
-
-    if InCombatLockdown() then
-        GW.CombatQueue:Queue("Update Micromenu", hook_UpdateMicroButtons)
-        return
-    end
-
-    local m = GW.Classic and SocialsMicroButton or GuildMicroButton
-    if (GW.TBC or GW.Wrath or GW.Mists) and SocialsMicroButton:IsShown() then
-        m = SocialsMicroButton
-    end
-    m:SetDisabledTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/guildmicrobutton-up.png")
-    m:SetNormalTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/guildmicrobutton-up.png")
-    m:SetPushedTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/guildmicrobutton-up.png")
-    m:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/guildmicrobutton-up.png")
-
     if MicroButtonPortrait then MicroButtonPortrait:Hide() end
-
-    reskinMicroButtons(Gw2MicroBarFrame.cf)
-
+    for _, name in ipairs(MICRO_BUTTONS_LOCAL) do
+        local btn = _G[name]
+        if btn and btn.gwMicroTexture then
+            ApplyMicroTextures(btn)
+        elseif btn then
+            reskinMicroButton(btn, name, Gw2MicroBarFrame.cf)
+        end
+    end
     -- blizzard re-anchors some of its buttons on every update, put the row back into our order
     LayoutMicroButtons()
+end
+
+-- blizzard calls UpdateMicroButtons many times per frame, one refresh is enough
+local function hook_UpdateMicroButtons()
+    if microUpdatePending then return end
+    microUpdatePending = true
+    C_Timer.After(0, RefreshMicroButtons)
 end
 
 
