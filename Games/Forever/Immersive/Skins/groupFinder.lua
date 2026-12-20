@@ -127,6 +127,16 @@ local function SkinRoleIcons(display)
     end
 end
 
+-- the counts of a bigger group: blizzard sets its round icons once in the template
+local function SkinRoleCountIcons(display)
+    if display.gwSkinned then return end
+    display.gwSkinned = true
+    for role, icon in pairs({TANK = display.TankIcon, HEALER = display.HealerIcon, DAMAGER = display.DamagerIcon}) do
+        icon:SetTexture(GW.nameRoleIconPure[role])
+        icon:SetTexCoord(4 / 64, 60 / 64, 4 / 64, 60 / 64)
+    end
+end
+
 -- our scroll bar with its track line, like the other windows
 local function SkinScrollBar(frame)
     GW.HandleTrimScrollBar(frame.ScrollBar)
@@ -326,6 +336,7 @@ local function SkinBrowse(page)
 
     SkinList(page)
     hooksecurefunc("LFGBrowseGroupDataDisplayEnumerate_Update", SkinRoleIcons)
+    hooksecurefunc("LFGBrowseGroupDataDisplayRoleCount_Update", SkinRoleCountIcons)
 
     -- the group tooltip is an own frame, not the game tooltip our tooltip module styles
     GW.Tooltip.SetStyle(LFGBrowseSearchEntryTooltip)
