@@ -79,20 +79,8 @@ local function UpdateGridSettingsThrottled(profile, onlyHeaderUpdate, updateHead
 end
 
 --general Grid Settings
-local function LoadGeneralGridSettings(panel)
-    local general = CreateFrame("Frame", nil, panel, "GwSettingsPanelTmpl")
-    general.panelId = "raid_general"
-    general.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    general.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.header:SetText(L["Group Frames"])
-    general.sub:SetFont(UNIT_NAME_FONT, 12)
-    general.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    general.sub:SetText(L["General settings for all group frames."])
-
-    general.header:SetWidth(general.header:GetStringWidth())
-    general.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    general.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.breadcrumb:SetText(GENERAL)
+local function LoadGeneralGridSettings()
+    local general = GW.CreateSettingsPanel("raid_general", L["Group Frames"])
 
     -- module master for ALL group frames (raid grids, party grid, pets, tank); the
     -- individual raid grids carry their own enable on their pages
@@ -102,7 +90,6 @@ local function LoadGeneralGridSettings(panel)
     general:AddOptionDropdown(L["Show Role Bar"], L["Whether to display a floating bar showing your group or raid's role composition. This can be moved via the 'Move HUD' interface."], { getterSetter = "roleBar.mode", callback = GW.UpdateRaidCounterVisibility, optionsList = {"ALWAYS", "NEVER", "IN_GROUP", "IN_RAID", "IN_RAID_IN_PARTY"}, optionNames = {ALWAYS, NEVER, AGGRO_WARNING_IN_PARTY, L["Raid Only"], L["Party / Raid"]}})
     general:AddOption(L["Fade Group Manage Button"], L["The Group Manage Button will fade when you move the cursor away."], {getterSetter = "hud.fadeGroupManageButton", callback = GW.ToggleRaidControllFrame, dependence = {["unitframes.party.enabled"] = true}})
 
-    return general
 end
 
 -- the party page depends on a virtual condition (PARTY_GRID_ACTIVE), no setting of its own
@@ -175,37 +162,17 @@ local function UpdateGridSettingsAndRefreshPreview(profile, onlyHeaderUpdate, up
 end
 
 -- Profiles
-local function LoadRaid10Profile(panel)
-    local raid10 = CreateFrame("Frame", nil, panel, "GwSettingsPanelPreviewTmpl")
-    raid10.panelId = "raid10"
-    raid10.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    raid10.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    raid10.header:SetText(L["Group Frames"])
-    raid10.sub:SetFont(UNIT_NAME_FONT, 12)
-    raid10.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    raid10.sub:SetText(L["Edit size, layout and aura display for this grid."])
+local function LoadRaid10Profile()
+    local raid10 = GW.CreateSettingsPanel("raid10", L["Group Frames"], RAID..": 10")
 
-    raid10.header:SetWidth(raid10.header:GetStringWidth())
-    raid10.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    raid10.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    raid10.breadcrumb:SetText(RAID..": 10")
-
-    raid10.preview:SetWidth(raid10.preview:GetFontString():GetStringWidth() + 5)
-    raid10.preview:SetScript("OnClick", GridPreviewOnClick("raid10"))
-    raid10.preview:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT", 28, 0)
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["Preview Raid Frames"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    raid10.preview:SetScript("OnLeave", GameTooltip_Hide)
-    raid10.preview:SetEnabled(GW.settings.groupFrames.raid10.enabled)
+    raid10.preview = GridPreviewOnClick("raid10")
+    raid10.previewEnabled = function() return GW.settings.groupFrames.raid10.enabled end
 
     raid10:AddOptionNote(format(L["Group frames are disabled entirely: enable them under %s."], L["Group Frames"] .. " - " .. GENERAL), {
         isVisible = function() return GW.settings.groupFrames.enabled ~= true end,
         group = "gridPageNote",
     })
-    raid10:AddOption(ENABLE, L["Display a separate raid grid for groups from 1 to 10 players"], {getterSetter = "groupFrames.raid10.enabled", isMasterToggle = true, callback = function(value) raid10.preview:SetEnabled(value) GW.UpdateGridSettings("raid10", nil, true) GW.UpdateGridSettings("raid25", nil, true) GW.UpdateGridSettings("raid40", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
+    raid10:AddOption(ENABLE, L["Display a separate raid grid for groups from 1 to 10 players"], {getterSetter = "groupFrames.raid10.enabled", isMasterToggle = true, callback = function(value) GW.UpdateGridSettings("raid10", nil, true) GW.UpdateGridSettings("raid25", nil, true) GW.UpdateGridSettings("raid40", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
     raid10:AddOption(RAID_USE_CLASS_COLORS, L["Use the class color instead of class icons."], {getterSetter = "groupFrames.raid10.classColor", callback = function() GW.UpdateGridSettings("raid10") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid10.enabled"] = true}, group = "gridClass"})
     raid10:AddOption(L["Hide class icon"], nil, {getterSetter = "groupFrames.raid10.hideClassIcon", callback = function() GW.UpdateGridSettings("raid10") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid10.enabled"] = true, ["groupFrames.raid10.classColor"] = false}, group = "gridClass"})
 
@@ -234,7 +201,6 @@ local function LoadRaid10Profile(panel)
     raid10:AddOptionDropdown(L["Show Dispel Type Icon"], L["Shows the dispel type as a small icon in the corner of the aura - on every aura with a dispel type, or only on those your group can dispel."], {optionsList = {"OFF", "ALL", "DISPELLABLE"}, optionNames = {OFF, ALL, L["Only Dispellable"]}, getterSetter = "groupFrames.raid10.dispelIcon", callback = function() GW.UpdateGridSettings("ALL", false) end, dependence = {["groupFrames.raid10.enabled"] = true}, hidden = not GW.isModern})
     raid10:AddOptionDropdown(L["Show Dispel Type Border"], L["Outlines the whole frame in the dispel type color - on every debuff with a dispel type, or only on those you can dispel."], {optionsList = {"OFF", "ALL", "DISPELLABLE"}, optionNames = {OFF, ALL, L["Only Dispellable"]}, getterSetter = "groupFrames.raid10.dispelBorder", callback = function() GW.UpdateGridSettings("ALL", false) end, dependence = {["groupFrames.raid10.enabled"] = true}})
     CreateIgnoredAuraSection(raid10, "raid10", "groupFrames.raid10.ignoredAuras", "groupFrames.raid10.enabled")
-
 
     --fader
     raid10:AddGroupHeader(L["Fader"])
@@ -275,40 +241,19 @@ local function LoadRaid10Profile(panel)
 
     raid10:AddGroupHeader(L["Design Texts"])
     raid10:AddOptionTagDesigner(L["Design Texts"], L["Build the name line and the health text from blocks."], {target = GW.GetGridTextTarget("raid10"), dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid10.enabled"] = true}})
-    return raid10
 end
 
-local function LoadRaid25Profile(panel)
-    local raid25 = CreateFrame("Frame", nil, panel, "GwSettingsPanelPreviewTmpl")
-    raid25.panelId = "raid25"
-    raid25.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    raid25.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    raid25.header:SetText(L["Group Frames"])
-    raid25.sub:SetFont(UNIT_NAME_FONT, 12)
-    raid25.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    raid25.sub:SetText(L["Edit size, layout and aura display for this grid."])
+local function LoadRaid25Profile()
+    local raid25 = GW.CreateSettingsPanel("raid25", L["Group Frames"], RAID..": 25")
 
-    raid25.header:SetWidth(raid25.header:GetStringWidth())
-    raid25.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    raid25.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    raid25.breadcrumb:SetText(RAID..": 25")
-
-    raid25.preview:SetWidth(raid25.preview:GetFontString():GetStringWidth() + 5)
-    raid25.preview:SetScript("OnClick", GridPreviewOnClick("raid25"))
-    raid25.preview:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT", 28, 0)
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["Preview Raid Frames"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    raid25.preview:SetScript("OnLeave", GameTooltip_Hide)
-    raid25.preview:SetEnabled(GW.settings.groupFrames.raid25.enabled)
+    raid25.preview = GridPreviewOnClick("raid25")
+    raid25.previewEnabled = function() return GW.settings.groupFrames.raid25.enabled end
 
     raid25:AddOptionNote(format(L["Group frames are disabled entirely: enable them under %s."], L["Group Frames"] .. " - " .. GENERAL), {
         isVisible = function() return GW.settings.groupFrames.enabled ~= true end,
         group = "gridPageNote",
     })
-    raid25:AddOption(ENABLE, L["Display a separate raid grid for groups from 11 to 25 players"], {getterSetter = "groupFrames.raid25.enabled", isMasterToggle = true, callback = function(value) raid25.preview:SetEnabled(value); GW.UpdateGridSettings("raid10", nil, true); GW.UpdateGridSettings("raid25", nil, true); GW.UpdateGridSettings("raid40", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
+    raid25:AddOption(ENABLE, L["Display a separate raid grid for groups from 11 to 25 players"], {getterSetter = "groupFrames.raid25.enabled", isMasterToggle = true, callback = function(value) GW.UpdateGridSettings("raid10", nil, true); GW.UpdateGridSettings("raid25", nil, true); GW.UpdateGridSettings("raid40", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
     raid25:AddOption(RAID_USE_CLASS_COLORS, L["Use the class color instead of class icons."], {getterSetter = "groupFrames.raid25.classColor", callback = function() GW.UpdateGridSettings("raid25") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid25.enabled"] = true}, group = "gridClass"})
     raid25:AddOption(L["Hide class icon"], nil, {getterSetter = "groupFrames.raid25.hideClassIcon", callback = function() GW.UpdateGridSettings("raid25") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid25.enabled"] = true, ["groupFrames.raid25.classColor"] = false}, group = "gridClass"})
 
@@ -337,7 +282,6 @@ local function LoadRaid25Profile(panel)
     raid25:AddOptionDropdown(L["Show Dispel Type Icon"], L["Shows the dispel type as a small icon in the corner of the aura - on every aura with a dispel type, or only on those your group can dispel."], {optionsList = {"OFF", "ALL", "DISPELLABLE"}, optionNames = {OFF, ALL, L["Only Dispellable"]}, getterSetter = "groupFrames.raid25.dispelIcon", callback = function() GW.UpdateGridSettings("ALL", false) end, dependence = {["groupFrames.raid25.enabled"] = true}, hidden = not GW.isModern})
     raid25:AddOptionDropdown(L["Show Dispel Type Border"], L["Outlines the whole frame in the dispel type color - on every debuff with a dispel type, or only on those you can dispel."], {optionsList = {"OFF", "ALL", "DISPELLABLE"}, optionNames = {OFF, ALL, L["Only Dispellable"]}, getterSetter = "groupFrames.raid25.dispelBorder", callback = function() GW.UpdateGridSettings("ALL", false) end, dependence = {["groupFrames.raid25.enabled"] = true}})
     CreateIgnoredAuraSection(raid25, "raid25", "groupFrames.raid25.ignoredAuras", "groupFrames.raid25.enabled")
-
 
     --fader
     raid25:AddGroupHeader(L["Fader"])
@@ -378,40 +322,19 @@ local function LoadRaid25Profile(panel)
 
     raid25:AddGroupHeader(L["Design Texts"])
     raid25:AddOptionTagDesigner(L["Design Texts"], L["Build the name line and the health text from blocks."], {target = GW.GetGridTextTarget("raid25"), dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid25.enabled"] = true}})
-    return raid25
 end
 
-local function LoadRaid40Profile(panel)
-    local raid40 = CreateFrame("Frame", nil, panel, "GwSettingsPanelPreviewTmpl")
-    raid40.panelId = "raid40"
-    raid40.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    raid40.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    raid40.header:SetText(L["Group Frames"])
-    raid40.sub:SetFont(UNIT_NAME_FONT, 12)
-    raid40.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    raid40.sub:SetText(L["Edit size, layout and aura display for this grid."])
+local function LoadRaid40Profile()
+    local raid40 = GW.CreateSettingsPanel("raid40", L["Group Frames"], RAID..": 40")
 
-    raid40.header:SetWidth(raid40.header:GetStringWidth())
-    raid40.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    raid40.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    raid40.breadcrumb:SetText(RAID..": 40")
-
-    raid40.preview:SetWidth(raid40.preview:GetFontString():GetStringWidth() + 5)
-    raid40.preview:SetScript("OnClick", GridPreviewOnClick("raid40"))
-    raid40.preview:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT", 28, 0)
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["Preview Raid Frames"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    raid40.preview:SetScript("OnLeave", GameTooltip_Hide)
-    raid40.preview:SetEnabled(GW.settings.groupFrames.enabled and GW.settings.groupFrames.raid40.enabled)
+    raid40.preview = GridPreviewOnClick("raid40")
+    raid40.previewEnabled = function() return GW.settings.groupFrames.enabled and GW.settings.groupFrames.raid40.enabled end
 
     raid40:AddOptionNote(format(L["Group frames are disabled entirely: enable them under %s."], L["Group Frames"] .. " - " .. GENERAL), {
         isVisible = function() return GW.settings.groupFrames.enabled ~= true end,
         group = "gridPageNote",
     })
-    raid40:AddOption(ENABLE, L["Display a separate raid grid for groups from 26 to 40 players"], {getterSetter = "groupFrames.raid40.enabled", isMasterToggle = true, callback = function(value) raid40.preview:SetEnabled(value and GW.settings.groupFrames.enabled); GW.UpdateGridSettings("raid40", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
+    raid40:AddOption(ENABLE, L["Display a separate raid grid for groups from 26 to 40 players"], {getterSetter = "groupFrames.raid40.enabled", isMasterToggle = true, callback = function(value) GW.UpdateGridSettings("raid40", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
     raid40:AddOption(RAID_USE_CLASS_COLORS, L["Use the class color instead of class icons."], {getterSetter = "groupFrames.raid40.classColor", callback = function() GW.UpdateGridSettings("raid40") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid40.enabled"] = true}, group = "gridClass"})
     raid40:AddOption(L["Hide class icon"], nil, {getterSetter = "groupFrames.raid40.hideClassIcon", callback = function() GW.UpdateGridSettings("raid40") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid40.enabled"] = true, ["groupFrames.raid40.classColor"] = false}, group = "gridClass"})
 
@@ -444,7 +367,6 @@ local function LoadRaid40Profile(panel)
         getterSetter = "groupFrames.raid40.dispelBorder", callback = function() GW.UpdateGridSettings("ALL", false) end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid40.enabled"] = true}
     })
     CreateIgnoredAuraSection(raid40, "raid40", "groupFrames.raid40.ignoredAuras", "groupFrames.raid40.enabled")
-
 
     --fader
     raid40:AddGroupHeader(L["Fader"])
@@ -483,40 +405,19 @@ local function LoadRaid40Profile(panel)
 
     raid40:AddGroupHeader(L["Design Texts"])
     raid40:AddOptionTagDesigner(L["Design Texts"], L["Build the name line and the health text from blocks."], {target = GW.GetGridTextTarget("raid40"), dependence = {["groupFrames.enabled"] = true, ["groupFrames.raid40.enabled"] = true}})
-    return raid40
 end
 
-local function LoadMaintankProfile(panel)
-    local tank = CreateFrame("Frame", nil, panel, "GwSettingsPanelPreviewTmpl")
-    tank.panelId = "raid_maintank"
-    tank.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    tank.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    tank.header:SetText(L["Group Frames"])
-    tank.sub:SetFont(UNIT_NAME_FONT, 12)
-    tank.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    tank.sub:SetText(L["Edit size, layout and aura display for this grid."])
+local function LoadMaintankProfile()
+    local tank = GW.CreateSettingsPanel("raid_maintank", L["Group Frames"], MAINTANK)
 
-    tank.header:SetWidth(tank.header:GetStringWidth())
-    tank.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    tank.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    tank.breadcrumb:SetText(MAINTANK)
-
-    tank.preview:SetWidth(tank.preview:GetFontString():GetStringWidth() + 5)
-    tank.preview:SetScript("OnClick", GridPreviewOnClick("maintank"))
-    tank.preview:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT", 28, 0)
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["Preview Raid Frames"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    tank.preview:SetScript("OnLeave", GameTooltip_Hide)
-    tank.preview:SetEnabled(GW.settings.groupFrames.maintank.enabled)
+    tank.preview = GridPreviewOnClick("maintank")
+    tank.previewEnabled = function() return GW.settings.groupFrames.maintank.enabled end
 
     tank:AddOptionNote(format(L["Group frames are disabled entirely: enable them under %s."], L["Group Frames"] .. " - " .. GENERAL), {
         isVisible = function() return GW.settings.groupFrames.enabled ~= true end,
         group = "gridPageNote",
     })
-    tank:AddOption(ENABLE, L["Enable Maintank grid"], {getterSetter = "groupFrames.maintank.enabled", isMasterToggle = true, callback = function(value) tank.preview:SetEnabled(value); GW.UpdateGridSettings("maintank", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
+    tank:AddOption(ENABLE, L["Enable Maintank grid"], {getterSetter = "groupFrames.maintank.enabled", isMasterToggle = true, callback = function(value) GW.UpdateGridSettings("maintank", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
     tank:AddOption(RAID_USE_CLASS_COLORS, L["Use the class color instead of class icons."], {getterSetter = "groupFrames.maintank.classColor", callback = function() GW.UpdateGridSettings("maintank") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.maintank.enabled"] = true}, group = "gridClass"})
     tank:AddOption(L["Hide class icon"], nil, {getterSetter = "groupFrames.maintank.hideClassIcon", callback = function() GW.UpdateGridSettings("maintank") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.maintank.enabled"] = true, ["groupFrames.maintank.classColor"] = false}, group = "gridClass"})
 
@@ -542,7 +443,6 @@ local function LoadMaintankProfile(panel)
     tank:AddOptionDropdown(L["Show Dispel Type Icon"], L["Shows the dispel type as a small icon in the corner of the aura - on every aura with a dispel type, or only on those your group can dispel."], {optionsList = {"OFF", "ALL", "DISPELLABLE"}, optionNames = {OFF, ALL, L["Only Dispellable"]}, getterSetter = "groupFrames.maintank.dispelIcon", callback = function() GW.UpdateGridSettings("ALL", false) end, dependence = {["groupFrames.maintank.enabled"] = true}, hidden = not GW.isModern})
     tank:AddOptionDropdown(L["Show Dispel Type Border"], L["Outlines the whole frame in the dispel type color - on every debuff with a dispel type, or only on those you can dispel."], {optionsList = {"OFF", "ALL", "DISPELLABLE"}, optionNames = {OFF, ALL, L["Only Dispellable"]}, getterSetter = "groupFrames.maintank.dispelBorder", callback = function() GW.UpdateGridSettings("ALL", false) end, dependence = {["groupFrames.maintank.enabled"] = true}})
     CreateIgnoredAuraSection(tank, "maintank", "groupFrames.maintank.ignoredAuras", "groupFrames.maintank.enabled")
-
 
     --fader
     tank:AddGroupHeader(L["Fader"])
@@ -577,40 +477,19 @@ local function LoadMaintankProfile(panel)
 
     tank:AddGroupHeader(L["Design Texts"])
     tank:AddOptionTagDesigner(L["Design Texts"], L["Build the name line and the health text from blocks."], {target = GW.GetGridTextTarget("maintank"), dependence = {["groupFrames.enabled"] = true, ["groupFrames.maintank.enabled"] = true}})
-    return tank
 end
 
-local function LoadRaidPetProfile(panel)
-    local p = CreateFrame("Frame", nil, panel, "GwSettingsPanelPreviewTmpl")
-    p.panelId = "raid_pet"
-    p.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p.header:SetText(L["Group Frames"])
-    p.sub:SetFont(UNIT_NAME_FONT, 12)
-    p.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p.sub:SetText(L["Edit size, layout and aura display for this grid."])
+local function LoadRaidPetProfile()
+    local p = GW.CreateSettingsPanel("raid_pet", L["Group Frames"], PET)
 
-    p.header:SetWidth(p.header:GetStringWidth())
-    p.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    p.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p.breadcrumb:SetText(PET)
-
-    p.preview:SetWidth(p.preview:GetFontString():GetStringWidth() + 5)
-    p.preview:SetScript("OnClick", GridPreviewOnClick("raidPet"))
-    p.preview:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT", 28, 0)
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["Preview Raid Frames"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    p.preview:SetScript("OnLeave", GameTooltip_Hide)
-    p.preview:SetEnabled(GW.settings.groupFrames.raidPet.enabled)
+    p.preview = GridPreviewOnClick("raidPet")
+    p.previewEnabled = function() return GW.settings.groupFrames.raidPet.enabled end
 
     p:AddOptionNote(format(L["Group frames are disabled entirely: enable them under %s."], L["Group Frames"] .. " - " .. GENERAL), {
         isVisible = function() return GW.settings.groupFrames.enabled ~= true end,
         group = "gridPageNote",
     })
-    p:AddOption(ENABLE, L["Show a separate grid for raid pets"], {getterSetter = "groupFrames.raidPet.enabled", isMasterToggle = true, callback = function(value) p.preview:SetEnabled(value); GW.UpdateGridSettings("raidPet", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
+    p:AddOption(ENABLE, L["Show a separate grid for raid pets"], {getterSetter = "groupFrames.raidPet.enabled", isMasterToggle = true, callback = function(value) GW.UpdateGridSettings("raidPet", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
     p:AddOption(RAID_TARGET_ICON, L["Displays the Target Markers on the Raid Unit Frames"], {getterSetter = "groupFrames.raidPet.unitMarkers", callback = function() GW.UpdateGridSettings("raidPet") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raidPet.enabled"] = true}, group = "gridIcons"})
 
     p:AddOption(L["Show absorb bar"], nil, {getterSetter = "groupFrames.raidPet.showAbsorbBar", callback = function() GW.UpdateGridSettings("raidPet") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.raidPet.enabled"] = true}, hidden = GW.Classic or GW.TBC, group = "gridBars"})
@@ -670,42 +549,18 @@ local function LoadRaidPetProfile(panel)
 
     p:AddGroupHeader(L["Design Texts"])
     p:AddOptionTagDesigner(L["Design Texts"], L["Build the name line and the health text from blocks."], {target = GW.GetGridTextTarget("raidPet"), dependence = {["groupFrames.enabled"] = true, ["groupFrames.raidPet.enabled"] = true}})
-    return p
 end
-local function LoadPartyProfile(panel)
-    local party = CreateFrame("Frame", "GwSettingsRaidPartyPanel", panel, "GwSettingsPanelPreviewTmpl")
-    party.panelId = "raid_party"
-    party.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    party.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    party.header:SetText(L["Group Frames"])
-    party.sub:SetFont(UNIT_NAME_FONT, 12)
-    party.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    party.sub:SetText(L["Edit size, layout and aura display for this grid."])
-
-    party.header:SetWidth(party.header:GetStringWidth())
-    party.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    party.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+local function LoadPartyProfile()
     -- "Party Grid", not just "Party": the stylised party frames have their own page under
     -- Unitframes and users kept mixing the two up while both were labelled "Party"
-    party.breadcrumb:SetText(L["Party Grid"])
-
-    party.preview:SetWidth(party.preview:GetFontString():GetStringWidth() + 5)
-    party.preview:SetScript("OnClick", GridPreviewOnClick("party"))
-    party.preview:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT", 28, 0)
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["Preview Raid Frames"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    party.preview:SetScript("OnLeave", GameTooltip_Hide)
+    local party = GW.CreateSettingsPanel("raid_party", L["Group Frames"], L["Party Grid"])
     -- the grid is displayed both when it replaces the party frames and in "show both" mode,
     -- so the preview has to follow the same condition as the settings on this page
     local function IsPartyGridActive()
         return GW.settings.groupFrames.party.enabled == true or GW.settings.groupFrames.party.withPartyFrames == true
     end
-    party.preview:SetEnabled(IsPartyGridActive())
-    -- the "show both" toggle lives on the party frame page and has to reach the button here
-    GW.UpdatePartyGridPreviewState = function() party.preview:SetEnabled(IsPartyGridActive()) end
+    party.preview = GridPreviewOnClick("party")
+    party.previewEnabled = IsPartyGridActive
 
     -- the whole page depends on {RAID_FRAMES = true, PARTY_GRID_ACTIVE = true}; these two notes
     -- name whichever of the two conditions is currently failing. RAID_FRAMES lives on the
@@ -718,7 +573,7 @@ local function LoadPartyProfile(panel)
         isVisible = function() return GW.settings.groupFrames.enabled == true and not IsPartyGridActive() end,
         group = "partyPageNote",
     })
-    party:AddOption(USE_RAID_STYLE_PARTY_FRAMES, OPTION_TOOLTIP_USE_RAID_STYLE_PARTY_FRAMES, {getterSetter = "groupFrames.party.enabled", callback = function(value) party.preview:SetEnabled(IsPartyGridActive()); GW.UpdateGridSettings("party", false, true); GW.UpdatePlayerInPartySetting(value) end, isMasterToggle = true, dependence = {["groupFrames.enabled"] = true}})
+    party:AddOption(USE_RAID_STYLE_PARTY_FRAMES, OPTION_TOOLTIP_USE_RAID_STYLE_PARTY_FRAMES, {getterSetter = "groupFrames.party.enabled", callback = function(value) GW.UpdateGridSettings("party", false, true); GW.UpdatePlayerInPartySetting(value) end, isMasterToggle = true, dependence = {["groupFrames.enabled"] = true}})
     -- deliberately without a dependence: when this grid is off, every other option on this
     -- page is greyed out and this link is the only thing left that still explains why
     party:AddOptionButton(L["Go to the party frame settings"], L["The stylised party frames and the raid style party grid are two separate displays, each with its own settings page. This opens the other one."], {
@@ -756,7 +611,6 @@ local function LoadPartyProfile(panel)
     party:AddOptionDropdown(L["Show Dispel Type Border"], L["Outlines the whole frame in the dispel type color - on every debuff with a dispel type, or only on those you can dispel."], {optionsList = {"OFF", "ALL", "DISPELLABLE"}, optionNames = {OFF, ALL, L["Only Dispellable"]}, getterSetter = "groupFrames.party.dispelBorder", callback = function() GW.UpdateGridSettings("ALL", false) end, dependence = {["PARTY_GRID_ACTIVE"] = true}})
     CreateIgnoredAuraSection(party, "party", "groupFrames.party.ignoredAuras", "PARTY_GRID_ACTIVE")
 
-
     --fader
     party:AddGroupHeader(L["Fader"])
     party:AddOption(L["Range"], nil, {getterSetter = "groupFrames.party.faderRange", callback = function() GW.UpdateGridSettings("party") end, dependence = {["groupFrames.enabled"] = true, ["PARTY_GRID_ACTIVE"] = true}, groupHeaderName = L["Fader"]})
@@ -783,7 +637,6 @@ local function LoadPartyProfile(panel)
         end
    ), dependence = {["groupFrames.enabled"] = true, ["PARTY_GRID_ACTIVE"] = true}})
 
-
     party:AddOptionSlider(L["Set Raid Unit Width"], L["Set the width of the raid units."], { getterSetter = "groupFrames.party.width", callback = function() UpdateGridSettingsThrottled("party", false, true) end, min = 45, max = 300, decimalNumbers = 0, step = 1, dependence = {["groupFrames.enabled"] = true, ["PARTY_GRID_ACTIVE"] = true}})
     party:AddOptionSlider(L["Set Raid Unit Height"], L["Set the height of the raid units."], { getterSetter = "groupFrames.party.height", callback = function() UpdateGridSettingsThrottled("party", false, true) end, min = 15, max = 100, decimalNumbers = 0, step = 1, dependence = {["groupFrames.enabled"] = true, ["PARTY_GRID_ACTIVE"] = true}})
     party:AddOptionSlider(L["Horizontal Spacing"], nil, { getterSetter = "groupFrames.party.horizontalSpacing", callback = function() UpdateGridSettingsThrottled("party", true) end, min = -1, max = 100, decimalNumbers = 0, step = 1, dependence = {["groupFrames.enabled"] = true, ["PARTY_GRID_ACTIVE"] = true}})
@@ -797,40 +650,19 @@ local function LoadPartyProfile(panel)
 
     party:AddGroupHeader(L["Design Texts"])
     party:AddOptionTagDesigner(L["Design Texts"], L["Build the name line and the health text from blocks."], {target = GW.GetGridTextTarget("party"), dependence = {["groupFrames.enabled"] = true, ["PARTY_GRID_ACTIVE"] = true}})
-    return party
 end
 
-local function LoadPartyPetProfile(panel)
-    local p = CreateFrame("Frame", nil, panel, "GwSettingsPanelPreviewTmpl")
-    p.panelId = "party_pet"
-    p.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p.header:SetText(L["Group Frames"])
-    p.sub:SetFont(UNIT_NAME_FONT, 12)
-    p.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p.sub:SetText(L["Edit size, layout and aura display for this grid."])
+local function LoadPartyPetProfile()
+    local p = GW.CreateSettingsPanel("party_pet", L["Group Frames"], L["Party Grid"] .. ": " .. PET)
 
-    p.header:SetWidth(p.header:GetStringWidth())
-    p.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    p.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p.breadcrumb:SetText(L["Party Grid"] .. ": " .. PET)
-
-    p.preview:SetWidth(p.preview:GetFontString():GetStringWidth() + 5)
-    p.preview:SetScript("OnClick", GridPreviewOnClick("partyPet"))
-    p.preview:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT", 28, 0)
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["Preview Party Pet Frames"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    p.preview:SetScript("OnLeave", GameTooltip_Hide)
-    p.preview:SetEnabled(GW.settings.groupFrames.partyPet.enabled)
+    p.preview = GridPreviewOnClick("partyPet")
+    p.previewEnabled = function() return GW.settings.groupFrames.partyPet.enabled end
 
     p:AddOptionNote(format(L["Group frames are disabled entirely: enable them under %s."], L["Group Frames"] .. " - " .. GENERAL), {
         isVisible = function() return GW.settings.groupFrames.enabled ~= true end,
         group = "gridPageNote",
     })
-    p:AddOption(ENABLE, L["Show a separate grid for party pets"], {getterSetter = "groupFrames.partyPet.enabled", isMasterToggle = true, callback = function(value) p.preview:SetEnabled(value); GW.UpdateGridSettings("partyPet", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
+    p:AddOption(ENABLE, L["Show a separate grid for party pets"], {getterSetter = "groupFrames.partyPet.enabled", isMasterToggle = true, callback = function(value) GW.UpdateGridSettings("partyPet", nil, true) end, dependence = {["groupFrames.enabled"] = true}})
     p:AddOption(RAID_TARGET_ICON, L["Displays the Target Markers on the Raid Unit Frames"], {getterSetter = "groupFrames.partyPet.unitMarkers", callback = function() GW.UpdateGridSettings("partyPet") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.partyPet.enabled"] = true, ["PARTY_GRID_ACTIVE"] = true}, group = "gridIcons"})
 
     p:AddOption(L["Show absorb bar"], nil, {getterSetter = "groupFrames.partyPet.showAbsorbBar", callback = function() GW.UpdateGridSettings("partyPet") end, dependence = {["groupFrames.enabled"] = true, ["groupFrames.partyPet.enabled"] = true, ["PARTY_GRID_ACTIVE"] = true}, hidden = GW.Classic or GW.TBC, group = "gridBars"})
@@ -893,26 +725,17 @@ local function LoadPartyPetProfile(panel)
 
     p:AddGroupHeader(L["Design Texts"])
     p:AddOptionTagDesigner(L["Design Texts"], L["Build the name line and the health text from blocks."], {target = GW.GetGridTextTarget("partyPet"), dependence = {["groupFrames.enabled"] = true, ["groupFrames.partyPet.enabled"] = true, ["PARTY_GRID_ACTIVE"] = true}})
-    return p
 end
 
-local function LoadRaidPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-    local profilePanles = {LoadGeneralGridSettings(p), LoadRaid40Profile(p), LoadRaid25Profile(p), LoadRaid10Profile(p), LoadRaidPetProfile(p), LoadMaintankProfile(p), LoadPartyProfile(p), LoadPartyPetProfile(p)}
-
-    local auras, indicators = GW.LoadGroupAuraPanels(p)
-
-    sWindow:AddSettingsPanel(p, L["Group Frames"], L["Edit the party and raid options to suit your needs."], {
-        {name = GENERAL, frame = profilePanles[1]},
-        {name = L["Auras"], frame = auras},
-        {name = L["Raid Indicators"], frame = indicators},
-        {name = RAID..": 40", frame = profilePanles[2]},
-        {name = RAID..": 25", frame = profilePanles[3]},
-        {name = RAID..": 10", frame = profilePanles[4]},
-        {name = RAID .. ": " .. PET, frame = profilePanles[5]},
-        {name = MAINTANK, frame = profilePanles[6]},
-        {name = L["Party Grid"], frame = profilePanles[7]},
-        {name = L["Party Grid"] .. ": " .. PET, frame = profilePanles[8]}
-    })
+local function LoadRaidPanel()
+    LoadGeneralGridSettings()
+    GW.LoadGroupAuraPanels()
+    LoadRaid40Profile()
+    LoadRaid25Profile()
+    LoadRaid10Profile()
+    LoadRaidPetProfile()
+    LoadMaintankProfile()
+    LoadPartyProfile()
+    LoadPartyPetProfile()
 end
 GW.LoadRaidPanel = LoadRaidPanel

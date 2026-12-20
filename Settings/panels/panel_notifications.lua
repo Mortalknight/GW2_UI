@@ -7,21 +7,10 @@ local function VignetteName(id, stored)
     return GW.VignetteNames[id] or UNKNOWN
 end
 
-local function LoadNotificationsPanel(sWindow)
+local function LoadNotificationsPanel()
     if GW.Classic or GW.TBC or GW.Wrath then return end
 
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-    p.panelId = "notifications_general"
-    p.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p.header:SetText(COMMUNITIES_NOTIFICATION_SETTINGS_DIALOG_SETTINGS_LABEL)
-    p.header:SetWidth(p.header:GetStringWidth())
-    p.sub:SetFont(UNIT_NAME_FONT, 12)
-    p.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p.sub:SetText(L["Edit vignette notification settings."])
-    p.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    p.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p.breadcrumb:SetText(L["Vignettes"])
+    local p = GW.CreateSettingsPanel("notifications_general", COMMUNITIES_NOTIFICATION_SETTINGS_DIALOG_SETTINGS_LABEL, L["Vignettes"])
 
     local soundKeys = {}
     for _, sound in next, GW.Libs.LSM:List("sound") do
@@ -110,7 +99,5 @@ local function LoadNotificationsPanel(sWindow)
         optionNames = GW.BlizzardAlertPreviews.names,
         startsGroup = true,
     })
-
-    sWindow:AddSettingsPanel(p, COMMUNITIES_NOTIFICATION_SETTINGS_DIALOG_SETTINGS_LABEL, L["Edit vignette notification settings."])
 end
 GW.LoadNotificationsPanel = LoadNotificationsPanel

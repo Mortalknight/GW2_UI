@@ -1,103 +1,6 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.blizzard.com/wow/ui/
 ..\FrameXML\UI.xsd">
 
-    <Frame name="GwSettingsOverviewTempl" hidden="true" virtual="true">
-        <Anchors>
-            <Anchor point="TOPLEFT" relativeKey="$parent.tabContent.panel" relativePoint="TOPLEFT" x="0" y="0"></Anchor>
-            <Anchor point="BOTTOMRIGHT" relativeKey="$parent.tabContent.panel" relativePoint="BOTTOMRIGHT" x="0" y="0"></Anchor>
-        </Anchors>
-        <Layers>
-            <Layer level="BACKGROUND">
-                <Texture parentkey="splashart" file="Interface\AddOns\GW2_UI\textures\uistuff\settingartwork.png">
-                    <Size x="612" y="400"/>
-                    <Anchors>
-                        <Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="-20" y="0"></Anchor>
-                    </Anchors>
-                    <TexCoords left="0" right="0.763671875" top="0" bottom="1" />
-                </Texture>
-                 <Texture parentkey="splashart2" file="Interface\AddOns\GW2_UI\textures\uistuff\settingartwork-dark.png">
-                    <Size x="612" y="400"/>
-                    <Anchors>
-                        <Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="-20" y="0"></Anchor>
-                    </Anchors>
-                    <TexCoords left="0" right="0.763671875" top="0" bottom="1" />
-                </Texture>
-            </Layer>
-            <Layer level="BACKGROUND" textureSubLevel="2">
-                <Texture parentKey="pageblock" file="Interface/AddOns/GW2_UI/textures/uistuff/settingspanelblank.png">
-                    <Size x="612" y="320"/>
-                    <Anchors>
-                        <Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="-10" y="10"></Anchor>
-                        <Anchor point="BOTTOMLEFT" relativePoint="BOTTOMLEFT" x="0" y="10"></Anchor>
-                    </Anchors>
-                </Texture>
-            </Layer>
-            <Layer level="OVERLAY">
-                <FontString parentKey="header" text="Header" inherits="GameFontNormalSmall" justifyH="LEFT">
-                    <Size x="512" y="25"/>
-                    <Color r="1" b="1" g="1"/>
-                    <Anchors>
-                        <Anchor point="BOTTOMLEFT" relativeKey="$parent.pageblock" relativePoint="TOPLEFT" x="20" y="10"/>
-                    </Anchors>
-                </FontString>
-            </Layer>
-        </Layers>
-        <Frames>
-            <Frame parentKey="menu">
-                <Anchors>
-                    <Anchor point="TOPLEFT" relativeKey="$parent.$parent.tabContent.menu" relativePoint="TOPLEFT" x="0" y="0"></Anchor>
-                    <Anchor point="BOTTOMRIGHT" relativeKey="$parent.$parent.tabContent.menu" relativePoint="BOTTOMRIGHT" x="0" y="0"></Anchor>
-                </Anchors>
-                <Frames>
-                    <Button parentKey="welcomebtn" inherits="GwSettingsOverviewMenuButton" text="Welcome"/>
-                    <Button parentKey="keybindingsbtn" inherits="GwSettingsOverviewMenuButton"  text="Keybindings">
-                        <Anchors>
-                            <Anchor point="TOPLEFT" relativeKey="$parent.welcomebtn" relativePoint="TOPLEFT" x="0" y="-36"/>
-                        </Anchors>
-                    </Button>
-                    <Button parentKey="movehudbtn" inherits="GwSettingsOverviewMenuButton" text="Move HUD">
-                        <Anchors>
-                            <Anchor point="TOPLEFT" relativeKey="$parent.keybindingsbtn" relativePoint="TOPLEFT" x="0" y="-36"/>
-                        </Anchors>
-                    </Button>
-                    <Button parentKey="reportbtn" inherits="GwSettingsOverviewMenuButton" text="StatusReport">
-                        <Anchors>
-                            <Anchor point="TOPLEFT" relativeKey="$parent.movehudbtn" relativePoint="TOPLEFT" x="0" y="-36"/>
-                        </Anchors>
-                    </Button>
-                    <Button parentKey="changelog" inherits="GwSettingsOverviewMenuButton" text="Changelog">
-                        <Anchors>
-                            <Anchor point="TOPLEFT" relativeKey="$parent.reportbtn" relativePoint="TOPLEFT" x="0" y="-36"/>
-                        </Anchors>
-                    </Button>
-                    <Button parentKey="creditsbtn" inherits="GwSettingsOverviewMenuButton" text="Credits">
-                        <Anchors>
-                            <Anchor point="TOPLEFT" relativeKey="$parent.changelog" relativePoint="TOPLEFT" x="0" y="-36"/>
-                        </Anchors>
-                    </Button>
-                </Frames>
-            </Frame>
-            <Frame parentKey="ScrollBox" inherits="WowScrollBoxList">
-                <Anchors>
-                    <Anchor point="TOPLEFT" relativeKey="$parent.pageblock" relativePoint="TOPLEFT" x="0" y="-5"></Anchor>
-                    <Anchor point="BOTTOMRIGHT" relativeKey="$parent.pageblock" relativePoint="BOTTOMRIGHT" x="-5" y="0"></Anchor>
-                </Anchors>
-            </Frame>
-            <EventFrame parentKey="ScrollBar" inherits="MinimalScrollBar">
-                <Anchors>
-                    <Anchor point="TOPLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="-8" y="0"/>
-                    <Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="BOTTOMRIGHT" x="-8" y="0"/>
-                </Anchors>
-            </EventFrame>
-            <EditBox parentKey="search" inherits="GwEditBoxTemplate">
-                <Anchors>
-                    <Anchor point="BOTTOMLEFT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="-200" y="2"></Anchor>
-                    <Anchor point="BOTTOMRIGHT" relativeKey="$parent.ScrollBox" relativePoint="TOPRIGHT" x="7" y="-27"></Anchor>
-                </Anchors>
-            </EditBox>
-        </Frames>
-    </Frame>
-
     <EventButton name="GwSettingsChangeLogCreditsTemplate" virtual="true">
         <Size x="602" y="36" />
         <Frames>
@@ -153,9 +56,5 @@
             </Frame>
         </Frames>
     </EventButton>
-
-    <Button name="GwSettingsOverviewMenuButton" inherits="GwCharacterPanelMenuButtonTemplate" text="" virtual="true">
-        <Size x="221" y="36"></Size>
-    </Button>
 
 </Ui>

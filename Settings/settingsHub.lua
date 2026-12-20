@@ -2,8 +2,8 @@
 local GW = select(2, ...)
 local L = GW.L
 
--- the new settings menu, runs next to the old one (/gw2 new). It shows the option widgets
--- of the old panels: a widget it shows is borrowed and goes back to its panel on hide.
+-- the settings menu. It shows the options of the settings panels (GW.CreateSettingsPanel), their widgets are built on
+-- first use and go back to the stash when a row lets them go.
 local S
 local hub
 local areas
@@ -34,22 +34,41 @@ local function HasContent(opts)
     return false
 end
 
+-- pages of other addons get an area of their own
+local function GetAddonArea()
+    local known = {}
+    for _, area in ipairs(GW.SettingsHubAreas) do
+        for _, section in ipairs(area.sections) do
+            known[section.panel] = true
+        end
+    end
+    local area = {name = ADDONS, icon = "Interface/AddOns/GW2_UI/textures/character/settings-window-icon.png", sections = {}, top = {}}
+    for _, panel in ipairs(GW.SettingsPanels) do
+        if not known[panel.panelId] then
+            tinsert(area.sections, {panel = panel.panelId})
+        end
+    end
+    return area
+end
+
 local function ResolveAreas()
     local panels = {}
-    for panel in pairs(GW.SettingsWidgetRegistry.byPanel) do
-        if panel.panelId then panels[panel.panelId] = panel end
+    for _, panel in ipairs(GW.SettingsPanels) do
+        panels[panel.panelId] = panel
     end
 
+    local all = {unpack(GW.SettingsHubAreas)}
+    tinsert(all, GetAddonArea())
     local taken = {}
     for _, filtered in ipairs({true, false}) do
-        for _, area in ipairs(GW.SettingsHubAreas) do
+        for _, area in ipairs(all) do
             for _, section in ipairs(area.sections) do
                 section.opts = section.opts or {}
                 local panel = panels[section.panel]
                 if panel and (section.filter ~= nil) == filtered then
-                    section.panelFrame = panel
+                    section.panelData = panel
                     local header
-                    for _, opt in ipairs(panel.gwOptions or {}) do
+                    for _, opt in ipairs(panel.gwOptions) do
                         if opt.optionType == "header" then header = opt.name end
                         if not taken[opt] and (not filtered or section.filter(opt, header)) then
                             taken[opt] = true
@@ -62,12 +81,12 @@ local function ResolveAreas()
     end
 
     local list = {}
-    for _, area in ipairs(GW.SettingsHubAreas) do
+    for _, area in ipairs(all) do
         area.shownSections = {}
         for _, section in ipairs(area.sections) do
-            if section.panelFrame and HasContent(section.opts) then
-                local crumb = section.panelFrame.breadcrumb:GetText()
-                local header = section.panelFrame.header:GetText()
+            if section.panelData and HasContent(section.opts) then
+                local crumb = section.panelData.breadcrumb
+                local header = section.panelData.header
                 section.name = section.name
                     or (crumb and crumb ~= "" and crumb ~= GENERAL and crumb)
                     or (header and header ~= GENERAL and header ~= area.name and header)
@@ -82,9 +101,9 @@ local function ResolveAreas()
             if type(top) == "table" then
                 key, label = top[1], top[2]
             end
-            local entries = GW.SettingsWidgetRegistry.byOptionName[key]
-            if entries and entries[1] then
-                tinsert(area.topOpts, {opt = entries[1].opt, label = label})
+            local opt = GW.SettingsOptionsByName[key]
+            if opt then
+                tinsert(area.topOpts, {opt = opt, label = label})
             end
         end
         if #area.shownSections > 0 then
@@ -106,8 +125,7 @@ local function ReleaseRow(row)
         local w = row[key]
         if w then
             if w:GetParent() == row then
-                w.__gwBorrowed = nil
-                S.StashWidget(w, w.gwPanel)
+                S.StashWidget(w)
             end
             row[key] = nil
         end
@@ -119,11 +137,9 @@ local function ReleaseRow(row)
 end
 
 local function Borrow(row, key, opt)
-    local w = S.CreateOrGetOptionWidget(opt.gwPanel, opt)
+    local w = S.CreateOrGetOptionWidget(opt)
     if not w then return end
-    w.__gwBorrowed = hub
     row[key] = w
-    hub.touched[opt.gwPanel] = true
     return w
 end
 
@@ -270,13 +286,14 @@ local function SetContentTitle(context, title)
     hub.content.title:SetText(title or "")
 end
 
--- sections of old panels with a preview button get one in the header that clicks it
+-- sections of panels with a preview button get one in the header that clicks it
 local function UpdatePreviewButton()
     local preview = hub.content.preview
     preview:SetShown(preview.target ~= nil)
     if preview.target then
-        preview:SetEnabled(preview.target:IsEnabled())
-        preview:SetAlpha(preview.target:IsEnabled() and 1 or 0.4)
+        local enabled = not preview.target.previewEnabled or preview.target.previewEnabled()
+        preview:SetEnabled(enabled)
+        preview:SetAlpha(enabled and 1 or 0.4)
     end
 end
 
@@ -299,7 +316,7 @@ local function ShowSection(section, keepScroll)
         hub.content.ScrollBox:ScrollToBegin()
     end
     hub.section = section
-    hub.content.preview.target = section ~= "top" and section.panelFrame.preview or nil
+    hub.content.preview.target = section ~= "top" and section.panelData.preview and section.panelData or nil
     UpdatePreviewButton()
     for _, button in ipairs(hub.navButtons) do
         GW.SetSettingsMenuButtonActive(button, button:IsShown() and button.section == section)
@@ -867,6 +884,13 @@ local function ShowProfiles()
     page.ScrollBox:SetDataProvider(dp, ScrollBoxConstants.RetainScrollPosition)
 end
 
+-- a profile was added, changed or removed
+function GW.RefreshProfileScrollBox()
+    if hub and hub.home.profiles:IsVisible() then
+        ShowProfiles()
+    end
+end
+
 local function CreateLinkTile(parent, text, icon, onClick, width, height)
     local tile = CreateTile(parent, text, nil, icon, onClick)
     tile:SetSize(width, height)
@@ -1111,6 +1135,35 @@ local function CreateSearchBox(parent, width)
     return box
 end
 
+-- wow opens no links, the popup offers the url to copy. Returns the last button to anchor more to.
+local function AddLinkButtons(parent, anchor)
+    for _, link in ipairs({
+        {key = "github", text = "GitHub", url = "https://github.com/Mortalknight/GW2_UI"},
+        {key = "discord", text = L["Join Discord"], url = "https://discord.gg/MZZtRWt"},
+    }) do
+        local button = CreateFrame("Button", nil, parent)
+        button:SetSize(22, 22)
+        button:SetPoint("RIGHT", anchor, "LEFT", -6, 0)
+        button:SetNormalTexture("Interface/AddOns/GW2_UI/textures/uistuff/settings-" .. link.key .. "-normal.png")
+        button:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/uistuff/settings-" .. link.key .. "-hover.png")
+        button:SetScript("OnClick", function()
+            GW.ShowPopup({text = link.text,
+                hasEditBox = true,
+                inputText = link.url,
+                EditBoxOnEscapePressed = function(popup) popup:Hide() end,
+                hideOnEscape = true})
+        end)
+        button:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+            GameTooltip:SetText(link.text, GW.Colors.TextColors.LightHeader:GetRGB())
+            GameTooltip:Show()
+        end)
+        button:SetScript("OnLeave", GameTooltip_Hide)
+        anchor = button
+    end
+    return anchor
+end
+
 -- another window takes over: no close sound, no reload question
 local function StepAside()
     hub.switching = true
@@ -1193,13 +1246,14 @@ local function BuildHome()
     BuildInfo(home, left)
     local links = {
         {L["Setup"], "character/professions-window-icon", OpenOther(GW.ShowWelcomePanel)},
-        {L["Move HUD"], "uistuff/settingshub/movehud", OpenOther(function()
+        -- the hub comes back once the HUD is locked again
+        {L["Move HUD"], "uistuff/settingshub/movehud", function()
             if InCombatLockdown() then
                 GW.Notice(L["You cannot move elements during combat!"])
                 return
             end
             GW.moveHudObjects(GW.MoveHudScaleableFrame)
-        end)},
+        end},
         {KEY_BINDING, "character/macro-window-icon", OpenOther(GW.DisplayHoverBinding)},
     }
     for _, page in ipairs(home.infoPages) do
@@ -1287,7 +1341,7 @@ local function BuildContent()
     content.preview.text:SetText(PREVIEW)
     content.preview:SetScript("OnEnter", function(self) self.text:SetTextColor(GW.Colors.FallbackWhite:GetRGB()) end)
     content.preview:SetScript("OnLeave", function(self) self.text:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB()) end)
-    content.preview:SetScript("OnClick", function(self) self.target:Click() end)
+    content.preview:SetScript("OnClick", function(self) self.target.preview() end)
 
     content.ScrollBox = CreateFrame("Frame", nil, content, "WowScrollBoxList")
     content.ScrollBox:SetPoint("TOPLEFT", 10, -64)
@@ -1325,7 +1379,7 @@ local function BuildHeader()
     headerRight:SetSize(512, 64)
     headerRight:SetPoint("BOTTOMRIGHT", hub, "TOPRIGHT")
 
-    -- same height as the title of the old window: centered 20 px above the frame
+    -- centered 20 px above the frame, like the window titles
     local logo = GW.CreateBrandLogo(hub, 28)
     logo:SetPoint("CENTER", hub, "TOPLEFT", 30, 20)
     local title = hub:CreateFontString(nil, "OVERLAY")
@@ -1341,21 +1395,8 @@ local function BuildHeader()
     local close = CreateFrame("Button", "$parentCloseButton", hub, "GwWindowCloseButtonTemplate")
     close:SetPoint("TOPRIGHT", -10, 30)
 
-    local oldMenu = CreateFrame("Button", nil, hub)
-    oldMenu:SetSize(120, 20)
-    oldMenu:SetPoint("RIGHT", GW.AddSettingsLinkButtons(hub, close), "LEFT", -10, 0)
-    oldMenu.text = oldMenu:CreateFontString(nil, "OVERLAY")
-    oldMenu.text:SetFont(UNIT_NAME_FONT, 12)
-    oldMenu.text:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
-    oldMenu.text:SetPoint("RIGHT")
-    oldMenu.text:SetText(L["Old menu"])
-    oldMenu:SetScript("OnEnter", function(self) self.text:SetTextColor(GW.Colors.FallbackWhite:GetRGB()) end)
-    oldMenu:SetScript("OnLeave", function(self) self.text:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB()) end)
-    oldMenu:SetScript("OnClick", OpenOther(function() GwSettingsWindow:Show() end))
-    oldMenu:SetWidth(oldMenu.text:GetStringWidth())
-
     local version = CreateFrame("Button", nil, hub)
-    version:SetPoint("RIGHT", oldMenu, "LEFT", -14, 0)
+    version:SetPoint("RIGHT", AddLinkButtons(hub, close), "LEFT", -14, 0)
     version.text = version:CreateFontString(nil, "OVERLAY")
     version.text:SetFont(UNIT_NAME_FONT, 12)
     version.text:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
@@ -1426,7 +1467,6 @@ local function BuildHub()
     hub:SetClampRectInsets(0, 0, 64, 0)
     hub:Hide()
     tinsert(UISpecialFrames, "GwSettingsHub")
-    hub.touched = {}
 
     local bg = hub:CreateTexture(nil, "BACKGROUND")
     bg:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/settingspanelbg.png")
@@ -1454,15 +1494,19 @@ local function BuildHub()
     end
 
     hub:SetScript("OnShow", function()
-        if GwSettingsWindow:IsShown() then
-            GwSettingsWindow:Hide()
+        if GetCVarBool("useUiScale") then
+            local of = GW.FindSettingsWidgetByOption("general.pixelPerfection")
+            if of then
+                of.checkbutton:SetChecked(false)
+                GW.settings.general.pixelPerfection = false
+            end
         end
         GW.CheckDependencies()
         hub.UpdateReloadHint()
         PlaySoundFile("Interface/AddOns/GW2_UI/Sounds/dialog_open.ogg", "SFX")
         UpdateTint()
         hub.UpdateTilesNew()
-        -- the rows went back to the old window on hide
+        -- the rows went back to the stash on hide
         if hub.home.searching then
             Search(hub.home.search:GetText())
         elseif hub.view == "search" then
@@ -1476,14 +1520,10 @@ local function BuildHub()
     hub:SetScript("OnHide", function()
         LeaveRows()
         hub.content.ScrollBox:SetDataProvider(CreateDataProvider())
-        for panel in pairs(hub.touched) do
-            panel.scroll.ScrollBox:Rebuild(ScrollBoxConstants.RetainScrollPosition)
-        end
-        wipe(hub.touched)
         GW.CloseActiveSettingsPreview()
-        if not hub.switching then
+        if not hub.switching and not GW.InMoveHudMode then
             PlaySoundFile("Interface/AddOns/GW2_UI/Sounds/dialog_close.ogg", "SFX")
-            if not GW.InMoveHudMode and GW.ShowRlPopup then
+            if GW.ShowRlPopup then
                 GW.ShowPopup({text = L["One or more of the changes you have made require a UI reload."],
                     OnAccept = function() GW.SaveEditModeLayout() C_UI.Reload() end,
                     button1 = ACCEPT,
@@ -1491,13 +1531,6 @@ local function BuildHub()
             end
         end
     end)
-    hooksecurefunc(GW, "RefreshProfileScrollBox", function()
-        if hub.home.profiles:IsVisible() then
-            ShowProfiles()
-        end
-    end)
-    -- one window at a time: both show the same widgets
-    GwSettingsWindow:HookScript("OnShow", StepAside)
     hub:RegisterEvent("PLAYER_REGEN_DISABLED")
     hub:RegisterEvent("PLAYER_REGEN_ENABLED")
     hub:RegisterEvent("CALENDAR_UPDATE_EVENT_LIST")

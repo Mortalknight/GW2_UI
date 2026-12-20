@@ -2,47 +2,10 @@
 local GW = select(2, ...)
 local L = GW.L
 
-local function LoadChatPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-
-    local general = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    general.panelId = "chat_general"
-    general.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    general.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.header:SetText(CHAT)
-    general.sub:SetFont(UNIT_NAME_FONT, 12)
-    general.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    general.sub:SetText(L["Edit chat settings."])
-    general.header:SetWidth(general.header:GetStringWidth())
-    general.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    general.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.breadcrumb:SetText(GENERAL)
-
-    local chatBubbles = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    chatBubbles.panelId = "chat_bubbles"
-    chatBubbles.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    chatBubbles.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    chatBubbles.header:SetText(CHAT)
-    chatBubbles.sub:SetFont(UNIT_NAME_FONT, 12)
-    chatBubbles.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    chatBubbles.sub:SetText(L["Edit chat bubble settings."])
-    chatBubbles.header:SetWidth(chatBubbles.header:GetStringWidth())
-    chatBubbles.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    chatBubbles.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    chatBubbles.breadcrumb:SetText(CHAT_BUBBLES_TEXT)
-
-    local nameInChat = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    nameInChat.panelId = "chat_name"
-    nameInChat.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    nameInChat.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    nameInChat.header:SetText(CHAT)
-    nameInChat.sub:SetFont(UNIT_NAME_FONT, 12)
-    nameInChat.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    nameInChat.sub:SetText(L["Put a name in front of your own messages."])
-    nameInChat.header:SetWidth(nameInChat.header:GetStringWidth())
-    nameInChat.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    nameInChat.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    nameInChat.breadcrumb:SetText(L["Name in Chat"])
+local function LoadChatPanel()
+    local general = GW.CreateSettingsPanel("chat_general", CHAT)
+    local chatBubbles = GW.CreateSettingsPanel("chat_bubbles", CHAT, CHAT_BUBBLES_TEXT)
+    local nameInChat = GW.CreateSettingsPanel("chat_name", CHAT, L["Name in Chat"])
 
     general:AddOption(ENABLE, L["Enable the improved chat window."], {getterSetter = "chat.enabled", callback = function() GW.ShowRlPopup = true end, incompatibleAddons = "Chat", isMasterToggle = true})
     general:AddOption(L["GW2 Chat Message Style"], L["Changes the chat font, timestamp color and name display"], { getterSetter = "chat.gw2Style", callback = GW.UpdateChatSettings, dependence = {["chat.enabled"] = true}})
@@ -99,7 +62,5 @@ local function LoadChatPanel(sWindow)
     nameInChat:AddOptionText(CHANNEL, L["Name of a chat channel that gets the name as well."], {getterSetter = "chat.nameInChat.channel", dependence = {["chat.nameInChat.enabled"] = true}})
     nameInChat:AddOption(L["Hide Name if it Matches Your Character's Name"], L["If the name above matches your character's name, it is not added."], {getterSetter = "chat.nameInChat.hideOwnName", dependence = {["chat.nameInChat.enabled"] = true}})
     nameInChat:AddOption(L["Ignore Messages Starting with '!'"], L["Messages that begin with an exclamation mark (!) get no name. Useful for addon commands like !keys."], {getterSetter = "chat.nameInChat.ignoreCommands", dependence = {["chat.nameInChat.enabled"] = true}})
-
-    sWindow:AddSettingsPanel(p, CHAT, L["Edit chat settings."], {{name = GENERAL, frame = general}, {name = CHAT_BUBBLES_TEXT, frame = chatBubbles}, {name = L["Name in Chat"], frame = nameInChat}})
 end
 GW.LoadChatPanel = LoadChatPanel

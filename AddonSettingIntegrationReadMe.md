@@ -7,26 +7,17 @@ search integration, 2-column layout, dependencies and consistent look & feel.
 
 ## Quick Start
 
-1. Acquire the main Settings tab frame
+1. Create your panel
 
     ```lua
-    local settingsTab = GW2_ADDON.GetSettingsTabFrame()
+    --    CreateSettingsPanel(panelId, header, breadcrumbOrNil)
+    local panel = GW2_ADDON.CreateSettingsPanel("MyAddon_General", "YOUR ADDON SETTINGS")
     ```
 
-2. Create your panel using the built-in template
+    The panel id and the header are required, the panel id must be unique. Create your panels while your addon loads,
+    before the settings menu is opened the first time. They show up under *AddOns* in the settings menu.
 
-    ```lua
-    local panel = CreateFrame("Frame", "GwYourAddonPanel", settingsTab, "GwSettingsPanelTmpl")
-    panel.panelId = "Unique Addon ID" -- required
-    panel.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    panel.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    panel.header:SetText("YOUR ADDON SETTINGS")
-    panel.sub:SetFont(UNIT_NAME_FONT, 12)
-    panel.sub:SetTextColor(181/255, 160/255, 128/255)
-    panel.sub:SetText("Description of your panel.")
-    ```
-
-3. Add controls (see API below)
+2. Add controls (see API below)
 
     ```lua
     panel:AddGroupHeader("General")
@@ -48,18 +39,6 @@ search integration, 2-column layout, dependencies and consistent look & feel.
       maxVisibleRows = 6,
       callback = function(order) print(table.concat(order, ", ")) end
     })
-    ```
-
-4. Register the panel with namespace support, returnes the namespace DB object
-
-    ```lua
-    --    AddSettingsPanel(basePanel, name, desc, subFramesOrNil, isAddon)
-    local db = settingsTab:AddSettingsPanel(panel,
-      "YOUR ADDON SETTINGS",
-      "Description of your addon.",
-      nil,              -- no sub-panels
-      true,             -- isAddon
-    )
     ```
 
 ## Panel API
@@ -140,7 +119,6 @@ These keys are available on every API method:
 
   Conditional visibility/enabling based on other option keys.
   Example: ``{ enableFeature = true }`` — only show/enable when ``enableFeature`` is ``true``.
-  When you register via ``AddSettingsPanel(..., isAddon=true, addonName=...)``, your dependence keys are auto-resolved inside your namespace (no prefix needed).
 - ``forceNewLine`` _(boolean)_
 
   Forces the widget to *take a full row* (instead of sharing a row in the 2-column layout).
@@ -172,50 +150,26 @@ These keys are available on every API method:
 
 ## Sub-Panels (Optional)
 
-  If your addon has multiple sections, you can pass a list of subframes to ``AddSettingsPanel`` (as ``subFramesOrNil``).
-  Each subframe should be created with the same ``"GwSettingsPanelTmpl"`` and populated with the APIs above.
-  Structure =
+  If your addon has multiple sections, create one panel per section. The breadcrumb names the section:
   ```lua
-  {{frame = subMenuOne, name = "Panel 1"}, {frame = subMenuTwo, name = "Panel 2"}, ...}
-  ```
-  if you use sub frames the base panel need only works as a container:
-  ```lua
-    local container = CreateFrame("Frame", nil, GW2_ADDON.GetSettingsTabFrame(), "GwSettingsPanelTmpl")
-
-    local subMenuOne = CreateFrame("Frame", nil, container, "GwSettingsPanelTmpl")
-
-    local subMenuTwo = CreateFrame("Frame", nil, container, "GwSettingsPanelTmpl")
+    local general = GW2_ADDON.CreateSettingsPanel("MyAddon_General", "MY ADDON")
+    local colors = GW2_ADDON.CreateSettingsPanel("MyAddon_Colors", "MY ADDON", "Colors")
   ```
 
-## Open settings panel to a named tab
+## Open the settings menu on a panel
 
-  You can directly open the settings panel with a simple api call.
-  The panel id needs to be set for every panel and must be unique.
   ```lua
-  function OpenSettingsPanel()
-    local frame = GW2_ADDON.GetSettingsTabFrame()
-    frame:OpenSettingsToPanel("MyAddon_General")
-  end
+  GW2_ADDON.ShowSettingsHub("MyAddon_General")
   ```
 
 ## Example
   ```lua
-  function AddSettingsPanel()
-    local frame = GW2_ADDON.GetSettingsTabFrame()
-    local basePanel = CreateFrame("Frame", nil, frame, "GwSettingsPanelTmpl")
-    basePanel.panelId = "MyAddon_General"
-    basePanel.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    basePanel.header:SetTextColor(GW2_ADDON.TextColors.LIGHT_HEADER.r, GW2_ADDON.TextColors.LIGHT_HEADER.g, GW2_ADDON.TextColors.LIGHT_HEADER.b)
-    basePanel.header:SetText("TEST ADDON SETTINGS")
-    basePanel.sub:SetFont(UNIT_NAME_FONT, 12)
-    basePanel.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    basePanel.sub:SetText("External added settings panel for testing purposes.")
+  local function AddSettingsPanel()
+    local panel = GW2_ADDON.CreateSettingsPanel("MyAddon_General", "TEST ADDON SETTINGS")
 
-    basePanel:AddGroupHeader("Group Header")
-    basePanel:AddOption("Checkbox", "Setting description", { getter = function() return true end, setter = function(value) print(value) end, getDefault = function() return false end, callback = function(value) print("Checkbox set to value:", value) end })
-    basePanel:AddOptionDropdown(GW.NewSign .. "Dropdown", "Description", { getter = function() return "opt1" end, setter = function(value) print(value) end, getDefault = function() return "opt1" end, callback = function(value) print("Dropdown set to value:", value) end, optionsList = {"opt1", "opt2"}, optionNames = {"Option 1", "Option 2"}, dependence = {settingCheckbox = true, }, checkbox = false, groupHeaderName = "Group Header"})
-    basePanel:AddOptionSlider(GW.NewSign .. "Slider", nil, { getter = function() return 1 end, setter = function(value) print(value) end, getDefault = function() return 2 end, callback = function(value) print("Slider set to value:", value) end, min = 0, max = 3, decimalNumbers = 2, step = 0.01, dependence = {XPBAR_ENABLED = true},  groupHeaderName = "Group Header"})
-
-    frame:AddSettingsPanel(basePanel, "TEST ADDON SETTINGS", "External added settings panel for testing purposes.", nil, true)
+    panel:AddGroupHeader("Group Header")
+    panel:AddOption("Checkbox", "Setting description", { getter = function() return true end, setter = function(value) print(value) end, getDefault = function() return false end, callback = function(value) print("Checkbox set to value:", value) end })
+    panel:AddOptionDropdown("Dropdown", "Description", { getter = function() return "opt1" end, setter = function(value) print(value) end, getDefault = function() return "opt1" end, callback = function(value) print("Dropdown set to value:", value) end, optionsList = {"opt1", "opt2"}, optionNames = {"Option 1", "Option 2"}, checkbox = false, groupHeaderName = "Group Header"})
+    panel:AddOptionSlider("Slider", nil, { getter = function() return 1 end, setter = function(value) print(value) end, getDefault = function() return 2 end, callback = function(value) print("Slider set to value:", value) end, min = 0, max = 3, decimalNumbers = 2, step = 0.01, dependence = {XPBAR_ENABLED = true},  groupHeaderName = "Group Header"})
   end
   ```

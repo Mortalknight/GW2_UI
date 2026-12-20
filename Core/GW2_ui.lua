@@ -553,11 +553,11 @@ local function evPlayerLogin(self)
     local lm = GW.LoadMainbarLayout()
     mainbarLM = lm
 
-    --Create Settings window
+    --Create Settings panels
     GW.SetUpDatabaseForProfileSpecSwitch()
     GW.BuildPrefixValues()
     GW.LoadMovers(lm and lm.layoutFrame)
-    GW.BuildSettingsWindow()
+    GW.LoadSettingsPanels()
     if not GW.isModern then
         GW.LoadHoverBinds()
     end

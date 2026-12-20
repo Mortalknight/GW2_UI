@@ -5,86 +5,13 @@ local L = GW.L
 local auraGrowthOptions = {"UP", "DOWN", "UPR", "DOWNR", "UPL_COLUMN", "UPR_COLUMN", "DOWNL_COLUMN", "DOWNR_COLUMN"}
 local auraGrowthOptionNames = {L["Rows: left, wrap up"], L["Rows: left, wrap down"], L["Rows: right, wrap up"], L["Rows: right, wrap down"], L["Columns: up, wrap left"], L["Columns: up, wrap right"], L["Columns: down, wrap left"], L["Columns: down, wrap right"]}
 
-local function LoadPlayerPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-
-    local p_player = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    p_player.panelId = "player_general"
-    p_player.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p_player.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_player.header:SetText(PLAYER)
-    p_player.sub:SetFont(UNIT_NAME_FONT, 12)
-    p_player.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p_player.sub:SetText(L["Modify the player frame settings."])
-    p_player.header:SetWidth(p_player.header:GetStringWidth())
-    p_player.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    p_player.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_player.breadcrumb:SetText(GENERAL)
-
-    local p_player_aura = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    p_player_aura.panelId = "player_aura"
-    p_player_aura.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p_player_aura.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_player_aura.header:SetText(PLAYER)
-    p_player_aura.header:SetWidth(p_player_aura.header:GetStringWidth())
-    p_player_aura.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    p_player_aura.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_player_aura.breadcrumb:SetText(L["Auras"])
-    p_player_aura.sub:SetFont(UNIT_NAME_FONT, 12)
-    p_player_aura.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p_player_aura.sub:SetText(L["Edit player aura settings."])
-
-    local castbar = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    castbar.panelId = "player_castbar"
-    castbar.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    castbar.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    castbar.header:SetText(PLAYER)
-    castbar.sub:SetFont(UNIT_NAME_FONT, 12)
-    castbar.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    castbar.sub:SetText(L["Edit player cast bar settings."])
-    castbar.header:SetWidth(castbar.header:GetStringWidth())
-    castbar.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    castbar.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    castbar.breadcrumb:SetText(L["Cast Bar"])
-
-    local fader = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    fader.panelId = "player_fader"
-    fader.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    fader.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    fader.header:SetText(PLAYER)
-    fader.sub:SetFont(UNIT_NAME_FONT, 12)
-    fader.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    fader.sub:SetText(L["Controls when the player frame fades in and out."])
-    fader.header:SetWidth(fader.header:GetStringWidth())
-    fader.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    fader.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    fader.breadcrumb:SetText(L["Fader"])
-
-    local classpower = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    classpower.panelId = "player_classpower"
-    classpower.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    classpower.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    classpower.header:SetText(PLAYER)
-    classpower.sub:SetFont(UNIT_NAME_FONT, 12)
-    classpower.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    classpower.sub:SetText(L["Edit class resources like combo points or runes."])
-    classpower.header:SetWidth(fader.header:GetStringWidth())
-    classpower.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    classpower.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    classpower.breadcrumb:SetText(L["Class Power"])
-
-    local powerBar = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    powerBar.panelId = "player_powerbar"
-    powerBar.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    powerBar.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    powerBar.header:SetText(PLAYER)
-    powerBar.sub:SetFont(UNIT_NAME_FONT, 12)
-    powerBar.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    powerBar.sub:SetText(L["Edit the text of the power bar."])
-    powerBar.header:SetWidth(fader.header:GetStringWidth())
-    powerBar.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    powerBar.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    powerBar.breadcrumb:SetText(L["Power Bar"])
+local function LoadPlayerPanel()
+    local p_player = GW.CreateSettingsPanel("player_general", PLAYER)
+    local p_player_aura = GW.CreateSettingsPanel("player_aura", PLAYER, L["Auras"])
+    local castbar = GW.CreateSettingsPanel("player_castbar", PLAYER, L["Cast Bar"])
+    local fader = GW.CreateSettingsPanel("player_fader", PLAYER, L["Fader"])
+    local classpower = GW.CreateSettingsPanel("player_classpower", PLAYER, L["Class Power"], not GW.ClassPowers.setups[GW.myClassID])
+    local powerBar = GW.CreateSettingsPanel("player_powerbar", PLAYER, L["Power Bar"])
 
     p_player:AddOption(ENABLE, L["Enable the health bar replacement."], {getterSetter = "unitframes.healthGlobe.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
     p_player:AddOption(L["Power Bar"], L["Replace the default mana/power bar."], {getterSetter = "powerBar.enabled", callback = function() if GwPlayerPowerBar then GwPlayerPowerBar:ToggleBar(); GW.ClassPowers.UpdateExtraManabar() end end, isMasterToggle = true})
@@ -192,13 +119,11 @@ local function LoadPlayerPanel(sWindow)
     p_player_aura:AddOption(L["Keep Size Ratio"], nil, {getterSetter = "playerAuras.debuffs.KeepSizeRatio", callback = function(value) local widget = GW.FindSettingsWidgetByOption("playerAuras.debuffs.IconSize"); widget.title:SetText(value == true and L["Size"] or L["Width"]); GW.UpdateAuraHeader(GW2UIPlayerDebuffs) end, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]})
     p_player_aura:AddOption(ANIMATION, L["Shows an animation for new de/buffs"], {getterSetter = "playerAuras.debuffs.NewAuraAnimation", callback = GW.UpdateAuraOptionRegions, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]})
 
-
     -- FADER
     fader:AddOptionDropdown(L["Fader"], GW.FADER_DROPDOWN_DESC, { getterSetter = "unitframes.player.fader", callback = function() if GwPlayerUnitFrame then GwPlayerUnitFrame:ToggleSettings() end end, optionsList = select(1, GW.GetFaderDropdownOptions(true)), optionNames = select(2, GW.GetFaderDropdownOptions(true)), optionTooltips = select(3, GW.GetFaderDropdownOptions(true)), tooltipType = "text", dependence = {["unitframes.healthGlobe.enabled"] = true, ["unitframes.player.enabled"] = true}, checkbox = true, groupHeaderName = L["Fader"]})
     fader:AddOptionSlider(L["Smooth"], nil, { getterSetter = "unitframes.player.fader.smooth", callback = function() if GwPlayerUnitFrame then GwPlayerUnitFrame:ToggleSettings() end end, min = 0, max = 3, decimalNumbers = 2, step = 0.01, groupHeaderName = L["Fader"], dependence = {["unitframes.healthGlobe.enabled"] = true, ["unitframes.player.enabled"] = true}})
     fader:AddOptionSlider(L["Min Alpha"], nil, { getterSetter = "unitframes.player.fader.minAlpha", callback = function() if GwPlayerUnitFrame then GwPlayerUnitFrame:ToggleSettings() end end, isPercent = true, min = 0, max = 1, decimalNumbers = 2, step = 0.01, groupHeaderName = L["Fader"], dependence =  {["unitframes.healthGlobe.enabled"] = true, ["unitframes.player.enabled"] = true}})
     fader:AddOptionSlider(L["Max Alpha"], nil, { getterSetter = "unitframes.player.fader.maxAlpha", callback = function() if GwPlayerUnitFrame then GwPlayerUnitFrame:ToggleSettings() end end, isPercent = true, min = 0, max = 1, decimalNumbers = 2, step = 0.01, groupHeaderName = L["Fader"], dependence =  {["unitframes.healthGlobe.enabled"] = true, ["unitframes.player.enabled"] = true}})
-
 
     -- Classpower
     classpower:AddOption(ENABLE, L["Enable the alternate class powers."], {getterSetter = "classpower.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
@@ -281,11 +206,5 @@ local function LoadPlayerPanel(sWindow)
 
     powerBar:AddGroupHeader(L["Design Texts"])
     powerBar:AddOptionTagDesigner(L["Design Texts"], L["Build the text of the power bar from blocks."], {target = GW.GetPowerBarTextTarget(), dependence = {["powerBar.enabled"] = true}})
-
-    local subPanels = {{name = GENERAL, frame = p_player}, {name = L["Cast Bar"], frame = castbar}, {name = L["Auras"], frame = p_player_aura}, {name = L["Fader"], frame = fader}, {name = L["Power Bar"], frame = powerBar}}
-    if GW.ClassPowers.setups[GW.myClassID] then
-        tinsert(subPanels, 5, {name = L["Class Power"], frame = classpower})
-    end
-    sWindow:AddSettingsPanel(p, PLAYER, L["Modify the player frame settings."], subPanels)
 end
 GW.LoadPlayerPanel = LoadPlayerPanel

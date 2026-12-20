@@ -52,7 +52,7 @@ function GW.DeactivateSettingsPreview(key)
     end
 end
 
--- the version line for bug reports, shown in the old window and in the hub
+-- the version line for bug reports, shown in the settings menu
 function GW.GetSettingsVersionText()
     return GW.GetVersionString() .. " (DB " .. (GW.settings.settingsVersion or 0) .. ")"
 end
@@ -240,12 +240,10 @@ local function ReloadValuesEqual(a, b)
 end
 
 local function UpdateReloadIndicator()
-    local indicator = GwSettingsWindow and GwSettingsWindow.reloadIndicator
-    if indicator then
-        indicator:SetShown(GW.ShowRlPopup)
+    if GwSettingsHub then
+        GwSettingsHub.UpdateReloadHint()
     end
 end
-GW.UpdateReloadIndicator = UpdateReloadIndicator
 
 function GW.GetPendingReloadSettings()
     return pendingReloadSettings
@@ -258,13 +256,7 @@ function GW.ClearPendingReloadSettings()
 end
 
 local function GetReloadSettingName(opt)
-    local panel, path = opt.gwPanel, {}
-    for _, text in ipairs({panel and panel.header and panel.header:GetText(), panel and panel.breadcrumb and panel.breadcrumb:GetText()}) do
-        if text and text ~= "" and text ~= path[#path] then
-            path[#path + 1] = text
-        end
-    end
-    return #path > 0 and (table.concat(path, " > ") .. ": " .. opt.name) or opt.name
+    return table.concat({opt.gwPanel.header, opt.gwPanel.breadcrumb}, " > ") .. ": " .. opt.name
 end
 
 local function TrackReloadSetting(opt, oldValue)
@@ -322,7 +314,7 @@ end
 GW.HiddenSettingKeys = {}
 
 local function CreateOption(optionType, panel, name, desc, values)
-    if not panel then return end
+    if panel.hidden then return end
     values = values or {}
 
     -- a hand set marker only seeds the first run of the automatic new marker
@@ -342,8 +334,6 @@ local function CreateOption(optionType, panel, name, desc, values)
         end
         return nil
     end
-
-    panel.gwOptions = panel.gwOptions or {}
 
     local opt = {
         name = name,
@@ -391,6 +381,9 @@ local function CreateOption(optionType, panel, name, desc, values)
     WrapReloadTracking(opt)
 
     table.insert(panel.gwOptions, opt)
+    if opt.optionName then
+        GW.SettingsOptionsByName[opt.optionName] = GW.SettingsOptionsByName[opt.optionName] or opt
+    end
 
     if values.incompatibleAddons then
         local isLoaded, loadedAddons, isOverride = GW.GetIncompatibleAddonInfo(values.incompatibleAddons)
@@ -444,30 +437,30 @@ function GW.GetFaderDropdownOptions(isPlayerFrame)
     return list, names, tooltips
 end
 
-GwSettingsPanelMixin = {}
-function GwSettingsPanelMixin:AddOption(name, desc, values)
+local PanelMixin = {}
+function PanelMixin:AddOption(name, desc, values)
     return CreateOption("boolean", self, name, desc, values)
 end
 
-function GwSettingsPanelMixin:AddOptionButton(name, desc, values)
+function PanelMixin:AddOptionButton(name, desc, values)
     return CreateOption("button", self, name, desc, values)
 end
 
-function GwSettingsPanelMixin:AddGroupHeader(name, values)
+function PanelMixin:AddGroupHeader(name, values)
     return CreateOption("header", self, name, nil, values)
 end
 
-function GwSettingsPanelMixin:AddSubGroupHeader(name, values)
+function PanelMixin:AddSubGroupHeader(name, values)
     return CreateOption("subHeader", self, name, nil, values)
 end
 
 -- Wrapping explanatory text spanning the whole row. Pass values.isVisible to have it
 -- appear only in the state it describes (re-evaluated on every settings change).
-function GwSettingsPanelMixin:AddOptionNote(text, values)
+function PanelMixin:AddOptionNote(text, values)
     return CreateOption("note", self, text, nil, values)
 end
 
-function GwSettingsPanelMixin:AddOptionTagDesigner(name, desc, values)
+function PanelMixin:AddOptionTagDesigner(name, desc, values)
     local opt = CreateOption("tagDesigner", self, name, desc, values)
     if not opt then return end
 
@@ -476,11 +469,11 @@ function GwSettingsPanelMixin:AddOptionTagDesigner(name, desc, values)
     return opt
 end
 
-function GwSettingsPanelMixin:AddOptionColorPicker(name, desc, values)
+function PanelMixin:AddOptionColorPicker(name, desc, values)
     return CreateOption("colorPicker", self, name, desc, values)
 end
 
-function GwSettingsPanelMixin:AddOptionSlider(name, desc, values)
+function PanelMixin:AddOptionSlider(name, desc, values)
     local opt = CreateOption("slider", self, name, desc, values)
     if not opt then return end
 
@@ -493,7 +486,7 @@ function GwSettingsPanelMixin:AddOptionSlider(name, desc, values)
     return opt
 end
 
-function GwSettingsPanelMixin:AddOptionSortableList(name, desc, values)
+function PanelMixin:AddOptionSortableList(name, desc, values)
     local opt = CreateOption("list", self, name, desc, values)
     if not opt then return end
 
@@ -510,7 +503,7 @@ end
 
 -- Spell ID list: an input box adds spell IDs to a table setting ({[spellID] = true}),
 -- entries render below with icon, name, spell tooltip and a remove button
-function GwSettingsPanelMixin:AddOptionSpellList(name, desc, values)
+function PanelMixin:AddOptionSpellList(name, desc, values)
     values.checkbox = true -- table setting: proxy get(key)/set(value, key) semantics
 
     local opt = CreateOption("spellList", self, name, desc, values)
@@ -527,7 +520,7 @@ GW.IgnoredAurasDesc = L["A list of auras that should never be shown."] .. (GW.is
 -- ID list with its own lookup: like the spell list, but values.resolveEntry(id, storedValue) names the entry
 -- ({name, iconID or atlas}, nil for an invalid id) and values.entryTooltip(tooltip, id, storedValue) fills the
 -- row tooltip. The stored value may carry the name (the entry is added from where it is known).
-function GwSettingsPanelMixin:AddOptionIDList(name, desc, values)
+function PanelMixin:AddOptionIDList(name, desc, values)
     local opt = self:AddOptionSpellList(name, desc, values)
     if not opt then return end
 
@@ -540,11 +533,11 @@ end
 
 -- Single spell setting: an input box takes a spell ID and the resolved spell is shown
 -- next to it with icon, name and tooltip. Stores the ID, an empty input clears it.
-function GwSettingsPanelMixin:AddOptionSpellInput(name, desc, values)
+function PanelMixin:AddOptionSpellInput(name, desc, values)
     return CreateOption("spellInput", self, name, desc, values)
 end
 
-function GwSettingsPanelMixin:AddOptionText(name, desc, values)
+function PanelMixin:AddOptionText(name, desc, values)
     local opt = CreateOption("text", self, name, desc, values)
     if not opt then return end
 
@@ -553,7 +546,7 @@ function GwSettingsPanelMixin:AddOptionText(name, desc, values)
     return opt
 end
 
-function GwSettingsPanelMixin:AddOptionDropdown(name, desc, values)
+function PanelMixin:AddOptionDropdown(name, desc, values)
     local opt = CreateOption("dropdown", self, name, desc, values)
     if not opt then return end
 
@@ -573,6 +566,18 @@ function GwSettingsPanelMixin:AddOptionDropdown(name, desc, values)
     opt.resetFunc = values.resetFunc -- a small reset button left of the dropdown runs it
 
     return opt
+end
+
+-- a panel holds the options of one page of the settings menu, header and breadcrumb name it. A hidden panel takes no
+-- options (a page this client does not have). Other addons add their pages the same way: GW2_ADDON.CreateSettingsPanel
+GW.SettingsPanels = {}
+GW.SettingsOptionsByName = {}
+function GW.CreateSettingsPanel(panelId, header, breadcrumb, hidden)
+    local panel = Mixin({panelId = panelId, header = header, breadcrumb = breadcrumb, hidden = hidden, gwOptions = {}}, PanelMixin)
+    if not hidden then
+        tinsert(GW.SettingsPanels, panel)
+    end
+    return panel
 end
 
 -- a small reset button next to the control runs values.resetFunc
@@ -733,9 +738,7 @@ local function CheckDependencies()
     end
 
     -- notes gated by isVisible describe a state that may have just changed
-    if GW.RefreshConditionalOptions then
-        GW.RefreshConditionalOptions()
-    end
+    GW.RefreshSettingsHub()
 end
 GW.CheckDependencies = CheckDependencies
 
@@ -1774,12 +1777,8 @@ local function TryAddSpellToList(of, v)
     RefreshSpellListOption(of, v)
 end
 
-local function SettingsInitOptionWidget(of, v, panel)
-    local t = {}
-    for _, path in ipairs{panel.header and panel.header:GetText(), panel.breadcrumb and panel.breadcrumb:GetText()} do
-        if path and path ~= "" then t[#t+1] = path end
-    end
-    of.settingsPath = table.concat(t, "->") .. "->"
+local function SettingsInitOptionWidget(of, v)
+    of.settingsPath = table.concat({v.gwPanel.header, v.gwPanel.breadcrumb}, "->") .. "->"
 
     if v.optionType == "dropdown" and v.noNewLine ~= nil and v.noNewLine then
         of.title:Hide()

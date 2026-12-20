@@ -2,15 +2,8 @@
 local GW = select(2, ...)
 local L = GW.L
 
-local function LoadInterfaceFeaturesPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-    p.panelId = "windows"
-    p.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p.header:SetText(L["UI Windows"])
-    p.sub:SetFont(UNIT_NAME_FONT, 12)
-    p.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p.sub:SetText(L["Enable or disable standalone GW2 UI features."])
+local function LoadInterfaceFeaturesPanel()
+    local p = GW.CreateSettingsPanel("windows", L["UI Windows"])
 
     p:AddGroupHeader(CHARACTER)
     p:AddOption(GW.Mists and L["Character Pane and Professions"] or L["Character Pane"], GW.Mists and L["Replace the default character window and the professions."] or L["Replace the default character window."], {getterSetter = "windows.character.enabled", callback = function() GW.ShowRlPopup = true end, groupHeaderName = CHARACTER, isMasterToggle = true})
@@ -27,7 +20,5 @@ local function LoadInterfaceFeaturesPanel(sWindow)
 
     p:AddGroupHeader(TRADE_SKILLS, {hidden = not GW.isModern})
     p:AddOption(TRADE_SKILLS, L["Enable the profession replacement."], {getterSetter = "windows.profession.enabled", callback = function() GW.ShowRlPopup = true end, groupHeaderName = TRADE_SKILLS, hidden = not GW.isModern, isMasterToggle = true})
-
-    sWindow:AddSettingsPanel(p, L["UI Windows"], L["Enable or disable standalone GW2 UI features."])
 end
 GW.LoadInterfaceFeaturesPanel = LoadInterfaceFeaturesPanel

@@ -375,7 +375,7 @@ UpdateLines = function(designer)
     designer.background:SetHeight((height - TOP + 6) / 1.3)
     if height ~= designer.height then
         designer.height = height
-        C_Timer.After(0, GW.RefreshConditionalOptions)
+        C_Timer.After(0, GW.RefreshSettingsHub)
     end
 end
 
@@ -394,7 +394,7 @@ local function Load(designer)
         designer.selected = nil
     end
     Refresh(designer)
-    C_Timer.After(0, GW.RefreshConditionalOptions)
+    C_Timer.After(0, GW.RefreshSettingsHub)
 end
 
 -- without the designer only the templates and the preview are left; with it the lines, the preview and the options
@@ -690,7 +690,7 @@ function GW.RefreshTagDesignerPreviews()
                 UpdateLines(designer)
             end
         end
-        GW.RefreshConditionalOptions()
+        GW.RefreshSettingsHub()
     end)
 end
 
@@ -717,7 +717,7 @@ function GW.CreateTagDesigner(frame, target, hint)
                 UpdateLines(other)
             end
         end
-        GW.RefreshConditionalOptions()
+        GW.RefreshSettingsHub()
     end)
 
     local reset = CreateFrame("Button", nil, frame, "GwStandardButton")

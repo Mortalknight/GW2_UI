@@ -2,32 +2,9 @@
 local GW = select(2, ...)
 local L = GW.L
 
-local function LoadGroupAuraPanels(p)
-    local p_auras = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    p_auras.panelId = "auras_general"
-    p_auras.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p_auras.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_auras.header:SetText(L["Group Frames"])
-    p_auras.sub:SetFont(UNIT_NAME_FONT, 12)
-    p_auras.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p_auras.sub:SetText(L["Edit general unitframe aura settings."])
-    p_auras.header:SetWidth(p_auras.header:GetStringWidth())
-    p_auras.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    p_auras.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_auras.breadcrumb:SetText(L["Auras"])
-
-    local p_indicator = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    p_indicator.panelId = "auras_indicators"
-    p_indicator.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p_indicator.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_indicator.header:SetText(L["Group Frames"])
-    p_indicator.sub:SetFont(UNIT_NAME_FONT, 12)
-    p_indicator.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p_indicator.sub:SetText(L["Edit raid aura indicators."])
-    p_indicator.header:SetWidth(p_indicator.header:GetStringWidth())
-    p_indicator.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    p_indicator.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_indicator.breadcrumb:SetText(L["Raid Indicators"])
+local function LoadGroupAuraPanels()
+    local p_auras = GW.CreateSettingsPanel("auras_general", L["Group Frames"], L["Auras"])
+    local p_indicator = GW.CreateSettingsPanel("auras_indicators", L["Group Frames"], L["Raid Indicators"])
 
     -- the ignored auras moved to per grid spell id lists on the grid settings pages
     -- (panel_raid, CreateAuraFilterSection) — for every game version
@@ -184,7 +161,5 @@ local function LoadGroupAuraPanels(p)
             end
         end)
     end
-
-    return p_auras, p_indicator
 end
 GW.LoadGroupAuraPanels = LoadGroupAuraPanels

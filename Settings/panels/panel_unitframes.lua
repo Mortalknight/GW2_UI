@@ -28,103 +28,17 @@ local function UpdateUnitFrameReactionColors()
     end
 end
 
-local function LoadTargetPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-
-    local general = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    general.panelId = "unitframes_general"
-    general.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    general.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.header:SetText(UNITFRAME_LABEL)
-    general.sub:SetFont(UNIT_NAME_FONT, 12)
-    general.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    general.sub:SetText(L["Edit general unitframe settings."])
-    general.header:SetWidth(general.header:GetStringWidth())
-    general.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    general.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.breadcrumb:SetText(GENERAL)
-
-    local pPlayerPet = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    pPlayerPet.panelId = "player_pet"
-    pPlayerPet.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    pPlayerPet.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    pPlayerPet.header:SetText(UNITFRAME_LABEL)
-    pPlayerPet.sub:SetFont(UNIT_NAME_FONT, 12)
-    pPlayerPet.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    pPlayerPet.sub:SetText(L["Modify the player pet frame settings."])
-    pPlayerPet.header:SetWidth(pPlayerPet.header:GetStringWidth())
-    pPlayerPet.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    pPlayerPet.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    pPlayerPet.breadcrumb:SetText(PET)
-
-    local p_target = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    p_target.panelId = "target_general"
-    p_target.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p_target.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_target.header:SetText(UNITFRAME_LABEL)
-    p_target.sub:SetFont(UNIT_NAME_FONT, 12)
-    p_target.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p_target.sub:SetText(L["Modify the target frame settings."])
-    p_target.header:SetWidth(p_target.header:GetStringWidth())
-    p_target.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    p_target.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_target.breadcrumb:SetText(TARGET)
-
-    local pTargetOfTarget = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    pTargetOfTarget.panelId = "target_of_target"
-    pTargetOfTarget.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    pTargetOfTarget.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    pTargetOfTarget.header:SetText(UNITFRAME_LABEL)
-    pTargetOfTarget.sub:SetFont(UNIT_NAME_FONT, 12)
-    pTargetOfTarget.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    pTargetOfTarget.sub:SetText(L["Modify the target of target frame settings."])
-    pTargetOfTarget.header:SetWidth(pTargetOfTarget.header:GetStringWidth())
-    pTargetOfTarget.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    pTargetOfTarget.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    pTargetOfTarget.breadcrumb:SetText(SHOW_TARGET_OF_TARGET_TEXT)
-
-    local p_focus = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    p_focus.panelId = "focus_general"
-    p_focus.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p_focus.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_focus.header:SetText(UNITFRAME_LABEL)
-    p_focus.sub:SetFont(UNIT_NAME_FONT, 12)
-    p_focus.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p_focus.sub:SetText(L["Modify the focus frame settings."])
-    p_focus.header:SetWidth(p_focus.header:GetStringWidth())
-    p_focus.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    p_focus.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p_focus.breadcrumb:SetText(FOCUS)
-
-    local pTargetOfFocus = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    pTargetOfFocus.panelId = "target_of_focus"
-    pTargetOfFocus.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    pTargetOfFocus.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    pTargetOfFocus.header:SetText(UNITFRAME_LABEL)
-    pTargetOfFocus.sub:SetFont(UNIT_NAME_FONT, 12)
-    pTargetOfFocus.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    pTargetOfFocus.sub:SetText(L["Modify the target of focus frame settings."])
-    pTargetOfFocus.header:SetWidth(pTargetOfFocus.header:GetStringWidth())
-    pTargetOfFocus.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    pTargetOfFocus.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    pTargetOfFocus.breadcrumb:SetText(L["Focus target"])
-
-    local party = CreateFrame("Frame", nil, p, "GwSettingsPanelPreviewTmpl")
-    party.panelId = "party_general"
-    party.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    party.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    party.header:SetText(UNITFRAME_LABEL)
-    party.header:SetWidth(party.header:GetStringWidth())
-    party.sub:SetFont(UNIT_NAME_FONT, 12)
-    party.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    party.sub:SetText(L["Modify the party frame settings."])
-    party.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    party.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+local function LoadTargetPanel()
+    local general = GW.CreateSettingsPanel("unitframes_general", UNITFRAME_LABEL)
+    local pPlayerPet = GW.CreateSettingsPanel("player_pet", UNITFRAME_LABEL, PET)
+    local p_target = GW.CreateSettingsPanel("target_general", UNITFRAME_LABEL, TARGET)
+    local pTargetOfTarget = GW.CreateSettingsPanel("target_of_target", UNITFRAME_LABEL, SHOW_TARGET_OF_TARGET_TEXT)
+    local p_focus = GW.CreateSettingsPanel("focus_general", UNITFRAME_LABEL, FOCUS, GW.Classic)
+    local pTargetOfFocus = GW.CreateSettingsPanel("target_of_focus", UNITFRAME_LABEL, L["Focus target"], GW.Classic)
     -- "Party Frames", not just "Party": the raid style party grid has its own page under
     -- Group Frames and users kept mixing the two up while both were labelled "Party"
-    party.breadcrumb:SetText(L["Party Frames"])
-    party.preview:SetWidth(party.preview:GetFontString():GetStringWidth() + 5)
-    party.preview:SetScript("OnClick", function()
+    local party = GW.CreateSettingsPanel("party_general", UNITFRAME_LABEL, L["Party Frames"])
+    party.preview = function()
         if InCombatLockdown() then return end
         if GW.IsPartyFramesPreviewActive and GW.IsPartyFramesPreviewActive() then
             GW.TogglePartyPreview()
@@ -135,34 +49,13 @@ local function LoadTargetPanel(sWindow)
             end)
             GW.TogglePartyPreview()
         end
-    end)
-    party.preview:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_BOTTOMLEFT", 28, 0)
-        GameTooltip:ClearLines()
-        GameTooltip:AddLine(L["Preview Party Frames"], 1, 1, 1)
-        GameTooltip:Show()
-    end)
-    party.preview:SetScript("OnLeave", GameTooltip_Hide)
+    end
     -- the frames are only replaced when the grid module is actually loaded, so
     -- RAID_STYLE_PARTY alone must not disable the preview (see PARTY_GRID_REPLACES_FRAMES)
     local function IsPartyGridReplacingFrames()
         return GW.settings.groupFrames.enabled == true and GW.settings.groupFrames.party.enabled == true
     end
-    party.preview:SetEnabled(GW.settings.unitframes.party.enabled == true and not IsPartyGridReplacingFrames())
-
-    local panels = {
-        {name = GENERAL, frame = general},
-        {name = PET, frame = pPlayerPet},
-        {name = TARGET, frame = p_target},
-        {name = SHOW_TARGET_OF_TARGET_TEXT, frame = pTargetOfTarget},
-    }
-
-    if not GW.Classic then
-        table.insert(panels, {name = FOCUS, frame = p_focus})
-        table.insert(panels, {name = L["Focus target"], frame = pTargetOfFocus})
-    end
-
-    table.insert(panels, {name = L["Party Frames"], frame = party})
+    party.previewEnabled = function() return GW.settings.unitframes.party.enabled == true and not IsPartyGridReplacingFrames() end
 
     local playerTag = " |cFF888888(" .. PLAYER .. ")|r"
     local otherTag = " |cFF888888(" .. OTHER .. ")|r"
@@ -268,7 +161,6 @@ local function LoadTargetPanel(sWindow)
     pPlayerPet:AddGroupHeader(L["Design Texts"])
     pPlayerPet:AddOptionTagDesigner(L["Design Texts"], L["Build the health text and the power text from blocks."], {target = GW.GetUnitFrameTextTarget("pet", "GwPlayerPetFrame"), dependence = {["unitframes.pet.enabled"] = true}})
 
-
     --TARGET
     p_target:AddOption(ENABLE, L["Enable the target frame replacement."], {getterSetter = "unitframes.target.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
     p_target:AddOption(SHOW_ENEMY_CAST, nil, {getterSetter = "unitframes.target.showCastbar", callback = function() GwTargetUnitFrame:ToggleSettings() end, dependence = {["unitframes.target.enabled"] = true}, group = "castbar"})
@@ -322,7 +214,6 @@ local function LoadTargetPanel(sWindow)
         getterSetter = "unitframes.target.auraSort", callback = function() GwTargetUnitFrame:ToggleSettings() end, optionsList = {"DEFAULT", "EXPIRATION_ASC", "EXPIRATION_DESC", "NAME_ASC", "NAME_DESC"}, optionNames = {DEFAULT, L["Remaining time (ascending)"], L["Remaining time (descending)"], L["Name (ascending)"], L["Name (descending)"]}, dependence = {["unitframes.target.enabled"] = true}, groupHeaderName = AURAS, hidden = not GW.isModern
     })
 
-
     p_target:AddGroupHeader(L["Fader"])
     p_target:AddOptionDropdown(L["Fader"], GW.FADER_DROPDOWN_DESC, { getterSetter = "unitframes.target.fader", callback = function() GwTargetUnitFrame:ToggleSettings() end, optionsList = select(1, GW.GetFaderDropdownOptions()), optionNames = select(2, GW.GetFaderDropdownOptions()), optionTooltips = select(3, GW.GetFaderDropdownOptions()), tooltipType = "text", dependence = {["unitframes.target.enabled"] = true}, checkbox = true, groupHeaderName = L["Fader"]})
     p_target:AddOptionSlider(L["Smooth"], nil, { getterSetter = "unitframes.target.fader.smooth", callback = function() GwTargetUnitFrame:ToggleSettings() end, min = 0, max = 3, decimalNumbers = 2, step = 0.01, groupHeaderName = L["Fader"], dependence =  {["unitframes.target.enabled"] = true}})
@@ -342,7 +233,6 @@ local function LoadTargetPanel(sWindow)
 
     p_target:AddGroupHeader(L["Design Texts"])
     p_target:AddOptionTagDesigner(L["Design Texts"], L["Build the name line, the health text and the power text from blocks."], {target = GW.GetUnitFrameTextTarget("target", "GwTargetUnitFrame"), dependence = {["unitframes.target.enabled"] = true}})
-
 
     --TARGET OF TARGET
     pTargetOfTarget:AddOption(SHOW_TARGET_OF_TARGET_TEXT, L["Enable the target of target frame."], {getterSetter = "unitframes.targettarget.enabled", callback = function() GwTargetTargetUnitFrame:ToggleUnitFrame() end, dependence = {["unitframes.target.enabled"] = true}})
@@ -422,7 +312,6 @@ local function LoadTargetPanel(sWindow)
         getterSetter = "unitframes.focus.auraSort", callback = function() GwFocusUnitFrame:ToggleSettings() end, optionsList = {"DEFAULT", "EXPIRATION_ASC", "EXPIRATION_DESC", "NAME_ASC", "NAME_DESC"}, optionNames = {DEFAULT, L["Remaining time (ascending)"], L["Remaining time (descending)"], L["Name (ascending)"], L["Name (descending)"]}, dependence = {["unitframes.focus.enabled"] = true}, groupHeaderName = AURAS, hidden = not GW.isModern
     })
 
-
     p_focus:AddGroupHeader(L["Fader"], {hidden = GW.Classic})
     p_focus:AddOptionDropdown(L["Fader"], GW.FADER_DROPDOWN_DESC, { getterSetter = "unitframes.focus.fader", callback = function() GwFocusUnitFrame:ToggleSettings() end, optionsList = select(1, GW.GetFaderDropdownOptions()), optionNames = select(2, GW.GetFaderDropdownOptions()), optionTooltips = select(3, GW.GetFaderDropdownOptions()), tooltipType = "text", dependence = {["unitframes.focus.enabled"] = true}, checkbox = true, groupHeaderName = L["Fader"], hidden = GW.Classic})
     p_focus:AddOptionSlider(L["Smooth"], nil, { getterSetter = "unitframes.focus.fader.smooth", callback = function() GwFocusUnitFrame:ToggleSettings() end, min = 0, max = 3, decimalNumbers = 2, step = 0.01, groupHeaderName = L["Fader"], dependence = {["unitframes.focus.enabled"] = true}, hidden = GW.Classic})
@@ -493,9 +382,6 @@ local function LoadTargetPanel(sWindow)
     party:AddOption(ENABLE, L["Replace the default UI group frames."], {getterSetter = "unitframes.party.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
     party:AddOption(L["Show both party frames and party grid"], format(L["If enabled, this will show both the stylised party frames as well as the grid frame. This setting has no effect if '%s' is enabled."], USE_RAID_STYLE_PARTY_FRAMES), {getterSetter = "groupFrames.party.withPartyFrames", callback = function()
         GW.UpdateGridSettings("party", true)
-        -- this toggle also decides whether the party grid is displayed, so the preview
-        -- button on the party grid page has to follow along
-        if GW.UpdatePartyGridPreviewState then GW.UpdatePartyGridPreviewState() end
     end, dependence = {["unitframes.party.enabled"] = true, ["groupFrames.enabled"] = true, ["PARTY_GRID_REPLACES_FRAMES"] = false}, group = "frameDisplay"})
     -- deliberately without a dependence: when the grid took over, every other option on
     -- this page is greyed out and this link is the only thing left that still explains why
@@ -524,7 +410,5 @@ local function LoadTargetPanel(sWindow)
 
     party:AddGroupHeader(L["Design Texts"])
     party:AddOptionTagDesigner(L["Design Texts"], L["Build the name line, the health text and the power text from blocks."], {target = GW.GetUnitFrameTextTarget("party", function() if GW.UpdatePartyFrames then GW.UpdatePartyFrames() end end), dependence = {["unitframes.party.enabled"] = true, ["PARTY_GRID_REPLACES_FRAMES"] = false}})
-
-    sWindow:AddSettingsPanel(p, UNITFRAME_LABEL, L["Edit general unitframe settings."], panels)
 end
 GW.LoadTargetPanel = LoadTargetPanel

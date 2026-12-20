@@ -27,114 +27,15 @@ GW.ApplyCombatTextMode = ApplyCombatTextMode
 GW.COMBAT_TEXT_MODES = { "GW2", "BLIZZARD", "OFF" }
 GW.COMBAT_TEXT_MODE_NAMES = { GW.addonName, "Blizzard", OFF .. " / " .. OTHER .. " " .. ADDONS }
 
-local function LoadHudPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-
-    local general = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    general.panelId = "hud_general"
-    general.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    general.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.header:SetText(UIOPTIONS_MENU)
-    general.sub:SetFont(UNIT_NAME_FONT, 12)
-    general.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    general.sub:SetText(L["Edit the modules in the Heads-Up Display for more customization."])
-    general.header:SetWidth(general.header:GetStringWidth())
-    general.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    general.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.breadcrumb:SetText(GENERAL)
-
-    local microBar = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    microBar.panelId = "hud_microbar"
-    microBar.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    microBar.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    microBar.header:SetText(UIOPTIONS_MENU)
-    microBar.sub:SetFont(UNIT_NAME_FONT, 12)
-    microBar.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    microBar.sub:SetText(L["Edit micro bar settings."])
-    microBar.header:SetWidth(microBar.header:GetStringWidth())
-    microBar.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    microBar.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    microBar.breadcrumb:SetText(L["Micro Bar"])
-
-    local xpBar = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    xpBar.panelId = "hud_xpbar"
-    xpBar.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    xpBar.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    xpBar.header:SetText(UIOPTIONS_MENU)
-    xpBar.sub:SetFont(UNIT_NAME_FONT, 12)
-    xpBar.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    xpBar.sub:SetText(L["Edit experience bar settings."])
-    xpBar.header:SetWidth(xpBar.header:GetStringWidth())
-    xpBar.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    xpBar.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    xpBar.breadcrumb:SetText(XPBAR_LABEL)
-
-    local minimap = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    minimap.panelId = "hud_minimap"
-    minimap.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    minimap.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    minimap.header:SetText(UIOPTIONS_MENU)
-    minimap.sub:SetFont(UNIT_NAME_FONT, 12)
-    minimap.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    minimap.sub:SetText(L["Edit minimap settings."])
-    minimap.header:SetWidth(minimap.header:GetStringWidth())
-    minimap.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    minimap.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    minimap.breadcrumb:SetText(MINIMAP_LABEL)
-
-    local worldmap = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    worldmap.panelId = "hud_worldmap"
-    worldmap.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    worldmap.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    worldmap.header:SetText(UIOPTIONS_MENU)
-    worldmap.sub:SetFont(UNIT_NAME_FONT, 12)
-    worldmap.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    worldmap.sub:SetText(L["Edit world map settings."])
-    worldmap.header:SetWidth(worldmap.header:GetStringWidth())
-    worldmap.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    worldmap.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    worldmap.breadcrumb:SetText(WORLDMAP_BUTTON)
-
-    local worldEvents = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    worldEvents.panelId = "hud_worldevents"
-    worldEvents.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    worldEvents.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    worldEvents.header:SetText(UIOPTIONS_MENU)
-    worldEvents.sub:SetFont(UNIT_NAME_FONT, 12)
-    worldEvents.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    worldEvents.sub:SetText(L["Edit world event tracker settings."])
-    worldEvents.header:SetWidth(worldEvents.header:GetStringWidth())
-    worldEvents.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    worldEvents.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    worldEvents.breadcrumb:SetText(L["World Events"])
-
-    local fct = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    fct.panelId = "hud_fct"
-    fct.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    fct.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    fct.header:SetText(UIOPTIONS_MENU)
-    fct.sub:SetFont(UNIT_NAME_FONT, 12)
-    fct.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    fct.sub:SetText(L["Edit floating combat text settings."])
-    fct.header:SetWidth(fct.header:GetStringWidth())
-    fct.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    fct.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    fct.breadcrumb:SetText(COMBAT_TEXT_LABEL)
-
-
-    local questing = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    questing.panelId = "hud_questing"
-    questing.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    questing.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    questing.header:SetText(UIOPTIONS_MENU)
-    questing.sub:SetFont(UNIT_NAME_FONT, 12)
-    questing.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    questing.sub:SetText(L["Edit Immersive quest settings."])
-    questing.header:SetWidth(questing.header:GetStringWidth())
-    questing.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    questing.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    questing.breadcrumb:SetText(L["Immersive Questing"])
-
+local function LoadHudPanel()
+    local general = GW.CreateSettingsPanel("hud_general", UIOPTIONS_MENU)
+    local microBar = GW.CreateSettingsPanel("hud_microbar", UIOPTIONS_MENU, L["Micro Bar"])
+    local xpBar = GW.CreateSettingsPanel("hud_xpbar", UIOPTIONS_MENU, XPBAR_LABEL)
+    local minimap = GW.CreateSettingsPanel("hud_minimap", UIOPTIONS_MENU, MINIMAP_LABEL)
+    local worldmap = GW.CreateSettingsPanel("hud_worldmap", UIOPTIONS_MENU, WORLDMAP_BUTTON)
+    local worldEvents = GW.CreateSettingsPanel("hud_worldevents", UIOPTIONS_MENU, L["World Events"], not GW.Retail)
+    local fct = GW.CreateSettingsPanel("hud_fct", UIOPTIONS_MENU, COMBAT_TEXT_LABEL, GW.isModern)
+    local questing = GW.CreateSettingsPanel("hud_questing", UIOPTIONS_MENU, L["Immersive Questing"])
 
     --GENERAL
     general:AddOption(BATTLEGROUND .. " HUD", nil, {getterSetter = "general.battlegroundHud", callback = function() GW.ShowRlPopup = true end, hidden = not GW.isModern})
@@ -484,22 +385,5 @@ local function LoadHudPanel(sWindow)
     questing:AddOption(L["Head Slot Behavior"], L["Determines the default head slot visibility behavior."], {getterSetter = "immersiveQuesting.showHelmet", dependence = {["immersiveQuesting.enabled"] = true}})
     questing:AddOptionDropdown(L["Weapon Behavior"], L["Determines the default weapon visibility behavior."], { getterSetter = "immersiveQuesting.weaponMode", optionsList = {"STOW", "DRAW", "HIDE"}, optionNames = {L["Stow"], L["Draw"], HIDE}, dependence = {["immersiveQuesting.enabled"] = true}})
     questing:AddOptionSlider(L["Scale Player Model"], L["Adjusts the size of the player model for the current character."], { getterSetter = "immersiveQuesting.playerScale", callback = function() if GwImmersiveQuestFrame then GwImmersiveQuestFrame:UiScaleChanged() end end, isPercent = true, min = 0.5, max = 2, decimalNumbers = 2, step = 0.05, dependence = {["immersiveQuesting.enabled"] = true}})
-
-    local panels = {
-        {name = GENERAL, frame = general},
-        {name = L["Micro Bar"], frame = microBar},
-        {name = XPBAR_LABEL, frame = xpBar},
-        {name = MINIMAP_LABEL, frame = minimap},
-        {name = WORLDMAP_BUTTON, frame = worldmap},
-    }
-    if GW.Retail then
-        tinsert(panels, {name = L["World Events"], frame = worldEvents})
-    end
-    tinsert(panels, {name = L["Immersive Questing"], frame = questing})
-    if not GW.isModern then
-        tinsert(panels, {name = COMBAT_TEXT_LABEL, frame = fct})
-    end
-
-    sWindow:AddSettingsPanel(p, UIOPTIONS_MENU, L["Edit the modules in the Heads-Up Display for more customization."], panels)
 end
 GW.LoadHudPanel = LoadHudPanel

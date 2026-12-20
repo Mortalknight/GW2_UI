@@ -484,7 +484,7 @@ local function lockHudObjects(_, _, inCombatLockdown)
 
     if settings_window_open_before_change and not inCombatLockdown then
         settings_window_open_before_change = false
-        GwSettingsWindow:Show()
+        GW.ShowSettingsHub()
     end
 
     if not moveable_window_placeholders_visible then
@@ -523,10 +523,12 @@ GW.toggleHudPlaceholders = toggleHudPlaceholders
 local function moveHudObjects(self)
     GW.InMoveHudMode = true
 
-    if GwSettingsWindow:IsShown() or settings_window_open_before_change then
+    if (GwSettingsHub and GwSettingsHub:IsShown()) or settings_window_open_before_change then
         settings_window_open_before_change = true
     end
-    GwSettingsWindow:Hide()
+    if GwSettingsHub then
+        GwSettingsHub:Hide()
+    end
     for _, mf in ipairs(GW.MOVABLE_FRAMES) do
         mf:EnableMouse(true)
         mf:SetMovable(true)

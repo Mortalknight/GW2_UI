@@ -60,15 +60,8 @@ local function UpdateObjectiveTrackerStatusBarSettings()
     end
 end
 
-local function LoadObjectivesPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-    p.panelId = "objectives_general"
-    p.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p.header:SetText(L["Tracker"])
-    p.sub:SetFont(UNIT_NAME_FONT, 12)
-    p.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p.sub:SetText(L["Edit objectives settings."])
+local function LoadObjectivesPanel()
+    local p = GW.CreateSettingsPanel("objectives_general", L["Tracker"])
 
     p:AddOption(ENABLE, L["Enable the revamped and improved quest tracker."], {getterSetter = "objectives.enabled", callback = function() GW.ShowRlPopup = true end, incompatibleAddons = "Objectives", isMasterToggle = true})
     p:AddOptionDropdown(L["Collapse Objectives Automatically"], L["Choose when the Objective Tracker should collapse all sections automatically."], {
@@ -158,7 +151,5 @@ local function LoadObjectivesPanel(sWindow)
     p:AddGroupHeader(L["Quest Frame"])
     p:AddOption(L["XP Quest Percent"], L["Shows the xp you got from that quest in % based on your current needed xp for next level."], {getterSetter = "general.questXpPercent"})
     p:AddOption(L["Mark Quest Reward"], L["Marks the most valuable quest reward with a gold coin."], {getterSetter = "general.questRewardMostValueIcon", callback = GW.ResetQuestRewardMostValueIcon})
-
-    sWindow:AddSettingsPanel(p, L["Tracker"], L["Edit objectives settings."])
 end
 GW.LoadObjectivesPanel = LoadObjectivesPanel

@@ -2,29 +2,10 @@
 local GW = select(2, ...)
 local L = GW.L
 
-local function CreateSkinsSubPanel(parent, panelId, breadcrumb)
-    local panel = CreateFrame("Frame", nil, parent, "GwSettingsPanelTmpl")
-    panel.panelId = panelId
-    panel.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    panel.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    panel.header:SetText(L["Skins"])
-    panel.sub:SetFont(UNIT_NAME_FONT, 12)
-    panel.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    panel.sub:SetText(L["Adjust Skin settings."])
-    panel.header:SetWidth(panel.header:GetStringWidth())
-    panel.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    panel.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    panel.breadcrumb:SetText(breadcrumb)
-
-    return panel
-end
-
-local function LoadSkinsPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-
-    local general = CreateSkinsSubPanel(p, "skins_general", GENERAL)
-    local gameFrames = CreateSkinsSubPanel(p, "skins_game_frames", L["Game Frames"])
-    local addonSkins = CreateSkinsSubPanel(p, "skins_addons", ADDONS)
+local function LoadSkinsPanel()
+    local general = GW.CreateSettingsPanel("skins_general", L["Skins"])
+    local gameFrames = GW.CreateSettingsPanel("skins_game_frames", L["Skins"], L["Game Frames"])
+    local addonSkins = GW.CreateSettingsPanel("skins_addons", L["Skins"], ADDONS, not GW.isModern)
 
     general:AddOption(L["Alert Frames"], nil, {getterSetter = "skins.alertFrame.enabled", callback = function() GW.ShowRlPopup = true end, hidden = GW.Classic or GW.TBC or GW.Wrath})
     general:AddOption(MAINMENU_BUTTON, nil, {getterSetter = "skins.mainMenu.enabled", callback = function() GW.ShowRlPopup = true end})
@@ -99,15 +80,5 @@ local function LoadSkinsPanel(sWindow)
     addonSkins:AddOption("|cffaaaaaa[AddOn]|r Spoken Places", nil, {getterSetter = "skins.spokenPlaces.enabled", callback = function() GW.ShowRlPopup = true end, hidden = not GW.isModern})
     addonSkins:AddOption("|cffaaaaaa[AddOn]|r Todoloo", nil, {getterSetter = "skins.todoloo.enabled", callback = function() GW.ShowRlPopup = true end, hidden = not GW.Retail})
     addonSkins:AddOption("|cffaaaaaa[AddOn]|r Extended Transmog Sets", nil, {getterSetter = "skins.extendedSets.enabled", callback = function() GW.ShowRlPopup = true end, dependence = {["skins.collections.enabled"] = true}, hidden = not GW.Retail})
-
-    local panels = {
-        {name = GENERAL, frame = general},
-        {name = L["Game Frames"], frame = gameFrames},
-    }
-    if GW.isModern then
-        tinsert(panels, {name = ADDONS, frame = addonSkins})
-    end
-
-    sWindow:AddSettingsPanel(p, L["Skins"], L["Adjust Skin settings."], panels)
 end
 GW.LoadSkinsPanel = LoadSkinsPanel

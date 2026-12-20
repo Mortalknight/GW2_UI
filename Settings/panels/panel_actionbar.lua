@@ -2,92 +2,13 @@
 local GW = select(2, ...)
 local L = GW.L
 
+local function LoadActionbarPanel()
+    local general = GW.CreateSettingsPanel("actionbar_general", BINDING_HEADER_ACTIONBAR)
+    local mainBar = GW.CreateSettingsPanel("actionbar_main", BINDING_HEADER_ACTIONBAR, L["Main Action Bar"])
+    local extraBars = GW.CreateSettingsPanel("actionbar_extra", BINDING_HEADER_ACTIONBAR, BINDING_HEADER_MULTIACTIONBAR)
+    local stanceBar = GW.CreateSettingsPanel("actionbar_stance", BINDING_HEADER_ACTIONBAR, HUD_EDIT_MODE_STANCE_BAR_LABEL or L["Stance Bar"])
+    local totemBar = GW.CreateSettingsPanel("actionbar_totem", BINDING_HEADER_ACTIONBAR, L["Class Totems"])
 
-local function LoadActionbarPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-
-    local general = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    general.panelId = "actionbar_general"
-    general.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    general.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.header:SetText(BINDING_HEADER_ACTIONBAR)
-    general.sub:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-    general.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    general.sub:SetText(L["Edit action bar settings."])
-    general.header:SetWidth(general.header:GetStringWidth())
-    general.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    general.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.breadcrumb:SetText(GENERAL)
-
-    local mainBar = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    mainBar.panelId = "actionbar_main"
-    mainBar.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    mainBar.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    mainBar.header:SetText(BINDING_HEADER_ACTIONBAR)
-    mainBar.header:SetWidth(mainBar.header:GetStringWidth())
-    mainBar.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    mainBar.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    mainBar.breadcrumb:SetText(L["Main Action Bar"])
-    mainBar.sub:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-    mainBar.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    mainBar.sub:SetText(L["Edit the main action bar settings."])
-
-    local extraBars = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    extraBars.panelId = "actionbar_extra"
-    extraBars.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    extraBars.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    extraBars.header:SetText(BINDING_HEADER_ACTIONBAR)
-    extraBars.sub:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-    extraBars.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    extraBars.sub:SetText(L["Edit the multi action bar settings."])
-    extraBars.header:SetWidth(extraBars.header:GetStringWidth())
-    extraBars.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    extraBars.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    extraBars.breadcrumb:SetText(BINDING_HEADER_MULTIACTIONBAR)
-
-
-    local stanceBar = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    stanceBar.panelId = "actionbar_stance"
-    stanceBar.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    stanceBar.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    stanceBar.header:SetText(BINDING_HEADER_ACTIONBAR)
-    stanceBar.sub:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-    stanceBar.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    stanceBar.sub:SetText(L["Edit the stance bar settings."])
-    stanceBar.header:SetWidth(stanceBar.header:GetStringWidth())
-    stanceBar.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    stanceBar.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    stanceBar.breadcrumb:SetText(HUD_EDIT_MODE_STANCE_BAR_LABEL or L["Stance Bar"])
-
-    local totemBar = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    totemBar.panelId = "actionbar_totem"
-    totemBar.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    totemBar.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    totemBar.header:SetText(BINDING_HEADER_ACTIONBAR)
-    totemBar.sub:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-    totemBar.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    totemBar.sub:SetText(L["Edit the class totems settings."])
-    totemBar.header:SetWidth(totemBar.header:GetStringWidth())
-    totemBar.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    totemBar.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    totemBar.breadcrumb:SetText(L["Class Totems"])
-
-    -- blizzards totem selection bar, only shamans on the clients that have it
-    local totemSelection
-    if GW.myclass == "SHAMAN" and MultiCastActionBarFrame then
-        totemSelection = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-        totemSelection.panelId = "actionbar_totemselection"
-        totemSelection.header:SetFont(DAMAGE_TEXT_FONT, 20)
-        totemSelection.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-        totemSelection.header:SetText(BINDING_HEADER_ACTIONBAR)
-        totemSelection.sub:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-        totemSelection.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-        totemSelection.sub:SetText(L["Edit the totem bar settings."])
-        totemSelection.header:SetWidth(totemSelection.header:GetStringWidth())
-        totemSelection.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-        totemSelection.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-        totemSelection.breadcrumb:SetText(L["Totem Selection Bar"])
-    end
 
     local barDependence = {["actionbars.enabled"] = true}
     if GW.isModern then
@@ -219,17 +140,14 @@ local function LoadActionbarPanel(sWindow)
         incompatibleAddons = "Actionbars"
     })
 
-    local tabs = {{name = GENERAL, frame = general}, {name = L["Main Action Bar"], frame = mainBar}, {name = BINDING_HEADER_MULTIACTIONBAR, frame = extraBars},  {name = HUD_EDIT_MODE_STANCE_BAR_LABEL or L["Stance Bar"], frame = stanceBar}, {name = L["Class Totems"], frame = totemBar}}
-
-    if totemSelection then
+    -- blizzards totem selection bar, only shamans on the clients that have it
+    if GW.myclass == "SHAMAN" and MultiCastActionBarFrame then
+        local totemSelection = GW.CreateSettingsPanel("actionbar_totemselection", BINDING_HEADER_ACTIONBAR, L["Totem Selection Bar"])
         -- loaded with our action bars, the automatic bar layout does not matter for it
         local totemSelectionDependence = {["actionbars.enabled"] = true, ["totemSelection.enabled"] = true}
         totemSelection:AddOption(ENABLE, nil, {getterSetter = "totemSelection.enabled", isMasterToggle = true, callback = function() if GwTotemSelectionBar then GwTotemSelectionBar:UpdateVisibility() end end, dependence = {["actionbars.enabled"] = true}, incompatibleAddons = "Actionbars"})
         totemSelection:AddOptionSlider(L["Button Size"], nil, {getterSetter = "totemSelection.buttonSize", callback = function() if GwTotemSelectionBar then GwTotemSelectionBar:UpdateLayout() end end, min = 20, max = 60, decimalNumbers = 0, step = 1, dependence = totemSelectionDependence, incompatibleAddons = "Actionbars"})
         totemSelection:AddOptionSlider(L["Button Spacing"], nil, {getterSetter = "totemSelection.spacing", callback = function() if GwTotemSelectionBar then GwTotemSelectionBar:UpdateLayout() end end, min = 0, max = 10, decimalNumbers = 0, step = 1, dependence = totemSelectionDependence, incompatibleAddons = "Actionbars"})
-        tabs[#tabs + 1] = {name = L["Totem Selection Bar"], frame = totemSelection}
     end
-
-    sWindow:AddSettingsPanel(p, BINDING_HEADER_ACTIONBAR, L["Edit action bar settings."], tabs)
 end
 GW.LoadActionbarPanel = LoadActionbarPanel

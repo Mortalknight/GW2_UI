@@ -2,15 +2,8 @@
 local GW = select(2, ...)
 local L = GW.L
 
-local function LoadTooltipPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-    p.panelId = "tooltips_general"
-    p.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p.header:SetText(L["Tooltips"])
-    p.sub:SetFont(UNIT_NAME_FONT, 12)
-    p.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p.sub:SetText(L["Edit tooltip appearance and content."])
+local function LoadTooltipPanel()
+    local p = GW.CreateSettingsPanel("tooltips_general", L["Tooltips"])
 
     p:AddOption(ENABLE, L["Replace the default UI tooltips."], {getterSetter = "tooltip.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true})
     p:AddOption(L["Cursor Tooltips"], L["Anchor the tooltips to the cursor."], {getterSetter = "tooltip.anchor.toCursor", dependence = {["tooltip.enabled"] = true}})
@@ -58,8 +51,5 @@ local function LoadTooltipPanel(sWindow)
     p:AddOptionSlider(L["Tooltip Body"], nil, { getterSetter = "tooltip.fontSize.body", callback = GW.SetTooltipFonts, min = 5, max = 42, decimalNumbers = 0, step = 1, dependence = {["tooltip.enabled"] = true}})
     p:AddOptionSlider(L["Comparison"], nil, { getterSetter = "tooltip.fontSize.comparison", callback = GW.SetTooltipFonts, min = 5, max = 42, decimalNumbers = 0, step = 1, dependence = {["tooltip.enabled"] = true}})
     p:AddOptionSlider(L["Health Bar Text"], nil, { getterSetter = "tooltip.fontSize.healthBar", callback = GW.SetTooltipFonts, min = 5, max = 20, decimalNumbers = 0, step = 1, dependence = {["tooltip.enabled"] = true}})
-
-
-    sWindow:AddSettingsPanel(p, L["Tooltips"], L["Edit tooltip appearance and content."])
 end
 GW.LoadTooltipPanel = LoadTooltipPanel

@@ -49,15 +49,8 @@ GW.ApplyFontStyleTemplate = ApplyFontStyleTemplate
 GW.FONT_STYLE_TEMPLATES = { "GW2", "GW2_LEGACY", "BLIZZARD", "HIGH_CONTRAST" }
 GW.FONT_STYLE_TEMPLATE_NAMES = { "GW 2", "GW 2 Legacy", "Blizzard", "High Contrast" }
 
-local function LoadFontsPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-    p.panelId = "fonts_general"
-    p.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    p.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    p.header:SetText(L["Fonts"])
-    p.sub:SetFont(UNIT_NAME_FONT, 12)
-    p.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    p.sub:SetText(L["Edit font settings."])
+local function LoadFontsPanel()
+    local p = GW.CreateSettingsPanel("fonts_general", L["Fonts"])
 
     local fontsKeys = {}
     local fontsValues = {}
@@ -81,7 +74,5 @@ local function LoadFontsPanel(sWindow)
     p:AddOptionSlider(L["Headers"], nil, { getterSetter = "fonts.size.header", callback = GW.UpdateFontSettings, min = 5, max = 42, decimalNumbers = 0, step = 1})
     p:AddOptionSlider(L["Normal text"], nil, { getterSetter = "fonts.size.normal", callback = GW.UpdateFontSettings, min = 5, max = 42, decimalNumbers = 0, step = 1})
     p:AddOptionSlider(L["Small text"], nil, { getterSetter = "fonts.size.small", callback = GW.UpdateFontSettings, min = 5, max = 42, decimalNumbers = 0, step = 1})
-
-    sWindow:AddSettingsPanel(p, L["Fonts"], L["Edit font settings."])
 end
 GW.LoadFontsPanel = LoadFontsPanel

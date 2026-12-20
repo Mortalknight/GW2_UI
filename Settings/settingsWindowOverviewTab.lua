@@ -3,11 +3,6 @@ local GW = select(2, ...)
 
 local L = GW.L
 
-local welcome_OnClick = function()
-    GwSettingsWindow:Hide()
-    GW.ShowWelcomePanel()
-end
-
 local function getChangeLogIcon(self, tag)
     self:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/changelogicons.png")
     if tonumber(tag) == GW.Enum.ChangelogType.bug then
@@ -28,11 +23,9 @@ local CHANGELOG_GROUP_ORDER = {
 local CHANGELOG_COLLAPSED_VERSIONS = {}
 local CHANGELOG_COLLAPSED_GROUPS = {}
 local CHANGELOG_COLLAPSE_INIT = false
-local OVERVIEW_SCROLL_RELEASE_ANIM_DURATION = 0.18
-local OVERVIEW_SCROLL_RELEASE_ANIM_NAME = "SETTINGS_OVERVIEW_SCROLL_RELEASE"
 local SETTINGS_SPLASH_ART_PATH = "Interface/AddOns/GW2_UI/textures/uistuff/splashscreen/"
 local SETTINGS_SPLASH_ART_FILES = {
-    {enabled = "TWW", file = "settingartwork-tww.png", darkFile = "settingartwork-tww-dark.png", init = GW.InitBeledarsSplashScreen},
+    {enabled = "TWW", file = "settingartwork-tww.png"},
     {enabled = "Retail", file = "settingartwork-retail.png"},
     {enabled = "Forever", file = "settingartwork-forever.png"},
     {enabled = "Mists", file = "settingartwork-mists.png"},
@@ -55,12 +48,10 @@ end
 local function GetSettingsSplashArt()
     for _, splashArt in ipairs(SETTINGS_SPLASH_ART_FILES) do
         if GW[splashArt.enabled] then
-            return SETTINGS_SPLASH_ART_PATH .. splashArt.file, SETTINGS_SPLASH_ART_PATH .. (splashArt.darkFile or splashArt.file), splashArt.init
+            return SETTINGS_SPLASH_ART_PATH .. splashArt.file
         end
     end
-
-    local fallback = SETTINGS_SPLASH_ART_PATH .. "settingartwork-retail.png"
-    return fallback, fallback, nil
+    return SETTINGS_SPLASH_ART_PATH .. "settingartwork-retail.png"
 end
 GW.GetSettingsSplashArt = GetSettingsSplashArt
 
@@ -197,187 +188,6 @@ local function GetChangelogLines(query, refresh)
     return lines
 end
 
-local function UpdateScrollBox(self, type)
-    local dataProvider = CreateDataProvider()
-
-    if type == "changelog" then
-        self:GetParent().header:SetText(L["Changelog"])
-        local lines = GetChangelogLines(self:GetParent().searchQuery, function() UpdateScrollBox(self, "changelog") end)
-        for _, line in ipairs(lines) do
-            dataProvider:Insert(line)
-        end
-    end
-
-    self:SetDataProvider(dataProvider, ScrollBoxConstants.RetainScrollPosition)
-end
-
-local function UpdateOverviewScrollFx(source)
-    local settingsOverview
-    if source and source.pageblock and source.ScrollBar then
-        settingsOverview = source
-    elseif source and source.GetParent then
-        local p = source:GetParent()
-        if p and p.pageblock and p.ScrollBar then
-            settingsOverview = p
-        elseif p and p.GetParent then
-            local pp = p:GetParent()
-            if pp and pp.pageblock and pp.ScrollBar then
-                settingsOverview = pp
-            end
-        end
-    end
-
-    -- the credits and the system info set the page block height themselves
-    if not settingsOverview or not settingsOverview.ScrollBar or settingsOverview.currentOverviewType ~= "changelog" then
-        return
-    end
-
-    -- Avoid re-anchoring/re-sizing while mouse is held down (especially scrollbar thumb drag).
-    -- Defer one update until after mouse release to prevent stuck drag state.
-    if IsMouseButtonDown("LeftButton") then
-        settingsOverview.pendingOverviewScrollFx = true
-        if not settingsOverview:GetScript("OnUpdate") then
-            settingsOverview:SetScript("OnUpdate", function(self)
-                if self.pendingOverviewScrollFx and not IsMouseButtonDown("LeftButton") then
-                    UpdateOverviewScrollFx(self.ScrollBar)
-                end
-            end)
-        end
-        return
-    end
-    local wasDeferredByMouseDown = settingsOverview.pendingOverviewScrollFx == true
-    settingsOverview.pendingOverviewScrollFx = false
-    if settingsOverview:GetScript("OnUpdate") then
-        settingsOverview:SetScript("OnUpdate", nil)
-    end
-
-    local maxGrowUp = 200
-    local progress = 0
-
-
-    local firstVisibleIndex
-    settingsOverview.ScrollBox:ForEachFrame(function(_, elementData)
-        local idx = elementData and elementData.index
-        if idx and (not firstVisibleIndex or idx < firstVisibleIndex) then
-            firstVisibleIndex = idx
-        end
-    end)
-
-    local totalItems = 0
-    local dataProvider = settingsOverview.ScrollBox:GetDataProvider()
-    if dataProvider then
-        if dataProvider.GetSize then
-            totalItems = dataProvider:GetSize() or 0
-        elseif dataProvider.Enumerate then
-            for _ in dataProvider:Enumerate() do
-                totalItems = totalItems + 1
-            end
-        end
-    end
-
-    if firstVisibleIndex and totalItems > 1 then
-        progress = math.max(0, math.min(1, (firstVisibleIndex - 1) / (totalItems - 1)))
-    end
-
-    local baseHeight = settingsOverview.basePageBlockHeight or settingsOverview.pageblock:GetHeight()
-    local maxByVisibleArea = (baseHeight or 0) * 0.5
-    local effectiveMaxGrowUp = maxByVisibleArea > 0 and math.min(maxGrowUp, maxByVisibleArea) or maxGrowUp
-    local growBy = math.min(effectiveMaxGrowUp, math.max(0, progress * effectiveMaxGrowUp))
-    if settingsOverview.lastScrollGrowAmount == growBy then
-        return
-    end
-    settingsOverview.lastScrollGrowAmount = growBy
-
-    -- Keep splash artwork fixed; grow the page block up so header and scroll area move together.
-    local targetHeight = math.min(baseHeight + effectiveMaxGrowUp, baseHeight + growBy)
-    if wasDeferredByMouseDown then
-        local fromHeight = settingsOverview.pageblock:GetHeight() or baseHeight
-        if math.abs(targetHeight - fromHeight) > 0.5 then
-            GW.AddToAnimation(
-                OVERVIEW_SCROLL_RELEASE_ANIM_NAME,
-                fromHeight,
-                targetHeight,
-                GetTime(),
-                OVERVIEW_SCROLL_RELEASE_ANIM_DURATION,
-                function(p)
-                    settingsOverview.pageblock:SetHeight(p)
-                end
-            )
-            return
-        end
-    end
-
-    settingsOverview.pageblock:SetHeight(targetHeight)
-end
-
-local function ResetChangelogSearch(settingsOverview)
-    settingsOverview.searchQuery = ""
-
-    settingsOverview.search:SetText("")
-    settingsOverview.search:ClearFocus()
-
-    if settingsOverview.currentOverviewType then
-        UpdateScrollBox(settingsOverview.ScrollBox, settingsOverview.currentOverviewType)
-        UpdateOverviewScrollFx(settingsOverview.ScrollBar)
-    end
-end
-
-local function UpdateOverviewMenu(settingsOverview)
-    GW.SetSettingsMenuButtonActive(settingsOverview.menu.changelog, settingsOverview.currentOverviewType == "changelog")
-    GW.SetSettingsMenuButtonActive(settingsOverview.menu.creditsbtn, settingsOverview.currentOverviewType == "credits")
-    GW.SetSettingsMenuButtonActive(settingsOverview.menu.reportbtn, settingsOverview.currentOverviewType == "systemInfo")
-end
-
-local function ShowChangelog(frame)
-    local settingsOverview = frame:GetParent()
-    if NormalizeSearchQuery(settingsOverview.searchQuery) ~= "" then
-        ResetChangelogSearch(settingsOverview)
-    end
-    settingsOverview.currentOverviewType = "changelog"
-    UpdateOverviewMenu(settingsOverview)
-    settingsOverview.search:Show()
-    settingsOverview.credits:Hide()
-    settingsOverview.systemInfo:Hide()
-    settingsOverview.pageblock:SetHeight(settingsOverview.basePageBlockHeight)
-    frame:Show()
-    settingsOverview.ScrollBar:Show()
-    UpdateScrollBox(frame, "changelog")
-    settingsOverview.ScrollBar:ScrollToBegin();
-    UpdateOverviewScrollFx(frame)
-end
-
--- the credits and the system info replace the changelog list with a page of their own
-local function ShowPage(frame, pageType, title)
-    local settingsOverview = frame:GetParent()
-    if NormalizeSearchQuery(settingsOverview.searchQuery) ~= "" then
-        ResetChangelogSearch(settingsOverview)
-    end
-    settingsOverview.currentOverviewType = pageType
-    UpdateOverviewMenu(settingsOverview)
-    settingsOverview.search:Hide()
-    settingsOverview.header:SetText(title)
-    -- an empty list, so the scroll bar of the hidden changelog does not come back with its next update
-    frame:SetDataProvider(CreateDataProvider())
-    frame:Hide()
-    settingsOverview.ScrollBar:Hide()
-    local page = settingsOverview[pageType]
-    for _, other in ipairs({settingsOverview.credits, settingsOverview.systemInfo}) do
-        other:SetShown(other == page)
-    end
-    -- the page block grows up like on scrolling until the page fits, the page sits 15 inside it
-    local base = settingsOverview.basePageBlockHeight
-    settingsOverview.pageblock:SetHeight(math.max(base, (page.contentHeight or 0) + 30))
-    settingsOverview.lastScrollGrowAmount = nil
-end
-
-local function ShowCredits(frame)
-    ShowPage(frame, "credits", L["Credits"])
-end
-
-local function ShowSystemInfo(frame)
-    ShowPage(frame, "systemInfo", L["System info"])
-end
-
 local function SetTitleTextAnchors(button, xOffset, yOffset)
     button.title.text:ClearAllPoints()
     button.title.text:SetPoint("TOPLEFT", button.title, "TOPLEFT", xOffset, yOffset)
@@ -485,150 +295,5 @@ local function InitButton(button, elementData)
     end
 end
 
--- the new settings menu (settingsHub.lua) shows the same changelog
+-- the settings menu (settingsHub.lua) shows the changelog
 GW.SettingsChangelog = {GetLines = GetChangelogLines, InitButton = InitButton}
-
-function GW.LoadSettingsOverview(container)
-    local settingsOverview = CreateFrame("Frame", nil, container, "GwSettingsOverviewTempl")
-
-    settingsOverview.name = "GwSettingsOverview"
-    settingsOverview.headerBreadcrumbText = OVERVIEW
-    container:AddTab("Interface/AddOns/GW2_UI/textures/uistuff/tabicon_overview.png", settingsOverview)
-
-    settingsOverview.splashart:AddMaskTexture(container.backgroundMask)
-    settingsOverview.splashart2:AddMaskTexture(container.backgroundMask)
-    settingsOverview.basePageBlockHeight = settingsOverview.pageblock:GetHeight()
-
-    local splashArt, splashArtDark, initSplashArt = GetSettingsSplashArt()
-    settingsOverview.splashart:SetTexture(splashArt)
-    settingsOverview.splashart2:SetTexture(splashArtDark)
-    if initSplashArt then
-        initSplashArt(settingsOverview)
-    end
-
-    local buttons = {
-        {button = settingsOverview.menu.welcomebtn, text = L["Setup"], onClick = welcome_OnClick},
-        {button = settingsOverview.menu.reportbtn, text = L["System info"], onClick = function() ShowSystemInfo(settingsOverview.ScrollBox) end},
-        {button = settingsOverview.menu.changelog, text = L["Changelog"], onClick = function() ShowChangelog(settingsOverview.ScrollBox) end},
-        {button = settingsOverview.menu.creditsbtn, text = L["Credits"], onClick = function() ShowCredits(settingsOverview.ScrollBox) end},
-        {button = settingsOverview.menu.movehudbtn, text = L["Move HUD"], onClick = function()
-            if InCombatLockdown() then
-                GW.Notice(L["You cannot move elements during combat!"])
-                return
-            end
-            GW.moveHudObjects(GW.MoveHudScaleableFrame)
-        end},
-        {button = settingsOverview.menu.keybindingsbtn, text = KEY_BINDING, onClick = function() container:Hide() GW.DisplayHoverBinding() end},
-    }
-
-    settingsOverview.credits = GW.CreateCreditsPage(settingsOverview)
-    settingsOverview.credits:SetPoint("TOPLEFT", settingsOverview.ScrollBox, "TOPLEFT", 10, -10)
-    settingsOverview.credits:SetPoint("BOTTOMRIGHT", settingsOverview.ScrollBox, "BOTTOMRIGHT", -10, 10)
-    settingsOverview.systemInfo = GW.CreateSystemInfoPage(settingsOverview)
-    settingsOverview.systemInfo:SetPoint("TOPLEFT", settingsOverview.ScrollBox, "TOPLEFT", 10, -10)
-    settingsOverview.systemInfo:SetPoint("BOTTOMRIGHT", settingsOverview.ScrollBox, "BOTTOMRIGHT", -10, 10)
-
-    settingsOverview.header:SetFont(DAMAGE_TEXT_FONT, 30)
-
-    -- newer version seen in group or guild (see the version check in the micro menu): a banner row at the
-    -- top of the dark page block, the list moves down while it is shown
-    -- the search box reaches into the top right corner of the page block (207 wide, see the xml), the
-    -- banner stops left of it; anchoring to the search box itself would close an anchor cycle via the scroll box
-    local updateHint = CreateFrame("Frame", nil, settingsOverview)
-    updateHint:SetHeight(26)
-    updateHint:SetPoint("TOPLEFT", settingsOverview.pageblock, "TOPLEFT", 0, -5)
-    updateHint:SetPoint("TOPRIGHT", settingsOverview.pageblock, "TOPRIGHT", -215, -5)
-    updateHint.bg = updateHint:CreateTexture(nil, "BACKGROUND")
-    updateHint.bg:SetAllPoints()
-    updateHint.bg:SetColorTexture(1, 0.82, 0, 0.08)
-    updateHint.icon = updateHint:CreateTexture(nil, "ARTWORK")
-    updateHint.icon:SetSize(18, 18)
-    updateHint.icon:SetPoint("LEFT", 8, 0)
-    updateHint.icon:SetTexture("Interface/AddOns/GW2_UI/textures/icons/microicons/updatemicrobutton-up.png")
-    updateHint.text = updateHint:CreateFontString(nil, "OVERLAY")
-    updateHint.text:SetFont(UNIT_NAME_FONT, 13, "")
-    updateHint.text:SetShadowColor(0, 0, 0, 1)
-    updateHint.text:SetShadowOffset(1, -1)
-    updateHint.text:SetTextColor(1, 0.82, 0)
-    updateHint.text:SetJustifyH("LEFT")
-    updateHint.text:SetWordWrap(true)
-    updateHint.text:SetPoint("LEFT", updateHint.icon, "RIGHT", 8, 0)
-    settingsOverview.updateHint = updateHint
-    local function RefreshUpdateHint()
-        local version = GW.GetAvailableAddonUpdate and GW.GetAvailableAddonUpdate()
-        settingsOverview.ScrollBox:ClearAllPoints()
-        settingsOverview.ScrollBox:SetPoint("BOTTOMRIGHT", settingsOverview.pageblock, "BOTTOMRIGHT", -5, 0)
-        if version then
-            local text = format(L["Update available: %s (installed: %s)"], version, GW.GetVersionString())
-            local summary = GW.GetAddonUpdateSummary and GW.GetAddonUpdateSummary()
-            if summary then
-                text = text .. "  •  " .. summary
-            end
-            -- explicit text width so the wrapped height is known right away, two lines when needed
-            updateHint.text:SetWidth(settingsOverview.pageblock:GetWidth() - 215 - 42)
-            updateHint.text:SetText(text)
-            updateHint:SetHeight(math.max(26, updateHint.text:GetStringHeight() + 10))
-            updateHint:Show()
-            settingsOverview.ScrollBox:SetPoint("TOPLEFT", updateHint, "BOTTOMLEFT", 0, -2)
-        else
-            updateHint:Hide()
-            settingsOverview.ScrollBox:SetPoint("TOPLEFT", settingsOverview.pageblock, "TOPLEFT", 0, -5)
-        end
-    end
-    GW.RefreshSettingsUpdateHint = RefreshUpdateHint
-    settingsOverview:HookScript("OnShow", RefreshUpdateHint)
-    RefreshUpdateHint()
-
-    local odd = true
-    for _, button in ipairs(buttons) do
-        GW.SettingsMenuButtonSetUp(button.button, odd)
-        button.button:SetText(button.text)
-        button.button:SetScript("OnClick", button.onClick)
-        odd = not odd
-    end
-
-    -- setup scrollframe
-    local view = CreateScrollBoxListLinearView()
-    view:SetElementInitializer("GwSettingsChangeLogCreditsTemplate", function(button, elementData)
-        InitButton(button, elementData);
-    end)
-    ScrollUtil.InitScrollBoxListWithScrollBar(settingsOverview.ScrollBox, settingsOverview.ScrollBar, view)
-    view:SetElementExtentCalculator(function(dataIndex, elementData)
-        if elementData.isHeader ~= nil and elementData.isHeader == true then
-            return 36
-        else
-            return elementData.neededHeight or 36
-        end
-    end)
-    ScrollUtil.AddResizableChildrenBehavior(settingsOverview.ScrollBox)
-    GW.HandleTrimScrollBar(settingsOverview.ScrollBar)
-    GW.HandleScrollControls(settingsOverview)
-    settingsOverview.ScrollBar:SetHideIfUnscrollable(true)
-    hooksecurefunc(settingsOverview.ScrollBar, "Update", function(self)
-        UpdateOverviewScrollFx(self)
-    end)
-
-    settingsOverview.currentOverviewType = "changelog"
-    UpdateOverviewMenu(settingsOverview)
-    settingsOverview.searchQuery = ""
-    local search = settingsOverview.search
-    GW.SkinEditBox(search, {search = true})
-    search:SetScript("OnEnterPressed", search.ClearFocus)
-    search:HookScript("OnTextChanged", function(self)
-        local txt = self:GetText()
-        -- the reset on hide sets the query itself
-        if txt == settingsOverview.searchQuery then return end
-        settingsOverview.searchQuery = txt
-        UpdateScrollBox(settingsOverview.ScrollBox, "changelog")
-        UpdateOverviewScrollFx(settingsOverview.ScrollBar)
-    end)
-
-    settingsOverview:SetScript("OnHide", function(self)
-        ResetChangelogSearch(self)
-    end)
-
-    UpdateScrollBox(settingsOverview.ScrollBox, "changelog")
-    UpdateOverviewScrollFx(settingsOverview.ScrollBar)
-
-    return settingsOverview
-end

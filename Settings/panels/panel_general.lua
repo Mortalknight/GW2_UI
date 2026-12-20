@@ -4,47 +4,10 @@ local L = GW.L
 
 local HIGHEST_CLASS_ID = 13 -- api does not work in none retail clients
 
-local function LoadGeneralPanel(sWindow)
-    local p = CreateFrame("Frame", nil, sWindow, "GwSettingsPanelTmpl")
-
-    local general = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    general.panelId = "general_general"
-    general.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    general.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.header:SetText(GENERAL)
-    general.sub:SetFont(UNIT_NAME_FONT, 12)
-    general.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    general.sub:SetText(L["Edit general interface settings."])
-    general.header:SetWidth(general.header:GetStringWidth())
-    general.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    general.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    general.breadcrumb:SetText(GENERAL)
-
-    local classcolors = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    classcolors.panelId = "general_classcolors"
-    classcolors.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    classcolors.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    classcolors.header:SetText(GENERAL)
-    classcolors.sub:SetFont(UNIT_NAME_FONT, 12)
-    classcolors.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    classcolors.sub:SetText(L["Define your own class colors."])
-    classcolors.header:SetWidth(classcolors.header:GetStringWidth())
-    classcolors.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    classcolors.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    classcolors.breadcrumb:SetText(L["Custom Class Colors"])
-
-    local blizzardFix = CreateFrame("Frame", nil, p, "GwSettingsPanelTmpl")
-    blizzardFix.panelId = "general_blizzardfix"
-    blizzardFix.header:SetFont(DAMAGE_TEXT_FONT, 20)
-    blizzardFix.header:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    blizzardFix.header:SetText(GENERAL)
-    blizzardFix.sub:SetFont(UNIT_NAME_FONT, 12)
-    blizzardFix.sub:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-    blizzardFix.sub:SetText(L["Toggle fixes for known Blizzard interface issues."])
-    blizzardFix.header:SetWidth(blizzardFix.header:GetStringWidth())
-    blizzardFix.breadcrumb:SetFont(DAMAGE_TEXT_FONT, 12)
-    blizzardFix.breadcrumb:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    blizzardFix.breadcrumb:SetText(L["Blizzard Fixes"])
+local function LoadGeneralPanel()
+    local general = GW.CreateSettingsPanel("general_general", GENERAL)
+    local classcolors = GW.CreateSettingsPanel("general_classcolors", GENERAL, L["Custom Class Colors"])
+    local blizzardFix = GW.CreateSettingsPanel("general_blizzardfix", GENERAL, L["Blizzard Fixes"])
 
     general:AddOptionSlider(L["Shorten values decimal length"], L["Controls the amount of decimals used for shorted values"], { getterSetter = "unitframes.shortValueDecimals", callback = GW.BuildPrefixValues, min = 0, max = GW.Retail and 3 or 4, decimalNumbers = 0, step = 1})
     general:AddOptionDropdown(L["Shorten value prefix style"], nil, { getterSetter = "unitframes.shortValuePrefixStyle", callback = GW.BuildPrefixValues, optionsList = {"TCHINESE", "CHINESE", "ENGLISH", "GERMAN", "KOREAN", "METRIC"}, optionNames = {"萬, 億", "万, 亿", "K, M, B, T", "Tsd, Mio, Mrd, Bio", "천, 만, 억", "k, M, G, T"}})
@@ -115,7 +78,5 @@ local function LoadGeneralPanel(sWindow)
 
     -- blizzard fixes
     blizzardFix:AddOption(GUILD_NEWS, L["This will fix the current Guild News jam."], {getterSetter = "general.fixGuildNewsSpam", callback = function(value) if value then GW:FixBlizzardIssues() else GW.ShowRlPopup = true end end})
-
-    sWindow:AddSettingsPanel(p, GENERAL, L["Edit general interface settings."], {{name = GENERAL, frame = general}, {name = L["Custom Class Colors"], frame = classcolors}, {name = L["Blizzard Fixes"], frame = blizzardFix}})
 end
 GW.LoadGeneralPanel = LoadGeneralPanel

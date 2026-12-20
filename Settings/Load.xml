@@ -1,21 +1,17 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
     <Include file = "layouts.xml"/>
     <Include file = "settingsWidgetTemplates.xml"/>
-    <Include file = "settingsWindow.xml"/>
     <Include file = "settingsWindowSettingsTab.xml"/>
-    <Include file = "settingsWindowProfilesTab.xml"/>
     <Include file = "settingsWindowOverviewTab.xml"/>
     <Include file = "smallSettingFrame.xml"/>
 
     <Script file = "api.lua"/>
     <Script file = "incompatibleAddons.lua"/>
     <Script file = "profileSpecSwitch.lua"/>
-    <Script file = "splashScreen.lua"/>
     <Script file = "welcome.lua"/>
     <Script file = "layouts.lua"/>
     <Script file = "moveableFrameHandler.lua"/>
     <Script file = "settingsUtils.lua"/>
-    <Script file = "settingsWindow.lua"/>
     <Script file = "settingsWindowCredits.lua"/>
     <Script file = "settingsWindowOverviewTab.lua"/>
     <Script file = "settingsWindowProfilesTab.lua"/>

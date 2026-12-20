@@ -178,7 +178,6 @@ local function GetAddonUpdateSummary()
     if (seen.features + seen.changes + seen.bugs) == 0 then return nil end
     return format("%d %s | %d %s | %d %s", seen.features, L["New Features"], seen.changes, L["Changes"], seen.bugs, L["Fixes"])
 end
-GW.GetAddonUpdateSummary = GetAddonUpdateSummary
 
 local function GetAvailableAddonUpdate()
     local seen = GW.private.NewestSeenAddonVersion
@@ -191,7 +190,6 @@ local function GetAvailableAddonUpdate()
     end
     return seen.version, seen.sender, part
 end
-GW.GetAvailableAddonUpdate = GetAvailableAddonUpdate
 
 local function RefreshUpdateIcon(announce)
     local version, _, part = GetAvailableAddonUpdate()
@@ -210,9 +208,6 @@ local function RefreshUpdateIcon(announce)
     end
     if announce and version then
         GW.Notice(GetUpdateText(part))
-    end
-    if GW.RefreshSettingsUpdateHint then
-        GW.RefreshSettingsUpdateHint()
     end
 end
 
