@@ -77,28 +77,36 @@ local MICRO_BUTTONS_LOCAL = {
     }
 local TEXTURE_ALIASES = {SpellbookMicroButton = "PlayerSpellsMicroButton", SocialsMicroButton = "GuildMicroButton", LegacyMicroButton = "AchievementMicroButton"}
 local TEXTURE_GETTERS = {"GetNormalTexture", "GetPushedTexture", "GetDisabledTexture", "GetHighlightTexture"}
+local ATLAS_SETTERS = {"SetNormalAtlas", "SetPushedAtlas", "SetDisabledAtlas", "SetHighlightAtlas"}
 
-local function SetMicroTextures(btn, tex)
+-- an atlas keeps its tex coords on the texture, so they are reset with the file
+local function SetMicroTextures(btn)
+    local tex = btn.gwMicroTexture
     btn:SetDisabledTexture(tex)
     btn:SetNormalTexture(tex)
     btn:SetPushedTexture(tex)
     btn:SetHighlightTexture(tex)
+    for _, getter in ipairs(TEXTURE_GETTERS) do
+        local t = btn[getter](btn)
+        if t then
+            t:SetTexCoord(0, 1, 0, 1)
+            if btn.gwDesaturate then
+                t:SetDesaturated(true)
+            end
+        end
+    end
 end
 
 -- blizzard brings its own atlases and sizes back on its micro button updates
 local function ApplyMicroTextures(btn)
     btn:SetSize(24, 24)
-    SetMicroTextures(btn, btn.gwMicroTexture)
+    SetMicroTextures(btn)
     for _, getter in ipairs(TEXTURE_GETTERS) do
         local t = btn[getter](btn)
         if t then
             t:ClearAllPoints()
             t:SetPoint("CENTER", btn, "CENTER", 0, 0)
             t:SetSize(32, 32)
-            t:SetTexCoord(0, 1, 0, 1)
-            if btn.gwDesaturate then
-                t:SetDesaturated(true)
-            end
         end
     end
 end
@@ -388,10 +396,13 @@ local function reskinMicroButton(btn, name, mbf, hook)
     ApplyMicroTextures(btn)
 
     if hook and not btn.gwButtonTextureHooked then
-        local function restore() SetMicroTextures(btn, btn.gwMicroTexture) end
-        btn:HookScript("OnEnter", restore)
-        btn:HookScript("OnMouseDown", restore)
-        btn:HookScript("OnMouseUp", restore)
+        btn:HookScript("OnEnter", SetMicroTextures)
+        btn:HookScript("OnMouseUp", SetMicroTextures)
+        for _, setter in ipairs(ATLAS_SETTERS) do
+            if btn[setter] then
+                hooksecurefunc(btn, setter, SetMicroTextures)
+            end
+        end
         btn.gwButtonTextureHooked = true
     end
 
@@ -1093,7 +1104,7 @@ local function CreateIconButton(mbf, name, skinName, tooltip)
     local btn = CreateFrame("Button", name, mbf, "MainMenuBarMicroButton")
     btn.tooltipText = tooltip
     btn.textureName = skinName
-    reskinMicroButton(btn, skinName, mbf)
+    reskinMicroButton(btn, skinName, mbf, true)
     return btn
 end
 
@@ -1283,7 +1294,7 @@ local function setupMicroButtons(mbf)
                 for _, getter in ipairs(TEXTURE_GETTERS) do
                     gref[getter](gref):SetAlpha(1)
                 end
-                SetMicroTextures(gref, gref.gwMicroTexture)
+                SetMicroTextures(gref)
             end)
         end
         requestGuildRosterUpdate(gref, true)
