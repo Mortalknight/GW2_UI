@@ -501,27 +501,6 @@ end
 local SPELL_ROW_ICON_SIZE = 32
 local SPELL_ROW_SPACING = 6
 local SPELL_ROW_ICON_INDENT = 20 -- icons align with the objective text, labels with the headers
--- /run GW.DumpScenarioBlocks() — objective row geometry for layout debugging
-function GW.DumpScenarioBlocks()
-    local container = GwQuesttrackerContainerScenario
-    local block = container and container.block
-    if not block then
-        print("scenario block not found")
-        return
-    end
-    print(format("block: height=%d numObjectives=%d frameHeight=%d top=%d bottom=%d",
-        block.height or -1, block.numObjectives or -1, block:GetHeight(), block:GetTop() or -1, block:GetBottom() or -1))
-    for i, objectiveBlock in ipairs(block.objectiveBlocks or {}) do
-        local text = objectiveBlock.ObjectiveText and objectiveBlock.ObjectiveText:GetText() or ""
-        print(format("  [%d] shown:%s h:%d textH:%d top:%d bar:%s text:%s", i, tostring(objectiveBlock:IsShown()),
-            objectiveBlock:GetHeight(), objectiveBlock.ObjectiveText and objectiveBlock.ObjectiveText:GetHeight() or -1,
-            objectiveBlock:GetTop() or -1, tostring(objectiveBlock.StatusBar:IsShown()), text:sub(1, 20)))
-    end
-    if container.gwSpellRows then
-        print(format("spellRows: shown:%s h:%d top:%d bottom:%d", tostring(container.gwSpellRows:IsShown()),
-            container.gwSpellRows:GetHeight(), container.gwSpellRows:GetTop() or -1, container.gwSpellRows:GetBottom() or -1))
-    end
-end
 
 local function UpdateScenarioSpellRowsFrame(frame, rows)
     for _, label in ipairs(frame.labels) do
