@@ -127,14 +127,19 @@ local function SkinRoleIcons(display)
     end
 end
 
--- the counts of a bigger group: blizzard sets its round icons once in the template
-local function SkinRoleCountIcons(display)
-    if display.gwSkinned then return end
-    display.gwSkinned = true
+-- the counts of a bigger group: blizzard sets its round icons once in the template and dims them to 70%
+-- while the group is listed, ours stay at full alpha like the single slots
+local function SkinRoleCountIcons(display, _, disabled)
     for role, icon in pairs({TANK = display.TankIcon, HEALER = display.HealerIcon, DAMAGER = display.DamagerIcon}) do
-        icon:SetTexture(GW.nameRoleIconPure[role])
-        icon:SetTexCoord(4 / 64, 60 / 64, 4 / 64, 60 / 64)
+        if not display.gwSkinned then
+            icon:SetTexture(GW.nameRoleIconPure[role])
+            icon:SetTexCoord(4 / 64, 60 / 64, 4 / 64, 60 / 64)
+        end
+        if not disabled then
+            icon:SetAlpha(1)
+        end
     end
+    display.gwSkinned = true
 end
 
 -- our scroll bar with its track line, like the other windows
