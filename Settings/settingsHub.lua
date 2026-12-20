@@ -1217,6 +1217,26 @@ local function BuildHome()
 
     home.grid = CreateFrame("Frame", nil, home)
     home.grid:SetAllPoints()
+
+    -- a newer GW2 UI version that someone in the group or guild uses
+    local update = home.grid:CreateFontString(nil, "OVERLAY")
+    update:SetFont(UNIT_NAME_FONT, 13)
+    update:SetShadowColor(0, 0, 0, 1)
+    update:SetShadowOffset(1, -1)
+    update:SetTextColor(GW.Colors.SkinColors.QuestGold:GetRGB())
+    update:SetWidth(GRID_W)
+    update:SetMaxLines(2)
+    update:SetPoint("TOP", home.search, "BOTTOM", 0, -14)
+    function hub.UpdateAddonUpdateHint()
+        local version = GW.GetAvailableAddonUpdate()
+        if not version then
+            update:SetText("")
+            return
+        end
+        local summary = GW.GetAddonUpdateSummary()
+        update:SetText("|TInterface/AddOns/GW2_UI/textures/icons/microicons/updatemicrobutton-up.png:16:16|t "
+            .. format(L["Update available: %s (installed: %s)"], version, GW.GetVersionString()) .. (summary and ("  •  " .. summary) or ""))
+    end
     local tiles = {}
     for _, area in ipairs(areas) do
         local tile = CreateTile(home.grid, area.name, area.desc, area.icon, function() hub:OpenArea(area) end)
@@ -1503,6 +1523,7 @@ local function BuildHub()
         end
         GW.CheckDependencies()
         hub.UpdateReloadHint()
+        hub.UpdateAddonUpdateHint()
         PlaySoundFile("Interface/AddOns/GW2_UI/Sounds/dialog_open.ogg", "SFX")
         UpdateTint()
         hub.UpdateTilesNew()
