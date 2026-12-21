@@ -219,6 +219,10 @@ local function UpdateFriendCardContent(card)
             or isOnline and GW.Colors.FallbackWhite or DARKGRAY_COLOR
 
         local row = GW.StringWithRGB(FriendsListUtil.GetFormattedCharacterName(accountInfo), classColor)
+        local isWoW = not gameAccountInfo.clientProgram or gameName == "World of Warcraft"
+        if isOnline and isWoW and RAID_CLASS_COLORS[classToken] then
+            row = GW.GetClassIconStringWithStyle(strlower(classToken)) .. " " .. row
+        end
         local level = tonumber(gameAccountInfo.characterLevel)
         if level and level > 0 then
             row = row .. GW.friendsList.delimiter .. GW.StringWithRGB(tostring(level), isOnline and GetQuestDifficultyColor(level) or DARKGRAY_COLOR)
