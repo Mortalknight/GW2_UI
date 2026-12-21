@@ -197,6 +197,7 @@ GW.globalDefault = {
             autoTrackReputation = false,
             autoFillDelete = false,
             fastLoot = false,
+            lootRollDetails = false,
             cursorGcdRing = false,
             autoReleasePvP = false,
             trainAllButton = false,
