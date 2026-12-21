@@ -140,7 +140,7 @@ local function AddButtons_BagFilters(description, bagID)
         return
     end
 
-    description:CreateTitle(BAG_FILTER_ASSIGN_TO)
+    GW.CreateMenuTitle(description, BAG_FILTER_ASSIGN_TO)
 
     local function IsSelected(flag)
         return C_Container.GetBagSlotFlag(bagID, flag)
@@ -161,7 +161,7 @@ end
 
 
 local function AddButtons_BagCleanup(description, bagID)
-    description:CreateTitle(BAG_FILTER_IGNORE);
+    GW.CreateMenuTitle(description, BAG_FILTER_IGNORE);
 
     do
         local function IsSelected()

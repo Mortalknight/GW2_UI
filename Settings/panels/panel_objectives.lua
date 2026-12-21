@@ -15,7 +15,7 @@ local function GetObjectiveTrackerModuleOrderOptions()
         {key = "Quests", label = TRACKER_HEADER_QUESTS or QUESTS_LABEL, color = types.Quest, load = true},
         {key = "Bonus", label = EVENTS_LABEL, color = types.Event, load = GW.isModern},
         {key = "Recipe", label = PROFESSIONS_TRACKER_HEADER_PROFESSION, color = types.Recipe, load = GW.isModern},
-        {key = "MonthlyActivity", label = TRACKER_HEADER_MONTHLY_ACTIVITIES, color = types.MonthlyActivity, load = GW.isModern},
+        {key = "MonthlyActivity", label = TRACKER_HEADER_MONTHLY_ACTIVITIES, color = types.MonthlyActivity, load = GW.Retail},
         {key = "Collection", label = ADVENTURE_TRACKING_MODULE_HEADER_TEXT, color = types.Recipe, load = GW.isModern},
         {key = "HousingInitiative", label = HOUSING_DASHBOARD_ENDEAVOR, color = types.HousingInitiative, load = GW.Retail},
         {key = "WQT", label = "|cffaaaaaa[AddOn]|r World Quest Tracker", color = types.Event, load = GW.Retail},
@@ -36,7 +36,7 @@ local function GetObjectiveTrackerModuleOrderOptions()
 end
 
 local function UpdateObjectiveTrackerStatusBarSettings()
-    for _, container in ipairs({
+    for _, container in pairs({
         GwQuesttrackerContainerQuests,
         GwQuesttrackerContainerCampaign,
         GwQuesttrackerContainerZone,

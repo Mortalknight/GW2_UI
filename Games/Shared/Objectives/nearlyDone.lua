@@ -223,7 +223,7 @@ function GwObjectivesNearlyDoneContainerMixin:BlockOnClick(mouseButton)
     else
         MenuUtil.CreateContextMenu(self, function(_, rootDescription)
             rootDescription:SetMinimumWidth(1)
-            rootDescription:CreateTitle((select(2, GetAchievementInfo(self.id))))
+            GW.CreateMenuTitle(rootDescription, (select(2, GetAchievementInfo(self.id))))
             rootDescription:CreateButton(OBJECTIVES_VIEW_ACHIEVEMENT, function() OpenAchievement(self.id) end)
             rootDescription:CreateButton(TRACK_ACHIEVEMENT, function() Track(self.id) end)
             rootDescription:CreateButton(HIDE, function()

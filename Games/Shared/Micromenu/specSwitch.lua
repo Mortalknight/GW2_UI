@@ -35,13 +35,13 @@ local function GenerateMenu(_, root)
     local specID, specName = C_SpecializationInfo.GetSpecializationInfo(currentSpec)
     local numSpecs = C_SpecializationInfo.GetNumSpecializationsForClassID(GW.myClassID)
 
-    root:CreateTitle(SPECIALIZATION)
+    GW.CreateMenuTitle(root, SPECIALIZATION)
     for index = 1, numSpecs do
         local _, name, _, icon = C_SpecializationInfo.GetSpecializationInfo(index)
         root:CreateRadio(ICON:format(icon, name), function() return index == currentSpec end, function() C_SpecializationInfo.SetSpecialization(index) end)
     end
 
-    root:CreateTitle(SELECT_LOOT_SPECIALIZATION)
+    GW.CreateMenuTitle(root, SELECT_LOOT_SPECIALIZATION)
     root:CreateRadio(LOOT_SPECIALIZATION_DEFAULT:format(specName), function() return GetLootSpecialization() == 0 end, function() SetLootSpecialization(0) end)
     for index = 1, numSpecs do
         local id, name, _, icon = C_SpecializationInfo.GetSpecializationInfo(index)
@@ -54,7 +54,7 @@ local function GenerateMenu(_, root)
     end
     if #loadouts > 0 then
         local active = GetActiveLoadout(specID)
-        root:CreateTitle(L["Loadouts"])
+        GW.CreateMenuTitle(root, L["Loadouts"])
         for _, configID in ipairs(loadouts) do
             local info = configID ~= STARTER_ID and C_Traits.GetConfigInfo(configID)
             local name = configID == STARTER_ID and BLUE_FONT_COLOR:WrapTextInColorCode(TALENT_FRAME_DROP_DOWN_STARTER_BUILD) or (info and info.name or UNKNOWN)

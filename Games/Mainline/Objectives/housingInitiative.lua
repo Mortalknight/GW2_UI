@@ -105,7 +105,7 @@ function GwObjectivesHousingInitiativeContainerMixin:BlockOnClick(button)
 	else
         MenuUtil.CreateContextMenu(self, function(ownerRegion, rootDescription)
             rootDescription:SetMinimumWidth(1)
-            rootDescription:CreateTitle(self.title)
+            GW.CreateMenuTitle(rootDescription, self.title)
             rootDescription:CreateButton(OBJECTIVES_VIEW_IN_QUESTLOG, function()
                 HousingFramesUtil.OpenFrameToTaskID(self.id)
             end)

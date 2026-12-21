@@ -1646,6 +1646,36 @@ local function BlizzardDropdownButtonInitializer(button, description, menu)
 end
 GW.BlizzardDropdownButtonInitializer = BlizzardDropdownButtonInitializer
 
+-- blizzards titles and dividers mark their frame for gamepad navigation, which is blocked for addon code in combat
+local function IsMenuNavigationBlocked()
+    return InCombatLockdown() or GW.IsRestrictedCombat()
+end
+
+function GW.CreateMenuTitle(description, text)
+    if not IsMenuNavigationBlocked() then
+        return description:CreateTitle(text)
+    end
+    local title = description:CreateFrame()
+    MenuUtil.SetElementText(title, text)
+    title:AddInitializer(function(frame)
+        frame.fontString = MenuVariants.CreateFontString(frame)
+        frame.fontString:SetTextToFit(text)
+        frame.fontString:SetTextColor(NORMAL_FONT_COLOR:GetRGBA())
+    end)
+    return title
+end
+
+function GW.CreateMenuDivider(description)
+    if not IsMenuNavigationBlocked() then
+        return description:CreateDivider()
+    end
+    local divider = description:CreateFrame()
+    divider:AddInitializer(function(frame)
+        frame.divider = MenuVariants.CreateDivider(frame)
+    end)
+    return divider
+end
+
 local function AddMenuSliderDescription(rootDescription, config)
     local title = config.title or ""
     if title ~= "" then

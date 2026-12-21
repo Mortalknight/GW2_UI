@@ -182,7 +182,7 @@ function GwObjectivesRecipeContainerMixin:BlockOnClick(button)
     else
         MenuUtil.CreateContextMenu(self, function(ownerRegion, rootDescription)
             rootDescription:SetMinimumWidth(1)
-            rootDescription:CreateTitle(self.title)
+            GW.CreateMenuTitle(rootDescription, self.title)
             if not IsRecraftBlock(self) then
                 rootDescription:CreateButton(PROFESSIONS_TRACKING_VIEW_RECIPE, function()
                     if not ProfessionsFrame then

@@ -95,7 +95,7 @@ local function outfitEditButton_OnClick(self)
             GearSetButton_Edit(self:GetParent())
         end)
         --[[
-        rootDescription:CreateTitle(EQUIPMENT_SET_ASSIGN_TO_SPEC)
+        GW.CreateMenuTitle(rootDescription, EQUIPMENT_SET_ASSIGN_TO_SPEC)
 
         do
             for i = 1, GetNumSpecializations() do

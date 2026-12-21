@@ -324,7 +324,7 @@ local function ShowSection(section, keepScroll)
     end
 end
 
-local function Search(text)
+local function Search(text, keepScroll)
     local q = S.Norm(text)
     local dp, all = CreateDataProvider(), {}
     for _, area in ipairs(areas) do
@@ -346,7 +346,9 @@ local function Search(text)
     SetContentTitle(nil, SETTINGS_SEARCH_RESULTS or SEARCH)
     hub.content.preview.target = nil
     UpdatePreviewButton()
-    hub.content.ScrollBox:ScrollToBegin()
+    if not keepScroll then
+        hub.content.ScrollBox:ScrollToBegin()
+    end
     ShowRows(dp, all, true)
 end
 
@@ -519,9 +521,9 @@ function GW.RefreshSettingsHub()
     if not hub or not hub:IsShown() or (hub.view == "home" and not hub.home.searching) then return end
     if VisibilitySignature(hub.shownOpts) ~= hub.signature then
         if hub.home.searching then
-            Search(hub.home.search:GetText())
+            Search(hub.home.search:GetText(), true)
         elseif hub.view == "search" then
-            Search(hub.nav.search:GetText())
+            Search(hub.nav.search:GetText(), true)
         else
             ShowSection(hub.section, true)
         end

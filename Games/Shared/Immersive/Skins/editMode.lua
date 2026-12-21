@@ -97,6 +97,13 @@ local function LoadEditModeSkin()
         end
         if settings.Expander and settings.Expander.Label then
             settings.Expander.Label:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
+            local function SkinExpanderArrow(self)
+                local arrow = self.expanded and "arrowup_up" or "arrowdown_up"
+                local text = (self.Expander.Label:GetText() or ""):gsub("|A.-|a", "|TInterface/AddOns/GW2_UI/textures/uistuff/" .. arrow .. ".png:14:14|t")
+                self.Expander.Label:SetText(text)
+            end
+            hooksecurefunc(settings, "SetExpandedState", SkinExpanderArrow)
+            SkinExpanderArrow(settings)
         end
     end
 

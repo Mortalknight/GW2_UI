@@ -271,7 +271,7 @@ end
 
 local function BuildMenu(_, root)
     root:SetMinimumWidth(1)
-    root:CreateTitle(OPTIONS_MENU)
+    GW.CreateMenuTitle(root, OPTIONS_MENU)
     local inviteMenu = root:CreateButton(INVITE)
     local whisperMenu = root:CreateButton(CHAT_MSG_WHISPER_INFORM)
     local statusMenu = root:CreateButton(PLAYER_STATUS)

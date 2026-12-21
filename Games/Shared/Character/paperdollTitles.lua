@@ -129,7 +129,7 @@ local function GenerateFilterMenu(_, rootDescription)
         tooltip:AddLine(L["You may see duplicated titles that are unavailable to your faction"], 1, 1, 1)
     end)
 
-    rootDescription:CreateDivider()
+    GW.CreateMenuDivider(rootDescription)
     rootDescription:CreateButton(RESET, ResetFilter)
 end
 

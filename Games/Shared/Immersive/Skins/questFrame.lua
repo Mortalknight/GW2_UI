@@ -142,6 +142,14 @@ local function SkinModernQuestParts()
     QuestLogPopupDetailFrameTrackButton:GwSkinButton(false, true)
     QuestLogPopupDetailFrameCloseButton:GwSkinButton(true)
     QuestLogPopupDetailFrameCloseButton:SetSize(20, 20)
+    local mapButton = popup.ShowMapButton
+    if mapButton then
+        mapButton:GwSkinButton(false, true)
+        mapButton.Highlight:SetAlpha(0)
+        mapButton.Text:ClearAllPoints()
+        mapButton.Text:SetPoint("CENTER")
+        mapButton:SetSize(mapButton.Text:GetStringWidth() + 30, 22)
+    end
     QuestLogPopupDetailFrameScrollFrame:GwStripTextures()
     GW.HandleTrimScrollBar(QuestLogPopupDetailFrameScrollFrame.ScrollBar)
     GW.HandleScrollControls(QuestLogPopupDetailFrameScrollFrame)

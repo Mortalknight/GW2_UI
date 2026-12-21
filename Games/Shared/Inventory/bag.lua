@@ -535,6 +535,9 @@ local function setKeyringOpen(f, open)
     rescanBagContainers(f)
     PlaySound(open and SOUNDKIT.KEY_RING_OPEN or SOUNDKIT.KEY_RING_CLOSE)
     updateKeyringButtonState()
+    if open and GWkeyringbutton and GWkeyringbutton:IsMouseOver() then
+        ExecuteFrameScript(GWkeyringbutton, "OnEnter")
+    end
 end
 
 
@@ -1246,12 +1249,12 @@ local function LoadBag(helpers)
             return check
         end
 
-        rootDescription:CreateTitle(L["Layout"])
+        GW.CreateMenuTitle(rootDescription, L["Layout"])
         inv.addItemSizeMenuEntries(rootDescription, "BAG")
         addCheck(L["Reverse Bag Order"], function() return GW.settings.bags.bag.reverseSort end,
                  function() GW.settings.bags.bag.reverseSort = not GW.settings.bags.bag.reverseSort; layoutItems(f); snapFrameSize(f) end, "bags.bag.reverseSort")
 
-        rootDescription:CreateTitle(L["Item Display"])
+        GW.CreateMenuTitle(rootDescription, L["Item Display"])
         addCheck(L["Show Quality Color"], function() return GW.settings.bags.items.qualityBorder end,
                  function() GW.settings.bags.items.qualityBorder = not GW.settings.bags.items.qualityBorder; GW.UpdateAllOwnBagItemButtons() end, "bags.items.qualityBorder")
         local compactCheck = addCheck(L["Hide Empty Slots"], function() return GW.settings.bags.bag.compactEmptySlots end,
@@ -1297,7 +1300,7 @@ local function LoadBag(helpers)
         -- flavor item display entries (scrap icon on retail, equipment set names on mists)
         callBagModules("onMenu", f, rootDescription, addCheck)
 
-        rootDescription:CreateTitle(L["Loot & Sorting"])
+        GW.CreateMenuTitle(rootDescription, L["Loot & Sorting"])
         addCheck(L["Loot to leftmost Bag"], function() return GW.settings.bags.bag.reverseNewLoot end,
                  function() local ns = not GW.settings.bags.bag.reverseNewLoot; C_Container.SetInsertItemsLeftToRight(ns); GW.settings.bags.bag.reverseNewLoot = ns end, "bags.bag.reverseNewLoot")
         addCheck(L["Sort to Last Bag"], function() return GW.settings.bags.bag.reverseItemSort end,
@@ -1308,7 +1311,7 @@ local function LoadBag(helpers)
 
 
 
-        rootDescription:CreateTitle(L["Behavior"])
+        GW.CreateMenuTitle(rootDescription, L["Behavior"])
         local contexts, contextKeys = {}, {}
         for _, context in ipairs({
             {key = "merchant", label = MERCHANT},
@@ -1334,7 +1337,7 @@ local function LoadBag(helpers)
             end)
         end
 
-        rootDescription:CreateTitle(L["Bag Sections"])
+        GW.CreateMenuTitle(rootDescription, L["Bag Sections"])
         addCheck(L["Separate bags"], function() return GW.settings.bags.bag.separateBags end,
                  function() local ns = not GW.settings.bags.bag.separateBags; GW.settings.bags.bag.separateBags = ns; layoutItems(f); snapFrameSize(f) end, "bags.bag.separateBags")
         if HAS_KEYRING then

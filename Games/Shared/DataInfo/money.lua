@@ -50,7 +50,7 @@ local function Money_OnClick(self, button)
         if IsShiftKeyDown() then
             MenuUtil.CreateContextMenu(self, function(ownerRegion, rootDescription)
                 rootDescription:SetMinimumWidth(1)
-                rootDescription:CreateTitle(DELETE)
+                GW.CreateMenuTitle(rootDescription, DELETE)
                 for _, char in pairs(GetStorage(nil, "REALM") or {}) do
                     if char and type(char) == "table" and char.money and char.money >= 0 then
                         rootDescription:CreateButton(format("%s - %s", char.name, char.faction), function()
@@ -166,9 +166,12 @@ local function Money_OnEnter(self)
         GameTooltip:AddDoubleLine(L["Warband:"], FormatMoneyForChat(warbandGold), 1, 1, 1, 1, 1, 1)
     end
 
-    GameTooltip:AddLine(" ")
     UpdateMarketPrice()
-    GameTooltip:AddDoubleLine(TOKEN_FILTER_LABEL .. ":", FormatMoneyForChat(C_WowTokenPublic.GetCurrentMarketPrice() or 0), 0, 0.8, 1, 1, 1, 1)
+    local tokenPrice = C_WowTokenPublic.GetCurrentMarketPrice()
+    if tokenPrice and tokenPrice > 0 then
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddDoubleLine(TOKEN_FILTER_LABEL .. ":", FormatMoneyForChat(tokenPrice), 0, 0.8, 1, 1, 1, 1)
+    end
 
     local grayValue = GetGraysValue()
     if grayValue > 0 then

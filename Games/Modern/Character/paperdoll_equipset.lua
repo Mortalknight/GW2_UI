@@ -146,7 +146,7 @@ local function outfitEditButton_OnClick(self)
 
         local numSpecs = GetNumSpecializations and GetNumSpecializations() or 0
         if numSpecs > 0 then
-            rootDescription:CreateTitle(EQUIPMENT_SET_ASSIGN_TO_SPEC)
+            GW.CreateMenuTitle(rootDescription, EQUIPMENT_SET_ASSIGN_TO_SPEC)
             for i = 1, numSpecs do
                 local specID = C_SpecializationInfo.GetSpecializationInfo(i)
                 local text = select(2, GetSpecializationInfoByID(specID))

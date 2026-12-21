@@ -775,7 +775,7 @@ function GwQuestLogMixin:BlockOnClick(button)
         MenuUtil.CreateContextMenu(self, function(owner, rootDescription)
             rootDescription:SetMinimumWidth(1)
             local questID = self.questID
-            rootDescription:CreateTitle(C_QuestLog.GetTitleForQuestID(questID))
+            GW.CreateMenuTitle(rootDescription, C_QuestLog.GetTitleForQuestID(questID))
 
             if C_SuperTrack.GetSuperTrackedQuestID() ~= questID then
                 rootDescription:CreateButton(SUPER_TRACK_QUEST, function()
@@ -790,7 +790,9 @@ function GwQuestLogMixin:BlockOnClick(button)
             local toggleDetailsText = QuestUtil.IsShowingQuestDetails(questID) and OBJECTIVES_HIDE_VIEW_IN_QUESTLOG or OBJECTIVES_VIEW_IN_QUESTLOG
 
             rootDescription:CreateButton(toggleDetailsText, function()
-                QuestUtil.OpenQuestDetails(questID)
+                if GW.CanChangePanels() then
+                    QuestUtil.OpenQuestDetails(questID)
+                end
             end)
 
             rootDescription:CreateButton(OBJECTIVES_SHOW_QUEST_MAP, function() GW.ShowQuestDetails(questID) end)

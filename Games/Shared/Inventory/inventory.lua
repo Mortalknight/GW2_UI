@@ -841,7 +841,7 @@ end
 -- on right click, open the bag filter dropdown (if valid) for this bag slot
 local function AddButtons_BagFilters(description, bagID)
 
-    description:CreateTitle(BAG_FILTER_ASSIGN_TO)
+    GW.CreateMenuTitle(description, BAG_FILTER_ASSIGN_TO)
 
     local function IsSelected(flag)
         return C_Container.GetBagSlotFlag(bagID, flag)

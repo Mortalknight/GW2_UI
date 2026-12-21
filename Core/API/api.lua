@@ -293,6 +293,7 @@ local function CanChangePanels()
     end
     return true
 end
+GW.CanChangePanels = CanChangePanels
 
 function GW.ShowQuestLogEntry(questLogIndex, toggle)
     if not CanChangePanels() then return end

@@ -149,7 +149,7 @@ function GwAchievementTrackerContainerMixin:BlockOnClick(mouseButton)
         MenuUtil.CreateContextMenu(self, function(ownerRegion, rootDescription)
             rootDescription:SetMinimumWidth(1)
             local _, achievementName = GetAchievementInfo(self.id);
-            rootDescription:CreateTitle(achievementName)
+            GW.CreateMenuTitle(rootDescription, achievementName)
             rootDescription:CreateButton(OBJECTIVES_VIEW_ACHIEVEMENT, function()
                 if InCombatLockdown() then
                     UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)

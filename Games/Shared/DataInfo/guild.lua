@@ -166,7 +166,7 @@ GW.Guild_OnEnter = Guild_OnEnter
 
 local function BuildMenu(_, root)
     root:SetMinimumWidth(1)
-    root:CreateTitle(OPTIONS)
+    GW.CreateMenuTitle(root, OPTIONS)
     local inviteMenu = root:CreateButton(INVITE)
     local whisperMenu = root:CreateButton(CHAT_MSG_WHISPER_INFORM)
 

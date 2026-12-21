@@ -407,7 +407,7 @@ end
 function GwQuestLogMixin:BlockOnClick(button)
     if button == "RightButton" then
         MenuUtil.CreateContextMenu(self, function(ownerRegion, rootDescription)
-            rootDescription:CreateTitle(self.title)
+            GW.CreateMenuTitle(rootDescription, self.title)
 
             if Questie and Questie.started then
                 local QuestieQuest = QuestieLoader:ImportModule("QuestieDB").GetQuest(self.questID) or {}
