@@ -44,7 +44,7 @@ local function LoadHudPanel()
     general:AddOptionDropdown(L["HUD background out of combat"], L["Death, forms, skyriding and class effects keep their own background."], {getterSetter = "hud.backgroundArt", callback = GW.UpdateHudBackgroundArt, optionsList = select(1, GW.GetHudBackgroundArtOptions()), optionNames = select(2, GW.GetHudBackgroundArtOptions()), dependence = {["hud.background"] = true}})
     general:AddOptionDropdown(L["HUD background in combat"], L["Death, forms, skyriding and class effects keep their own background."], {getterSetter = "hud.backgroundArtCombat", callback = GW.UpdateHudBackgroundArt, optionsList = select(1, GW.GetHudBackgroundArtOptions()), optionNames = select(2, GW.GetHudBackgroundArtOptions()), dependence = {["hud.background"] = true}})
     general:AddOptionSlider(L["HUD background opacity"], nil, {getterSetter = "hud.backgroundAlpha", callback = GW.UpdateHudBackgroundAlpha, isPercent = true, min = 0, max = 1, decimalNumbers = 2, step = 0.05, dependence = {["hud.background"] = true}})
-    general:AddOption(L["Screen border"], L["Shows the frame around the edges of the screen."], {getterSetter = "hud.screenBorder", callback = GW.ToggleHudBackground})
+    general:AddOption(L["Screen border"], L["Shows the frame around the edges of the screen."], {getterSetter = "hud.screenBorder", callback = function() GW.ToggleHudBackground(); GW.UpdateMicroBarOrientation() end})
 
     -- EXPERIENCE BAR
     xpBar:AddOption(ENABLE, L["Shows the experience and reputation bar at the bottom of the screen."], {getterSetter = "hud.xpBar", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true, groupHeaderName = XPBAR_LABEL})
@@ -70,7 +70,7 @@ local function LoadHudPanel()
     microBar:AddOption(L["Show Background"], nil, {
         getterSetter = "micromenu.showBackground",
         callback = function() GW.UpdateMicroBarOrientation() end,
-        dependence = {["micromenu.enabled"] = true}
+        dependence = {["micromenu.enabled"] = true, ["hud.screenBorder"] = true}
     })
     microBar:AddOptionDropdown(L["Orientation"], nil, {
         getterSetter = "micromenu.orientation",
