@@ -505,10 +505,30 @@ local function rescanBagContainers(f, dirtyBags)
 end
 
 
--- a held item goes into the clicked bag; the slot does not toggle anything, all bags show in ours
+-- opens or closes a section of the separate view, used by its header and its bag slot
+local function setSectionOpen(f, headerIndex, open)
+    local header = f["bagHeader" .. headerIndex]
+    f.ItemFrame.Containers[headerIndex].shouldShow = open
+    header.icon:SetShown(open)
+    header.icon2:SetShown(not open)
+    PlaySound(open and SOUNDKIT.IG_BACKPACK_OPEN or SOUNDKIT.IG_BACKPACK_CLOSE)
+    layoutItems(f)
+    snapFrameSize(f)
+end
+
+-- a held item goes into the clicked bag, else the separate view opens or closes its section
 local function bag_OnClick(self, button)
-    if button == "LeftButton" then
-        PutItemInBag(self:GetID())
+    if button ~= "LeftButton" then
+        return
+    end
+    if CursorHasItem() then
+        if self.gwSection == BACKPACK_CONTAINER then
+            PutItemInBackpack()
+        else
+            PutItemInBag(self:GetID())
+        end
+    elseif GW.settings.bags.bag.separateBags then
+        setSectionOpen(GwBagFrame, self.gwSection, not GwBagFrame.ItemFrame.Containers[self.gwSection].shouldShow)
     end
 end
 
@@ -602,6 +622,8 @@ local function createBagBar(f)
     if bp.SetChecked then
         bp:SetChecked(false)
     end
+    bp.gwSection = BACKPACK_CONTAINER
+    bp:SetScript("OnClick", bag_OnClick)
     bp:HookScript("OnMouseDown", inv.bag_OnMouseDown)
     bp.gwBackdrop = true -- checked by some things to see if this is a reskinned button
     f.bags[BACKPACK_CONTAINER] = bp
@@ -628,6 +650,7 @@ local function createBagBar(f)
             b:SetChecked(false)
         end
         b:RegisterForClicks("LeftButtonUp")
+        b.gwSection = bag_idx
         b:SetScript("OnClick", bag_OnClick)
         b:SetScript("OnMouseDown", inv.bag_OnMouseDown)
 
@@ -645,6 +668,7 @@ local function createBagBar(f)
             b:SetChecked(false)
         end
         b:RegisterForClicks("LeftButtonUp")
+        b.gwSection = REAGENT_HEADER
         b:SetScript("OnClick", bag_OnClick)
         b:SetScript("OnMouseDown", inv.bag_OnMouseDown)
         inv.reskinBagBar(b)
@@ -922,15 +946,8 @@ local function bagHeader_OnClick(self, btn)
         if HAS_KEYRING and headerIndex == KEYRING_HEADER then
             setKeyringOpen(self:GetParent(), not isKeyringOpen())
         else
-            local open = not self.icon:IsShown()
-            self:GetParent().ItemFrame.Containers[headerIndex].shouldShow = open
-            self.icon:SetShown(open)
-            self.icon2:SetShown(not open)
-            PlaySound(open and SOUNDKIT.IG_BACKPACK_OPEN or SOUNDKIT.IG_BACKPACK_CLOSE)
+            setSectionOpen(self:GetParent(), headerIndex, not self.icon:IsShown())
         end
-
-        layoutItems(self:GetParent())
-        snapFrameSize(self:GetParent())
     elseif btn == "RightButton" then
         GW.ShowPopup({text = L["New Bag Name"],
             OnAccept = function(promptFrame)

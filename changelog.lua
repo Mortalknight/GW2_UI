@@ -17,12 +17,19 @@ addChange("13.1.0", {
     {GW.Enum.ChangelogType.feature, [=[Settings: the new settings menu shows the version, a click copies it for bug reports]=]},
     {GW.Enum.ChangelogType.feature, [=[Micro menu: the legacy tooltip shows the free and spent points of each tree, the collections tooltip shows the category icons]=]},
     {GW.Enum.ChangelogType.feature, [=[Micro menu: the talents tooltip shows the free and spent points of each tree; talents, legacy and the spell book show a counter for free points and spells to train; the quest counter turns red when the quest log is full; every counter can be turned off in the settings]=]},
+    {GW.Enum.ChangelogType.feature, [=[Bags: in the separate bag view a click on a bag slot opens or closes its section, like the keyring]=]},
+    {GW.Enum.ChangelogType.feature, [=[Bags: the bag tooltip shows the free slots and names the type of special bags, reagent bags no longer count as free space]=]},
+    {GW.Enum.ChangelogType.feature, [=[Skins: the arrow of the edit mode options and the show map button of the quest details]=]},
     {GW.Enum.ChangelogType.change, [=[Settings: the old settings menu is gone, the new settings menu is the only one]=]},
     {GW.Enum.ChangelogType.change, [=[Micro menu: the settings only list the buttons the game offers and use the button names of the game]=]},
     {GW.Enum.ChangelogType.change, [=[Group frames: the country flag text block is gone, its realm data was outdated]=]},
+    {GW.Enum.ChangelogType.change, [=[Windows: the side tab bar of skinned windows starts below the header, like in the hero panel]=]},
     {GW.Enum.ChangelogType.bug, [=[Micro menu: the game menu tooltip no longer makes the game stutter every second]=]},
     {GW.Enum.ChangelogType.bug, [=[Professions: the professions and the summary in the hero panel can be opened in combat]=]},
     {GW.Enum.ChangelogType.bug, [=[Group frames: the party pet grid hides right away when it is turned off, not only after a reload]=]},
+    {GW.Enum.ChangelogType.bug, [=[Menus: no "action blocked" error when a GW2 UI right-click menu (tracker, bags, data texts, spec switch) is opened in combat; quest details from the tracker menu show that they can not be opened in combat]=]},
+    {GW.Enum.ChangelogType.bug, [=[Settings: the search results no longer jump back to the top while scrolling]=]},
+    {GW.Enum.ChangelogType.bug, [=[Krowi's Achievement Filter: event reminders with a flare no longer cause a Lua error]=]},
 })
 
 addChange("13.0.0", {
