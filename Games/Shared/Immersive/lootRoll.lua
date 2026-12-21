@@ -30,7 +30,7 @@ local function GetRollTimeLeft(rollID)
     return GetLootRollTimeLeft(rollID)
 end
 
-local choices, historyEvents
+local choices, choiceIcons, choiceTexts, historyEvents
 
 local function LayoutBars()
     local previous
@@ -42,16 +42,12 @@ local function LayoutBars()
             else
                 bar:SetPoint("TOP", GwAlertFrameOffsetter, "TOP", BAR_HEIGHT / 2, -5)
             end
-            previous = choices and bar.summary and bar.summary:IsShown() and bar.summary or bar
+            previous = bar.summary and bar.summary:IsShown() and bar.summary or bar
         end
     end
 end
 
--- Forever reports choices through loot history, independently of the roll buttons.
-local SUMMARY_HEIGHT = 18
-local MAX_VISIBLE_PLAYERS = 8
-local choiceIcons, choiceLabels
-
+-- the choices of the group come from the loot history
 local function SetupChoices()
     local icons = {}
     for _, roll in ipairs(ROLLS) do
@@ -64,292 +60,78 @@ local function SetupChoices()
         [choices.Greed] = icons.greed,
         [choices.Pass] = icons.pass,
     }
-    choiceLabels = {
-        [choices.NeedMainSpec] = GW.L["Need (Main)"],
-        [choices.NeedOffSpec] = GW.L["Need (Off)"],
-        [choices.Transmog] = TRANSMOGRIFY,
-        [choices.Greed] = GREED,
-        [choices.Pass] = PASS,
+    choiceTexts = {
+        [choices.NeedMainSpec] = icons.need .. " " .. NEED,
+        [choices.NeedOffSpec] = icons.need .. " " .. LOOT_HISTORY_OFF_SPEC_FMT:format(NEED),
+        [choices.Transmog] = icons.transmog .. " " .. TRANSMOGRIFY,
+        [choices.Greed] = icons.greed .. " " .. GREED,
+        [choices.Pass] = icons.pass .. " " .. PASS,
         [choices.NoRoll] = GW.L["Choosing"],
     }
 end
 
-local function Readable(value)
-    if GW.NotSecretValue(value) then return value end
-end
-
-local function ReadableTable(value)
-    if GW.NotSecretValue(value) and type(value) == "table" and GW.NotSecretTable(value) then return value end
-end
-
-local function PlayerText(player)
-    local class = Readable(player.playerClass)
-    local color = RAID_CLASS_COLORS[class]
-    local name = Readable(player.isSelf) and YOU or Readable(player.playerName) or UNKNOWN
-    if color then
-        name = GW.GetClassIconStringWithStyle(strlower(class), 14) .. " " .. color:WrapTextInColorCode(name)
-    end
-    local roll = Readable(player.roll)
-    local state = Readable(player.state)
-    if not choiceLabels[state] then return name, "" end
-    local icon = choiceIcons[state]
-    return name, (icon and icon .. " " or "") .. choiceLabels[state] .. (roll and "  " .. roll or "")
-end
-
-local function UpdateDetails(summary)
-    local count = summary.expanded and #summary.players or 0
-    local visible = math.min(count, MAX_VISIBLE_PLAYERS)
-    summary.offset = math.max(0, math.min(summary.offset, count - visible))
-    summary:EnableMouseWheel(count > visible)
-    local panel = summary.details
-    panel:EnableMouseWheel(count > visible)
-    if visible > 0 then panel:SetHeight(visible * SUMMARY_HEIGHT + 8) end
-    panel:SetShown(visible > 0)
-
-    for i = 1, math.max(visible, #summary.rows) do
-        local row = summary.rows[i]
-        if not row then
-            row = CreateFrame("Frame", nil, panel)
-            summary.rows[i] = row
-            row:SetSize(BAR_WIDTH - 16, SUMMARY_HEIGHT)
-            row:SetPoint("TOP", panel, "TOP", 2 * GW.mult, -4 - (i - 1) * SUMMARY_HEIGHT)
-            row.choice = row:CreateFontString(nil, "OVERLAY")
-            row.choice:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
-            row.choice:SetPoint("RIGHT")
-            row.name = row:CreateFontString(nil, "OVERLAY")
-            row.name:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
-            row.name:SetPoint("LEFT")
-            row.name:SetPoint("RIGHT", row.choice, "LEFT", -6, 0)
-            row.name:SetJustifyH("LEFT")
-            row.name:SetWordWrap(false)
+local function Summary_OnEnter(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(LOOT_ROLLS)
+    for _, info in ipairs(self.players) do
+        local name = info.isSelf and YOU or info.playerName
+        local color = RAID_CLASS_COLORS[info.playerClass]
+        if color then
+            name = GW.GetClassIconStringWithStyle(strlower(info.playerClass), 14) .. " " .. color:WrapTextInColorCode(name)
         end
-        if i <= visible then
-            local name, choice = PlayerText(summary.players[summary.offset + i])
-            row.name:SetText(name)
-            row.choice:SetText(choice)
-        end
-        row:SetShown(i <= visible)
+        GameTooltip:AddDoubleLine(name, (choiceTexts[info.state] or "") .. (info.roll and "  " .. info.roll or ""), 1, 1, 1, 1, 1, 1)
     end
-end
-
-local function ShowChoices(summary)
-    if not summary.players or summary.expanded then return end
-    summary.expanded = true
-    UpdateDetails(summary)
-end
-
-local function HideChoices(summary)
-    if not summary.expanded then return end
-    summary.expanded = false
-    UpdateDetails(summary)
-end
-
-local function AddHistoryButton(summary)
-    if not ToggleLootHistoryFrame then return end
-    local book = CreateFrame("Button", nil, summary)
-    book:SetSize(BAR_HEIGHT, SUMMARY_HEIGHT)
-    book:SetPoint("RIGHT", summary, "LEFT", -2, 0)
-    local icon = book:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture("Interface/AddOns/GW2_UI/Textures/icons/questlogmicrobutton-up.png")
-    icon:SetSize(18, 18)
-    icon:SetPoint("CENTER")
-    book:SetHighlightTexture("Interface/Buttons/UI-Common-MouseHilight", "ADD")
-    book:SetScript("OnEnter", function(self)
-        GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-        GameTooltip:SetText(LOOT_ROLLS)
-        GameTooltip:Show()
-    end)
-    book:SetScript("OnLeave", GameTooltip_Hide)
-    book:SetScript("OnClick", function() ToggleLootHistoryFrame() end)
+    GameTooltip_AddInstructionLine(GameTooltip, GW.L["Click to open the loot rolls"])
+    GameTooltip:Show()
 end
 
 local function CreateSummary(bar)
-    local summary = CreateFrame("Frame", nil, bar)
-    -- Keep the summary outside the roll bar's quality border at every scale.
-    summary:SetHeight(SUMMARY_HEIGHT)
+    local summary = CreateFrame("Button", nil, bar)
+    summary:SetHeight(18)
+    -- below the quality border at every scale
     summary:SetPoint("TOPLEFT", bar.status.backdrop, "BOTTOMLEFT")
     summary:SetPoint("TOPRIGHT", bar.status.backdrop, "BOTTOMRIGHT")
     local background = summary:CreateTexture(nil, "BACKGROUND")
     background:SetAllPoints()
-    background:SetColorTexture(0, 0, 0, 0.8)
+    background:SetColorTexture(GW.Colors.SkinColors.RollSummary:GetRGBA())
     summary.text = summary:CreateFontString(nil, "OVERLAY")
     summary.text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
-    summary.text:SetPoint("TOP", summary, "TOP", -8, 0)
-    summary.text:SetHeight(SUMMARY_HEIGHT)
-    summary.text:SetJustifyV("MIDDLE")
-    summary.rows = {}
-    summary.offset = 0
-    summary.arrow = summary:CreateTexture(nil, "ARTWORK")
-    summary.arrow:SetTexture("Interface/AddOns/GW2_UI/Textures/uistuff/arrow_right.png")
-    summary.arrow:SetSize(14, 14)
-    summary.arrow:SetPoint("TOPRIGHT", -4, -2)
-    AddHistoryButton(summary)
-
-    local panel = CreateFrame("Frame", nil, summary)
-    summary.details = panel
-    panel:SetSize(BAR_WIDTH, SUMMARY_HEIGHT)
-    panel:SetPoint("TOPLEFT", bar.status.backdrop, "TOPRIGHT", 0, 0)
-    panel:GwCreateBackdrop(GW.BackdropTemplates.DefaultWithSmallBorder)
-    -- The painted border starts two pixels inside the texture. Keep the hover area flush.
-    local inset = 2 * GW.mult
-    panel.backdrop:ClearAllPoints()
-    panel.backdrop:SetPoint("TOPLEFT", panel, "TOPLEFT", 0, inset)
-    panel.backdrop:SetPoint("BOTTOMRIGHT", panel, "BOTTOMRIGHT", inset, 0)
-    panel:EnableMouse(true)
-    panel:Hide()
-
-    local function ScrollChoices(_, delta)
-        if not summary.expanded then return end
-        summary.offset = summary.offset - delta
-        UpdateDetails(summary)
-    end
-    panel:SetScript("OnMouseWheel", ScrollChoices)
-    panel:EnableMouseWheel(false)
-    summary:SetScript("OnMouseWheel", ScrollChoices)
-    summary:EnableMouseWheel(false)
-    summary:EnableMouse(true)
-    summary:SetScript("OnEnter", ShowChoices)
-    summary:SetScript("OnLeave", function()
-        if not panel:IsMouseOver() then HideChoices(summary) end
-    end)
-    panel:SetScript("OnLeave", function()
-        if not summary:IsMouseOver() then HideChoices(summary) end
-    end)
-    summary:SetScript("OnHide", HideChoices)
-    summary:Hide()
+    summary.text:SetPoint("CENTER")
+    summary:SetScript("OnEnter", Summary_OnEnter)
+    summary:SetScript("OnLeave", GameTooltip_Hide)
+    summary:SetScript("OnClick", function() ToggleLootHistoryFrame() end)
+    bar.summary = summary
     return summary
 end
 
-local function CountText(counts, state)
-    return choiceIcons[state] .. " " .. (counts[state] or 0)
-end
-
 local function SetChoices(bar, rolls)
-    local summary = bar.summary
-    if not rolls and not summary then return end
-    local players, counts = {}, {}
-    if ReadableTable(rolls) then
-        for _, info in ipairs(rolls) do
-            local state = ReadableTable(info) and Readable(info.state)
-            if choiceLabels[state] then
-                local bucket = state == choices.NeedOffSpec and choices.NeedMainSpec or state
-                counts[bucket] = (counts[bucket] or 0) + 1
-                players[#players + 1] = info
-            end
-        end
-    end
-    if #players == 0 then
-        if summary then
-            HideChoices(summary)
-            summary.players = nil
-            summary:Hide()
-        end
+    if not rolls or #rolls == 0 then
+        if bar.summary then bar.summary:Hide() end
         return
     end
-    if not summary then
-        summary = CreateSummary(bar)
-        bar.summary = summary
+    local counts = {}
+    for _, info in ipairs(rolls) do
+        local state = info.state == choices.NeedOffSpec and choices.NeedMainSpec or info.state
+        counts[state] = (counts[state] or 0) + 1
     end
-    summary.players = players
-    local transmog = counts[choices.Transmog] and CountText(counts, choices.Transmog) .. "    " or ""
-    local text = CountText(counts, choices.NeedMainSpec) .. "    " .. CountText(counts, choices.Greed) .. "    " .. transmog
-        .. CountText(counts, choices.Pass) .. "    " .. format(GW.L["%d choosing"], counts[choices.NoRoll] or 0)
-    if summary.text:GetText() ~= text then summary.text:SetText(text) end
-    if summary.expanded then UpdateDetails(summary) end
-    if not summary:IsShown() then summary:Show() end
-end
-
-local function ItemID(link)
-    if Readable(link) then return link:match("item:(%d+)") end
-    return nil
-end
-
-local function IsPending(drop)
-    return ReadableTable(drop) and GW.NotSecretValue(drop.winner) and not drop.winner
-        and GW.NotSecretValue(drop.allPassed) and not drop.allPassed
-end
-
-local function ClearChoices(bar)
-    bar.encounterID, bar.lootListKey = nil, nil
-    if bar.summary then
-        HideChoices(bar.summary)
-        bar.summary:Hide()
-        bar.summary.players = nil
-    end
-end
-
--- Roll IDs and loot list keys are different. Skip ambiguous matches on either side.
-local function RefreshChoices()
-    local active, matches = {}, {}
-    local duplicate = {}
-    for _, bar in ipairs(bars) do
-        if bar.rollID and not testRolls[bar.rollID] then
-            if not Readable(bar.link) then bar.link = GetLootRollItemLink(bar.rollID) end
-            local item = ItemID(bar.link)
-            if item then active[item] = active[item] and duplicate or bar end
+    local text = {}
+    for _, state in ipairs({choices.NeedMainSpec, choices.Greed, choices.Transmog, choices.Pass}) do
+        if state ~= choices.Transmog or counts[state] then
+            text[#text + 1] = choiceIcons[state] .. " " .. (counts[state] or 0)
         end
     end
+    text[#text + 1] = format(GW.L["%d choosing"], counts[choices.NoRoll] or 0)
 
-    local now = Readable(C_LootHistory.GetLootHistoryTime())
-    for _, encounter in ipairs(ReadableTable(C_LootHistory.GetAllEncounterInfos()) or {}) do
-        local id = ReadableTable(encounter) and Readable(encounter.encounterID)
-        local start = id and Readable(encounter.startTime)
-        local duration = id and Readable(encounter.duration)
-        if id and now and start and duration and (duration == 0 or now < start + duration) then
-            local drops = ReadableTable(C_LootHistory.GetSortedDropsForEncounter(id))
-            for _, drop in ipairs(drops or {}) do
-                local bar = IsPending(drop) and active[ItemID(drop.itemHyperlink)]
-                if bar and bar ~= duplicate then
-                    matches[bar] = matches[bar] and duplicate or {encounter = id, data = drop}
-                end
-            end
-        end
+    local summary = bar.summary or CreateSummary(bar)
+    summary.players = rolls
+    summary.text:SetText(table.concat(text, "    "))
+    summary:Show()
+    if GameTooltip:IsOwned(summary) then
+        Summary_OnEnter(summary)
     end
-
-    for _, bar in ipairs(bars) do
-        if bar.rollID and not testRolls[bar.rollID] then
-            local match = matches[bar]
-            if match and match ~= duplicate then
-                bar.encounterID = match.encounter
-                bar.lootListKey = Readable(match.data.lootListKey)
-                SetChoices(bar, ReadableTable(match.data.rollInfos))
-            else
-                ClearChoices(bar)
-            end
-        end
-    end
-    LayoutBars()
 end
 
-local function OnHistoryEvent(event, encounterID, key)
-    -- Once matched, update only the affected bar for each player's choice.
-    if event == "LOOT_HISTORY_UPDATE_DROP" and Readable(encounterID) and Readable(key) then
-        for _, bar in ipairs(bars) do
-            if bar.encounterID == encounterID and bar.lootListKey == key then
-                local drop = C_LootHistory.GetSortedInfoForDrop(encounterID, key)
-                if IsPending(drop) and ItemID(drop.itemHyperlink) == ItemID(bar.link) then
-                    local shown = bar.summary and bar.summary:IsShown()
-                    SetChoices(bar, ReadableTable(drop.rollInfos))
-                    if shown ~= (bar.summary and bar.summary:IsShown()) then LayoutBars() end
-                    return
-                end
-            end
-        end
-    end
-    RefreshChoices()
-end
-
-local watching = false
-local function WatchChoices(enabled)
-    if watching == enabled then return end
-    watching = enabled
-    local listen = enabled and historyEvents.RegisterEvent or historyEvents.UnregisterEvent
-    listen(historyEvents, "LOOT_HISTORY_UPDATE_DROP")
-    listen(historyEvents, "LOOT_HISTORY_UPDATE_ENCOUNTER")
-    listen(historyEvents, "LOOT_HISTORY_CLEAR_HISTORY")
-end
-
--- Sample choices for the existing /gw2 test lootroll command only.
+-- sample choices for /gw2 test lootroll
 local function TestChoices(rollID)
     return {
         {state = choices.NeedMainSpec, playerName = "Mira", playerClass = "MAGE"},
@@ -360,58 +142,69 @@ local function TestChoices(rollID)
     }
 end
 
-function GW.UpdateLootRollDetails()
-    if not historyEvents then return end
-    local enabled = GW.settings.general.lootRollDetails and GW.settings.skins.lootRoll.enabled
-    if not enabled and not choices then return end
-    if enabled then
-        if choices then return end
-        choices = Enum.EncounterLootDropRollState
-        SetupChoices()
-    else
-        WatchChoices(false)
-        choices, choiceIcons, choiceLabels = nil, nil, nil
-    end
+local function ItemID(link)
+    return link and link:match("item:(%d+)")
+end
 
-    local hasLiveRoll
-    for _, bar in ipairs(bars) do
-        if bar.rollID then
-            if not enabled then
-                ClearChoices(bar)
-            elseif testRolls[bar.rollID] then
-                SetChoices(bar, TestChoices(bar.rollID))
-            else
-                hasLiveRoll = true
+-- roll ids and loot list keys differ, so bars and drops are matched by item and ambiguous matches are skipped
+local function RefreshChoices()
+    local rolls = {}
+    if choices then
+        local active = {}
+        for _, bar in ipairs(bars) do
+            local item = bar.rollID and not testRolls[bar.rollID] and ItemID(bar.link)
+            if item then
+                active[item] = active[item] == nil and bar
+            end
+        end
+        local now = C_LootHistory.GetLootHistoryTime()
+        for _, encounter in ipairs(C_LootHistory.GetAllEncounterInfos()) do
+            if encounter.duration == 0 or now < encounter.startTime + encounter.duration then
+                for _, drop in ipairs(C_LootHistory.GetSortedDropsForEncounter(encounter.encounterID) or {}) do
+                    local bar = not drop.winner and not drop.allPassed and active[ItemID(drop.itemHyperlink)]
+                    if bar then
+                        rolls[bar] = rolls[bar] == nil and drop.rollInfos
+                    end
+                end
             end
         end
     end
-    if hasLiveRoll then
-        WatchChoices(true)
-        RefreshChoices()
-    else
-        LayoutBars()
+
+    for _, bar in ipairs(bars) do
+        if bar.rollID then
+            SetChoices(bar, choices and (testRolls[bar.rollID] and TestChoices(bar.rollID) or rolls[bar]) or nil)
+        end
     end
+    LayoutBars()
+end
+
+function GW.UpdateLootRollDetails()
+    if not historyEvents then return end
+    local enabled = GW.settings.general.lootRollDetails and GW.settings.skins.lootRoll.enabled
+    choices = enabled and Enum.EncounterLootDropRollState or nil
+    if choices and not choiceTexts then
+        SetupChoices()
+    end
+    for _, event in ipairs({"LOOT_HISTORY_UPDATE_DROP", "LOOT_HISTORY_UPDATE_ENCOUNTER", "LOOT_HISTORY_CLEAR_HISTORY"}) do
+        if enabled then
+            historyEvents:RegisterEvent(event)
+        else
+            historyEvents:UnregisterEvent(event)
+        end
+    end
+    RefreshChoices()
 end
 
 local function CancelRoll(rollID)
-    local hasLiveRoll
     for _, bar in ipairs(bars) do
         if bar.rollID and (not rollID or bar.rollID == rollID) then
             testRolls[bar.rollID] = nil
             bar.rollID = nil
-            if choices then ClearChoices(bar) end
             bar:Hide()
-        elseif choices and bar.rollID and not testRolls[bar.rollID] then
-            hasLiveRoll = true
         end
     end
-    if hasLiveRoll and rollID and rollID > 0 then
-        -- A duplicate item may now have a unique match.
-        RefreshChoices()
-        return
-    end
-    if choices and not hasLiveRoll then WatchChoices(false) end
-    LayoutBars()
+    -- a duplicate item may match now
+    RefreshChoices()
 end
 
 local function Status_OnUpdate(self, elapsed)
@@ -580,15 +373,7 @@ local function StartRoll(rollID, rollTime)
     LayoutButtons(bar)
 
     bar:Show()
-    if choices then
-        if not testRolls[rollID] then
-            WatchChoices(true)
-            RefreshChoices()
-            return
-        end
-        SetChoices(bar, TestChoices(rollID))
-    end
-    LayoutBars()
+    RefreshChoices()
 end
 
 function GW.UpdateLootRollBarsScale()
@@ -599,7 +384,7 @@ function GW.UpdateLootRollBarsScale()
 end
 
 local function SkinLootHistoryRow(row)
-    -- The same scroll box also acquires headers and spacers.
+    -- the scroll box also holds headers and spacers
     local art = row.BackgroundArtFrame
     if not art then return end
 
@@ -616,14 +401,11 @@ local function SkinLootHistoryRow(row)
 
         art.gwLootStripe = art:CreateTexture(nil, "BORDER")
         art.gwLootStripe:SetAllPoints()
-        art.gwLootStripe:SetColorTexture(0, 0, 0, 0.22)
+        art.gwLootStripe:SetColorTexture(GW.Colors.SkinColors.ListStripe:GetRGBA())
     end
 
-    -- A pooled row can change position when the list scrolls.
     local index = row:GetElementDataIndex()
-    if GW.NotSecretValue(index) and index then
-        art.gwLootStripe:SetShown(index % 2 == 0)
-    end
+    art.gwLootStripe:SetShown(index and index % 2 == 0)
 end
 
 local function SkinLootHistory(frame)
@@ -635,7 +417,7 @@ local function SkinLootHistory(frame)
     header:SetPoint("TOPLEFT", 2, -2)
     header:SetPoint("TOPRIGHT", -2, -2)
     header:SetHeight(23)
-    header:SetColorTexture(0, 0, 0, 0.45)
+    header:SetColorTexture(GW.Colors.SkinColors.ListHeader:GetRGBA())
 
     local title = frame.TitleContainer.TitleText
     title:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal, "SHADOW")
@@ -643,24 +425,20 @@ local function SkinLootHistory(frame)
     frame.NoInfoString:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
     frame.NoInfoString:SetTextColor(GW.Colors.FallbackWhite:GetRGB())
 
-    local dropdown = frame.EncounterDropdown
-    local width = dropdown:GetWidth()
-    if GW.NotSecretValue(width) then
-        dropdown:GwHandleDropDownBox(nil, nil, nil, width)
-    end
+    frame.EncounterDropdown:GwHandleDropDownBox(nil, nil, nil, frame.EncounterDropdown:GetWidth())
     GW.HandleTrimScrollBar(frame.ScrollBar)
     frame.ScrollBox:RegisterCallback(ScrollBoxListMixin.Event.OnInitializedFrame, function(_, row)
         SkinLootHistoryRow(row)
     end, frame)
     frame.ScrollBox:ForEachFrame(SkinLootHistoryRow)
 
-    -- Blizzard controls the fill width and visibility as the roll counts down.
+    -- blizzard sets the fill width while the roll counts down
     local timer = frame.Timer
     timer.Border:Hide()
     timer.Background:ClearAllPoints()
     timer.Background:SetPoint("TOPLEFT", timer, "TOPLEFT", 0, -4)
     timer.Background:SetPoint("BOTTOMRIGHT", timer, "BOTTOMRIGHT")
-    timer.Background:SetColorTexture(0, 0, 0, 0.6)
+    timer.Background:SetColorTexture(GW.Colors.SkinColors.TimerTrack:GetRGBA())
     timer.Fill:SetPoint("LEFT", timer.Background, "LEFT", 2, 0)
     timer.Fill:SetHeight(7)
     timer.Fill:SetTexture(BAR_TEXTURE)
@@ -677,7 +455,7 @@ function GW.LoadLootRollBars()
     end
 
     local frame = CreateFrame("Frame")
-    if GW.Forever and C_LootHistory and Enum.EncounterLootDropRollState then
+    if GW.isModern then
         historyEvents = frame
         GW.UpdateLootRollDetails()
     end
@@ -688,8 +466,8 @@ function GW.LoadLootRollBars()
             CancelRoll(rollID)
         elseif event == "CANCEL_ALL_LOOT_ROLLS" then
             CancelRoll()
-        elseif choices then
-            OnHistoryEvent(event, rollID, rollTime)
+        else
+            RefreshChoices()
         end
     end)
     frame:RegisterEvent("START_LOOT_ROLL")

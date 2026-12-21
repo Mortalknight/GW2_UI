@@ -19,11 +19,7 @@ local function LoadGeneralPanel()
         getDefault = function() return false end,
     })
     general:AddOption(L["Global Cooldown at the Cursor"], L["Shows the global cooldown as a ring around the mouse cursor."], {getterSetter = "general.cursorGcdRing", callback = function() GW.UpdateCursorGcdRing() end})
-    if GW.Forever then
-        general:AddOption(L["Loot Roll Details"], L["Show roll counts and a history button. Hover over the counts to see each player's choice."], {
-            getterSetter = "general.lootRollDetails", callback = GW.UpdateLootRollDetails, dependence = {["skins.lootRoll.enabled"] = true}
-        })
-    end
+    general:AddOption(L["Loot Roll Details"], L["Shows under each roll how the group chose. Hover over it to see every player, a click opens the loot rolls."], {getterSetter = "general.lootRollDetails", callback = GW.UpdateLootRollDetails, dependence = {["skins.lootRoll.enabled"] = true}, hidden = not GW.isModern})
     general:AddOption(L["Loot Feed"], L["Shows the items and the money you receive in a short list that fades out, like in Guild Wars 2."], {getterSetter = "lootFeed.enabled", callback = function() GW.UpdateLootFeed() end})
     general:AddOptionDropdown(L["Loot Feed"] .. ": " .. LOOT_THRESHOLD, nil, {getterSetter = "lootFeed.minQuality", optionsList = {0, 1, 2, 3, 4}, optionNames = {ITEM_QUALITY_COLORS[0].hex .. ITEM_QUALITY0_DESC, ITEM_QUALITY_COLORS[1].hex .. ITEM_QUALITY1_DESC, ITEM_QUALITY_COLORS[2].hex .. ITEM_QUALITY2_DESC, ITEM_QUALITY_COLORS[3].hex .. ITEM_QUALITY3_DESC, ITEM_QUALITY_COLORS[4].hex .. ITEM_QUALITY4_DESC}, dependence = {["lootFeed.enabled"] = true}})
     general:AddOption(L["Loot Feed"] .. ": " .. MONEY, nil, {getterSetter = "lootFeed.showMoney", dependence = {["lootFeed.enabled"] = true}})

@@ -102,6 +102,9 @@ GW.Colors.SkinColors = {
     RowShade = CreateColor(0, 0, 0, 0.6), -- the dark start of a row background that fades out to the right
     ListHeader = CreateColor(0, 0, 0, 0.5), -- the even band behind a header of a list, the art behind must not show through
     AfkShade = CreateColor(0, 0, 0, 0.6), -- the dark band behind the chat and the logout bar of the afk screen
+    ListStripe = CreateColor(0, 0, 0, 0.22), -- the dark band of every second row of a list
+    TimerTrack = CreateColor(0, 0, 0, 0.6), -- the dark track behind a thin timer bar
+    RollSummary = CreateColor(0, 0, 0, 0.8), -- the strip with the choices under a loot roll bar
 }
 
 -- the coin amounts of our bag money
