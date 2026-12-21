@@ -1083,6 +1083,10 @@ local function CreateFrameHeaderWithBody(frame, titleText, icon, detailBackgroun
 
     if addLeftSidePanel then
         frame.LeftSidePanel = CreateFrame("Frame", frameName and (frameName .. "LeftPanel"), frame, "GwWindowLeftPanel")
+        local barWidth = frame.LeftSidePanel.background:GetWidth()
+        frame.LeftSidePanel.background:SetPoint("TOPRIGHT", header, "BOTTOMLEFT")
+        header.BGLEFT:SetPoint("BOTTOMLEFT", header, "BOTTOMLEFT", -barWidth, 0)
+        header.windowIcon:SetPoint("CENTER", header, "LEFT", 21, 0)
     end
 
     if addFrameOpenAnimation then
