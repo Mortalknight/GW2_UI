@@ -22,6 +22,7 @@ addChange("13.1.0", {
     {GW.Enum.ChangelogType.feature, [=[Skins: the arrow of the edit mode options and the show map button of the quest details]=]},
     {GW.Enum.ChangelogType.feature, [=[Friends list: online WoW friends show their class icon before the character name]=]},
     {GW.Enum.ChangelogType.feature, [=[Loot roll bars: the loot rolls window is skinned too]=]},
+    {GW.Enum.ChangelogType.feature, [=[World events: an option hides the event reminders while you are in an instance]=]},
     {GW.Enum.ChangelogType.feature, [=[Loot roll details: an optional strip under each roll shows how the group chose, hover it for every player, a click opens the loot rolls window]=]},
     {GW.Enum.ChangelogType.change, [=[Settings: the old settings menu is gone, the new settings menu is the only one]=]},
     {GW.Enum.ChangelogType.change, [=[Micro menu: the settings only list the buttons the game offers and use the button names of the game]=]},

@@ -216,6 +216,8 @@ local function LoadHudPanel()
     worldmap:AddOptionSlider(L["X-Offset"], nil, { getterSetter = "worldmap.coords.offsetX", callback = GW.UpdateWorldMapCoordinateSettings, min = -200, max = 200, decimalNumbers = 0, step = 1, groupHeaderName = L["World Map Coordinates"], dependence = {["worldmap.coords.enabled"] = true}})
     worldmap:AddOptionSlider(L["Y-Offset"], nil, { getterSetter = "worldmap.coords.offsetY", callback = GW.UpdateWorldMapCoordinateSettings, min = -200, max = 200, decimalNumbers = 0, step = 1, groupHeaderName = L["World Map Coordinates"], dependence = {["worldmap.coords.enabled"] = true}})
 
+    worldEvents:AddOption(L["Hide alerts in instances"], L["No chat message and no flashing taskbar for upcoming events while you are in an instance."], {getterSetter = "weeklyEvents.hideAlertsInInstance", hidden = not GW.Retail})
+
     -- Midnight
     worldEvents:AddGroupHeader(L["Midnight"], {hidden = not GW.Retail})
     --Cursed Surges

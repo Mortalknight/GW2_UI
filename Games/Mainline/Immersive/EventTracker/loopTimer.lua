@@ -89,6 +89,10 @@ ET.types.loopTimer = {
                 return
             end
 
+            if GW.settings.weeklyEvents.hideAlertsInInstance and IsInInstance() then
+                return
+            end
+
             if self.timeLeft <= args.alertSecond then
                 args.alertCache[self.nextEventIndex] = true
                 local eventIconString = GW.GetIconString(args.icon, 16, 16)

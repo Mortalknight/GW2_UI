@@ -2153,6 +2153,7 @@ GW.globalDefault = {
         },
 
         weeklyEvents = {
+            hideAlertsInInstance = false,
             -- Midnight
             weeklyMN = {
                 enabled = true,

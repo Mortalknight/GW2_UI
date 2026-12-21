@@ -108,6 +108,11 @@ local function GetCurrentAbundanceMapID()
     return mapID
 end
 
+local function FactionName(factionID, fallback)
+    local data = C_Reputation.GetFactionDataByID(factionID)
+    return data and data.name or fallback
+end
+
 local weeklyMNStorylines = {
     [ET.WeeklyName(7578704, L["Liadrin 4 > 1"], 2393)] = {
         -- https://www.wowhead.com/npc=256203/lady-liadrin
@@ -131,16 +136,16 @@ local weeklyMNStorylines = {
         -- https://www.wowhead.com/npc=238170/zurashar-kassameh#ends
         89268, 92713,
     },
-    [ET.WeeklyName(236681, L["Silvermoon Court"], 2395)] = {
+    [ET.WeeklyName(236681, FactionName(2710, L["Silvermoon Court"]), 2395)] = {
         -- https://www.wowhead.com/quest=89289/favor-of-the-court
         89289,
     },
-    [ET.WeeklyName(7431083, L["Zul'jarra's Forces"], 2512)] = {
+    [ET.WeeklyName(7431083, FactionName(2772, L["Zul'jarra's Forces"]), 2512)] = {
         -- https://www.wowhead.com/quest=96995/turn-back-the-surge
         -- https://www.wowhead.com/quest=95520/purging-the-vaults
         96995, 95520,
     },
-    [ET.WeeklyName(236681, L["Slayer's Duellum"], 2444)] = {
+    [ET.WeeklyName(236681, FactionName(2770, L["Slayer's Duellum"]), 2444)] = {
         -- https://www.wowhead.com/quest=89354/preparing-for-battle
         89354,
     },
