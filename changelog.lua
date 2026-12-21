@@ -30,6 +30,7 @@ addChange("13.1.0", {
     {GW.Enum.ChangelogType.bug, [=[Menus: no "action blocked" error when a GW2 UI right-click menu (tracker, bags, data texts, spec switch) is opened in combat; quest details from the tracker menu show that they can not be opened in combat]=]},
     {GW.Enum.ChangelogType.bug, [=[Settings: the search results no longer jump back to the top while scrolling]=]},
     {GW.Enum.ChangelogType.bug, [=[Krowi's Achievement Filter: event reminders with a flare no longer cause a Lua error]=]},
+    {GW.Enum.ChangelogType.bug, [=[Characters: a new character with the name of a deleted one no longer takes over its saved data, like the upcoming spells and the gold of the old character]=]},
 })
 
 addChange("13.0.0", {

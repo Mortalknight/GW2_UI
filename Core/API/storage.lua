@@ -45,6 +45,18 @@ local function EnsureCharScope()
     return chars[realm][name]
 end
 
+-- a new character can take the name of a deleted one, the data of the old one must not carry over;
+-- data saved before the guid was stored only has the class to tell them apart
+local function ForgetDeletedCharacter()
+    local guid = UnitGUID("player")
+    local s = guid and EnsureCharScope()
+    if not s then return end
+    if (s.guid and s.guid ~= guid) or (not s.guid and s.class and s.class ~= GW.myclass) then
+        wipe(s)
+    end
+    s.guid = guid
+end
+
 local function LoadStorage()
     local chars = GW.global.chars
 
@@ -62,6 +74,7 @@ local function LoadStorage()
         end
         GW2UI_STORAGE2 = nil
     end
+    ForgetDeletedCharacter()
 end
 GW.LoadStorage = LoadStorage
 
@@ -139,6 +152,7 @@ GW.UpdateMoney = UpdateMoney
 
 ---------- CHAR DATA ----------
 local UpdateCharData = function ()
+    ForgetDeletedCharacter()
     SetStorage("name", select(2, GetCharKeys()))
     -- lets the characters page of the profiles tell old characters apart
     SetStorage("lastSeen", time())
