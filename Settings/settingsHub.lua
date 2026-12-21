@@ -538,7 +538,6 @@ end
 local function SetTileHighlight(tile, on)
     tile.hover:SetShown(on)
     tile.accent:SetShown(on)
-    tile.icon:SetVertexColor((on and GW.Colors.AccentLight or GW.Colors.FallbackWhite):GetRGB())
 end
 
 local function CreateTile(parent, text, desc, icon, onClick)
