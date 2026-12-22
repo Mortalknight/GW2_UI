@@ -170,12 +170,27 @@ local function RunSecretLineModules(chatFrame, text, ...)
     end)
 end
 
+-- RemoveMessagesByPredicate would replace blizzards message table and taint every later line; a full
+-- buffer keeps the line as its oldest one, the next message overwrites it
+local function RemoveNewestLine(chatFrame)
+    local buffer = chatFrame.historyBuffer
+    local index = buffer:CalculateElementIndex(1)
+    if index == #buffer.elements then
+        buffer.elements[index] = nil
+    end
+    buffer.headIndex:SetValue(index - 1)
+end
+
 local function RunLineModules(chatFrame, text, ...)
     if GW.IsSecretValue(text) then
         RunSecretLineModules(chatFrame, text, ...)
         return
     end
     if type(text) ~= "string" then
+        return
+    end
+    if text == ONLINE_SAFETY_NOTICE and GW.settings.chat.hideLoginMessage then
+        RemoveNewestLine(chatFrame)
         return
     end
 

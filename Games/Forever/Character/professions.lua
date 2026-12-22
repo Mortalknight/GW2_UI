@@ -668,14 +668,14 @@ local function SkinCraftingPage(page)
     -- one baseline for the three controls: create button right, the counter and create all to its left
     local function AnchorControls()
         page.CreateButton:ClearAllPoints()
-        page.CreateButton:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -64, 10)
+        page.CreateButton:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", InputUtil.IsMKBUIEnabled() and -48 or -96, 10)
         spinner:ClearAllPoints()
         spinner:SetPoint("RIGHT", page.CreateButton, "LEFT", -40, 0)
         page.CreateAllButton:ClearAllPoints()
         page.CreateAllButton:SetPoint("RIGHT", spinner, "LEFT", -60, 0)
     end
     AnchorControls()
-    hooksecurefunc(page, "SetControlAnchors", AnchorControls)
+    hooksecurefunc(page, "Refresh", AnchorControls)
 
     SkinRankBar(page.RankBar)
     SkinLinkButton(page.LinkButton)

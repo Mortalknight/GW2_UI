@@ -878,6 +878,7 @@ local function evPlayerLoginLate()
 
     -- scale the frames created in this stage too
     GW.UpdateHudScale()
+    GW.LoadGearMenuAddonSkin()
 end
 
 -- third login stage: all blizzard and addon skins load in their own execution one frame after
@@ -925,6 +926,7 @@ local function evLoadSkins()
 
     GW.LoadDressUpFrameSkin()
     GW.LoadCatalogShopSkin()
+    GW.LoadTableInspectorSkin()
 
     if GW.Retail then
         GW.LoadExpansionLadningPageSkin()

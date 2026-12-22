@@ -427,6 +427,7 @@ GW.globalDefault = {
                 emoji = true,
             },
             socialLink = true,
+            hideLoginMessage = false,
             timestampAll = true,
             history = {
                 enabled = true,
@@ -1970,6 +1971,9 @@ GW.globalDefault = {
                 enabled = true,
             },
             spokenPlaces = {
+                enabled = true,
+            },
+            gearMenu = {
                 enabled = true,
             },
             extendedSets = {

@@ -35,10 +35,12 @@
     <Script file="flightmapClassic.lua"/>
     <Script file="macro.lua"/>
     <Script file="catalogShop.lua"/>
+    <Script file="tableInspector.lua"/>
 
     <Script file="addons\auctionator.lua"/>
     <Script file="addons\masqueSkin.lua"/>
     <Script file="addons\postal.lua"/>
     <Script file="addons\tsm.lua"/>
     <Script file="addons\spokenPlaces.lua"/>
+    <Script file="addons\gearMenu.lua"/>
 </Ui>
