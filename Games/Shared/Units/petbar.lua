@@ -696,7 +696,7 @@ local function LoadPetFrame(lm)
         playerPetFrame:RegisterEvent("UNIT_HAPPINESS")
     end
 
-    RegisterMovableFrame(playerPetFrame, PET, "unitframes.pet", "Unitframe", nil, nil, true)
+    RegisterMovableFrame(playerPetFrame, PET, "unitframes.pet", "Unitframe")
     lm:RegisterPetFrame(playerPetFrame)
 
     playerPetFrame:ClearAllPoints()
