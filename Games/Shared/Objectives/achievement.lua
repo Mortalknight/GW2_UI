@@ -95,6 +95,11 @@ local function CloseDefaultWindow()
     end
 end
 
+-- keeps an open window open and only changes the achievement; on forever that window is not the AchievementFrame
+function GW.OpenAchievement(id)
+    (ShowAchievementFrameForAchievement or OpenAchievementFrameToAchievement)(id)
+end
+
 GwAchievementTrackerContainerMixin = {}
 function GwAchievementTrackerContainerMixin:BlockOnClick(mouseButton)
     local isNarcissusAchievementFrameDefault = NarciAchievementOptions and NarciAchievementOptions.UseAsDefault
@@ -130,8 +135,7 @@ function GwAchievementTrackerContainerMixin:BlockOnClick(mouseButton)
                 AttemptToOpenAchievement(self.id, true)
                 CloseDefaultWindow()
             else
-                AchievementFrame_ToggleAchievementFrame()
-                AchievementFrame_SelectAchievement(self.id)
+                GW.OpenAchievement(self.id)
             end
         else
             if C_AddOns.IsAddOnLoaded("Narcissus_Achievements") and isNarcissusAchievementFrameDefault then
@@ -157,11 +161,7 @@ function GwAchievementTrackerContainerMixin:BlockOnClick(mouseButton)
                     AttemptToOpenAchievement(self.id, true)
                     CloseDefaultWindow()
                 else
-                    if not AchievementFrame then
-                        AchievementFrame_LoadUI()
-                    end
-                    AchievementFrame_ToggleAchievementFrame()
-                    AchievementFrame_SelectAchievement(self.id)
+                    GW.OpenAchievement(self.id)
                 end
             end)
             rootDescription:CreateButton(OBJECTIVES_STOP_TRACKING, function()

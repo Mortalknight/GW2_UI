@@ -204,11 +204,7 @@ function GwObjectivesCollectionContainerMixin:BlockOnClick(button)
             elseif self.targetType == Enum.ContentTrackingTargetType.Achievement and InCombatLockdown() then
                 UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
             elseif self.targetType == Enum.ContentTrackingTargetType.Achievement then
-                if not AchievementFrame then
-                    AchievementFrame_LoadUI()
-                end
-                AchievementFrame_ToggleAchievementFrame()
-                AchievementFrame_SelectAchievement(self.targetID)
+                GW.OpenAchievement(self.targetID)
             elseif self.targetType == Enum.ContentTrackingTargetType.Profession then
                 AdventureObjectiveTrackerMixin:ClickProfessionTarget(self.targetID)
             else

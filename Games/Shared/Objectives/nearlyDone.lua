@@ -217,13 +217,7 @@ local function OpenAchievement(id)
         UIErrorsFrame:AddExternalErrorMessage(ERR_NOT_IN_COMBAT)
         return
     end
-    if not AchievementFrame then
-        AchievementFrame_LoadUI()
-    end
-    if not AchievementFrame:IsShown() then
-        AchievementFrame_ToggleAchievementFrame()
-    end
-    AchievementFrame_SelectAchievement(id)
+    GW.OpenAchievement(id)
 end
 
 function GwObjectivesNearlyDoneContainerMixin:BlockOnClick(mouseButton)
