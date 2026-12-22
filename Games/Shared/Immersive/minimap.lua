@@ -623,9 +623,20 @@ function GW.HandleAddonCompartmentButton()
     if AddonCompartmentFrame then
         if not AddonCompartmentFrame.gw2Handled then
             AddonCompartmentFrame:GwStripTextures()
-            AddonCompartmentFrame:GwCreateBackdrop(GW.BackdropTemplates.DefaultWithSmallBorder)
-            AddonCompartmentFrame.Text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
-            AddonCompartmentFrame:SetSize(18, 18)
+            AddonCompartmentFrame:SetSize(32, 32)
+            for _, layer in ipairs({"ARTWORK", "HIGHLIGHT"}) do
+                local icon = AddonCompartmentFrame:CreateTexture(nil, layer)
+                icon:SetTexture("Interface/AddOns/GW2_UI/textures/icons/addoncompartment.png")
+                icon:SetAllPoints()
+                if layer == "HIGHLIGHT" then
+                    icon:SetBlendMode("ADD")
+                    icon:SetAlpha(0.5)
+                end
+            end
+            AddonCompartmentFrame.Text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal, "OUTLINE")
+            AddonCompartmentFrame.Text:SetDrawLayer("OVERLAY")
+            AddonCompartmentFrame.Text:ClearAllPoints()
+            AddonCompartmentFrame.Text:SetPoint("CENTER", 11, -10)
             if AddonCompartmentFrame.StateTexture then
                 local function HideStateTextures(self)
                     self.StateTexture:SetAlpha(0)
@@ -652,7 +663,7 @@ local function GetSideButtons(key)
     if key == "CALENDAR" then
         return HAS_CALENDAR and {{GameTimeFrame, GameTimeFrame, -5}}
     elseif key == "COMPARTMENT" then
-        return GW.isModern and {{AddonCompartmentFrame, AddonCompartmentFrame, -4}}
+        return GW.isModern and {{AddonCompartmentFrame, AddonCompartmentFrame, -5}}
     elseif key == "ADDONS" then
         return {{GwAddonToggle, GwAddonToggle, -5}}
     elseif key == "EVENT" then

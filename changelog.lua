@@ -34,6 +34,7 @@ addChange("13.1.0", {
     {GW.Enum.ChangelogType.change, [=[Micro menu: the settings only list the buttons the game offers and use the button names of the game]=]},
     {GW.Enum.ChangelogType.change, [=[Group frames: the country flag text block is gone, its realm data was outdated]=]},
     {GW.Enum.ChangelogType.change, [=[Windows: the side tab bar of skinned windows starts below the header, like in the hero panel]=]},
+    {GW.Enum.ChangelogType.change, [=[Minimap: the button of the addon menu has an icon with the number of addons on it]=]},
     {GW.Enum.ChangelogType.change, [=[Professions (Forever): the recipe list and the recipe details use the whole window, long recipe and reagent names have more room]=]},
     {GW.Enum.ChangelogType.bug, [=[Hero panel: the glow of set items follows the equipped item right away and no longer stays on other items]=]},
     {GW.Enum.ChangelogType.bug, [=[Micro menu: the game menu tooltip no longer makes the game stutter every second]=]},
