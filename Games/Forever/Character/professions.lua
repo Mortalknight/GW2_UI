@@ -4,6 +4,7 @@ local CharacterMenuButton_OnLoad = GW.CharacterMenuButton_OnLoad
 
 local PANEL_WIDTH = 608
 local BLIZZARD_PAGE_WIDTH = 782
+local PANEL_SCALE = PANEL_WIDTH / BLIZZARD_PAGE_WIDTH
 
 local profs = {
     ["185"] = {icon = 133971, atlas = "gather", idx = 6},
@@ -324,6 +325,10 @@ local function SetContainerPoints(frame, container)
     frame:SetPoint("BOTTOMRIGHT", container, "BOTTOMRIGHT", 0, 0)
 end
 
+local function SetContainerScale(frame)
+    frame:SetScale(PANEL_SCALE)
+end
+
 local function KeepInContainer(frame, container)
     local function Keep(self, func, key)
         if InCombatLockdown() and self:IsProtected() then
@@ -342,6 +347,12 @@ local function KeepInContainer(frame, container)
             Keep(self, SetContainerPoints, "gw_professions_points")
         end
     end)
+    -- DeModal resets the scale to 1 after the login
+    hooksecurefunc(frame, "SetScale", function(self, scale)
+        if scale ~= PANEL_SCALE then
+            Keep(self, SetContainerScale, "gw_professions_scale")
+        end
+    end)
 end
 
 local function KeepHidden(frame)
@@ -354,7 +365,7 @@ end
 
 local ARROW = "Interface/AddOns/GW2_UI/Textures/uistuff/arrowdown_down.png"
 local CONTROL_HEIGHT = 24
-local FONT_SCALE = BLIZZARD_PAGE_WIDTH / PANEL_WIDTH
+local FONT_SCALE = 1 / PANEL_SCALE
 
 local function SetPanelFont(text, sizeType, style, frameScale)
     local r, g, b, a = text:GetTextColor()
@@ -508,30 +519,39 @@ local function RemoveReagentSlotFrame(button, isModifyingRequired)
     button:GetPushedTexture():SetAlpha(alpha)
 end
 
-local function SkinReagentSlots(form)
-    for slot in form.reagentSlotPool:EnumerateActive() do
-        if not slot.gwSkinned then
-            GW.HandleIcon(slot.Button.Icon, true, GW.BackdropTemplates.DefaultWithColorableBorder, true)
-            GW.HandleIconBorder(slot.Button.IconBorder, slot.Button.Icon.backdrop)
-            GW.HandleItemButtonCrop(slot.Button)
-            slot.Button.SlotBackground:SetAlpha(0)
-            RemoveReagentSlotFrame(slot.Button, slot.Button.showLargeAddIcon)
-            hooksecurefunc(slot.Button, "SetModifyingRequired", RemoveReagentSlotFrame)
-            SetPanelFont(slot.Name, GW.Enum.TextSizeType.Normal)
-            slot.Name:SetWidth(slot:GetWidth() - 46)
-            slot.gwSkinned = true
-        end
+local LIST_WIDTH = 340
+local SCHEMATIC_WIDTH = 425
+local REAGENT_SLOT_WIDTH = 190
+local REAGENTS_PER_COLUMN = 4
+
+local function SkinReagentSlot(slot, nameWidth)
+    if not slot.gwSkinned then
+        GW.HandleIcon(slot.Button.Icon, true, GW.BackdropTemplates.DefaultWithColorableBorder, true)
+        GW.HandleIconBorder(slot.Button.IconBorder, slot.Button.Icon.backdrop)
+        GW.HandleItemButtonCrop(slot.Button)
+        slot.Button.SlotBackground:SetAlpha(0)
+        RemoveReagentSlotFrame(slot.Button, slot.Button.showLargeAddIcon)
+        hooksecurefunc(slot.Button, "SetModifyingRequired", RemoveReagentSlotFrame)
+        SetPanelFont(slot.Name, GW.Enum.TextSizeType.Normal)
+        slot.gwSkinned = true
     end
+    slot.Name:SetSize(nameWidth, slot:GetHeight())
 end
 
-local SCHEMATIC_WIDTH = 330
-
--- blizzard sizes name and description for its 500 wide form on every refresh
-local function FitTextWidth(text, width)
-    if (text:GetText() or "") == "" or text:GetWidth() <= width then return end
-    text:SetWidth(width)
-    text:SetHeight(600)
-    text:SetHeight(text:GetStringHeight() + 1)
+local function SkinReagentSlots(form)
+    local fullWidth = SCHEMATIC_WIDTH - 90
+    local reagents = form.reagentSlots and form.reagentSlots[Enum.CraftingReagentType.Basic] or {}
+    local nameWidth = #reagents > REAGENTS_PER_COLUMN and REAGENT_SLOT_WIDTH - 46 or fullWidth
+    for slot in form.reagentSlotPool:EnumerateActive() do
+        SkinReagentSlot(slot, nameWidth)
+    end
+    for i = REAGENTS_PER_COLUMN + 1, #reagents do
+        reagents[i]:ClearAllPoints()
+        reagents[i]:SetPoint("TOPLEFT", reagents[i - REAGENTS_PER_COLUMN], "TOPLEFT", REAGENT_SLOT_WIDTH + 5, 0)
+    end
+    if form.enchantSlot then
+        SkinReagentSlot(form.enchantSlot, fullWidth)
+    end
 end
 
 local function SkinSchematicForm(form)
@@ -544,9 +564,9 @@ local function SkinSchematicForm(form)
             child:SetAlpha(0)
         end
     end
-    -- the condensed layout asks for 500, that does not fit next to the recipe list
+    -- blizzard sets its own width on every refresh
     form:HookScript("OnSizeChanged", function(self, width)
-        if width > SCHEMATIC_WIDTH then
+        if width ~= SCHEMATIC_WIDTH then
             self:SetWidth(SCHEMATIC_WIDTH)
         end
     end)
@@ -566,10 +586,8 @@ local function SkinSchematicForm(form)
     SetPanelFont(output.Count, GW.Enum.TextSizeType.Normal, "THINOUTLINE")
     SetPanelFont(form.OutputText, GW.Enum.TextSizeType.Header)
     hooksecurefunc(form, "UpdateOutputItem", function(self)
-        FitTextWidth(self.OutputText, SCHEMATIC_WIDTH - 120)
-    end)
-    hooksecurefunc(form, "UpdateRecipeDescription", function(self)
-        FitTextWidth(self.Description, SCHEMATIC_WIDTH - 56)
+        self.OutputText:SetSize(SCHEMATIC_WIDTH - 125, 200)
+        self.OutputText:SetHeight(self.OutputText:GetStringHeight())
     end)
     SetPanelFont(form.OutputSubText, GW.Enum.TextSizeType.Normal)
     SetPanelFont(form.RequiredTools, GW.Enum.TextSizeType.Small)
@@ -580,8 +598,10 @@ local function SkinSchematicForm(form)
     form.TrackRecipeCheckbox:ClearAllPoints()
     form.TrackRecipeCheckbox:SetPoint("BOTTOMLEFT", form, "BOTTOMLEFT", 17, 11)
 
-    SetPanelFont(form.Reagents.Label, GW.Enum.TextSizeType.Normal)
-    form.Reagents.Label:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    for _, container in ipairs({form.Reagents, form.OptionalReagents}) do
+        SetPanelFont(container.Label, GW.Enum.TextSizeType.Normal)
+        container.Label:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    end
     hooksecurefunc(form, "Init", SkinReagentSlots)
 end
 
@@ -593,7 +613,7 @@ local function SkinCraftingPage(page)
     list.BackgroundNineSlice:Hide()
     list.NoResultsText:SetTextColor(1, 1, 1)
     SetPanelFont(list.NoResultsText, GW.Enum.TextSizeType.Normal)
-    list:SetWidth(260)
+    list:SetWidth(LIST_WIDTH)
     list:ClearAllPoints()
     list:SetPoint("TOPLEFT", page, "TOPLEFT", 5, -40)
     list:SetPoint("BOTTOMLEFT", page, "BOTTOMLEFT", 5, 44)
@@ -620,7 +640,7 @@ local function SkinCraftingPage(page)
     -- blizzard hangs the search box on the filter, the filter follows the search box here
     search:ClearAllPoints()
     search:SetPoint("TOPLEFT", list, "TOPLEFT", 4, -2)
-    search:SetSize(160, CONTROL_HEIGHT)
+    search:SetSize(LIST_WIDTH - 100, CONTROL_HEIGHT)
     SetPanelFont(search, GW.Enum.TextSizeType.Normal)
     SetPanelFont(search.Instructions, GW.Enum.TextSizeType.Normal)
 
@@ -664,6 +684,7 @@ local function SkinCraftingPage(page)
     GW.HandleNextPrevButton(spinner.IncrementButton, "right")
 
     SkinSchematicForm(page.SchematicForm)
+    page.SchematicForm:SetPoint("BOTTOMLEFT", list, "BOTTOMRIGHT", 2, 0)
 
     -- one baseline for the three controls: create button right, the counter and create all to its left
     local function AnchorControls()
@@ -820,7 +841,7 @@ local function EmbedProfessionsFrame()
 
     -- both corners anchored: the frame follows the container whatever Blizzard sets as width
     ProfessionsFrame:SetParent(craftingContainer)
-    ProfessionsFrame:SetScale(PANEL_WIDTH / BLIZZARD_PAGE_WIDTH)
+    ProfessionsFrame:SetScale(PANEL_SCALE)
     ProfessionsFrame:ClearAllPoints()
     ProfessionsFrame:SetPoint("TOPLEFT", craftingContainer, "TOPLEFT", 0, 0)
     ProfessionsFrame:SetPoint("BOTTOMRIGHT", craftingContainer, "BOTTOMRIGHT", 0, 0)
