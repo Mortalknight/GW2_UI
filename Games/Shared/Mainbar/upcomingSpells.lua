@@ -5,7 +5,6 @@ local L = GW.L
 local TRAINER_CACHE_KEY = "upcomingTrainerRewards"
 local PET_TRAINER_CACHE_KEY = "upcomingPetTrainerRewards"
 local TRAINER_CACHE_VERSION = 6
-local TRAINER_FILTERS = {"available", "unavailable", "used"}
 
 local trainableRewards = {}
 local upcomingLevelRewards = {}
@@ -15,6 +14,8 @@ local petUpcomingRewards = {}
 local petRewardLevel, petLevelIsOwn = 1, false
 -- "name (rank)" of every trainer reward and requirement, the way the trainer names them; true while not learned
 local rewardPending = {}
+-- the rewards of the trainers under the same names, the lowest rank also without its rank: classic does not always name it
+local offeredRewards = {}
 -- the clients with class trainers
 GW.HAS_LEVEL_REWARDS = GW.Classic or GW.TBC or GW.Wrath or GW.Forever
 -- pets learn at the pet trainer on these clients, wrath pets use their own talent tree
@@ -124,34 +125,27 @@ local function GetRewardKey(reward)
     return reward.subText and reward.subText ~= "" and format("%s (%s)", reward.name, reward.subText) or reward.name
 end
 
--- a scan with hidden services only updates the remembered offer
-local function MergeRewards(old, new)
-    if not old then
-        return new
+-- a visit only adds to the remembered offer or updates it: filters hide services and some trainers teach only a few spells
+local function StoreOffer(key, offer, playerLevels)
+    if #offer == 0 then return end
+
+    local seen = {}
+    for _, reward in ipairs(offer) do
+        seen[reward.spellID] = true
     end
-    local merged, positions = {}, {}
-    for _, reward in ipairs(old) do
-        merged[#merged + 1] = reward
-        positions[GetRewardKey(reward)] = #merged
+    for _, reward in ipairs(GetTrainerCache(key) or {}) do
+        if reward.spellID and not seen[reward.spellID] then
+            tinsert(offer, reward)
+        end
     end
-    for _, reward in ipairs(new) do
-        merged[positions[GetRewardKey(reward)] or #merged + 1] = reward
-    end
-    return merged
+    GW.SetStorage(key, {version = TRAINER_CACHE_VERSION, rewards = offer, playerLevels = playerLevels})
 end
 
--- classic style clients hand out most spells at the trainer, so we remember his whole offer on the first visit;
+-- classic style clients hand out most spells at the trainer, so we remember what he offers;
 -- the filters stay as the player set them, switching them from here taints blizzards train button
 local function CacheTrainerRewards()
     if not IsClassOrPetTrainer() then
         return
-    end
-
-    local fullScan = true
-    for _, filter in ipairs(TRAINER_FILTERS) do
-        if not GetTrainerServiceTypeFilter(filter) then
-            fullScan = false
-        end
     end
 
     local rewards, petRewards = {}, {}
@@ -159,11 +153,12 @@ local function CacheTrainerRewards()
     for index = 1, GetNumTrainerServices() do
         if index ~= stepIndex then
             local name, serviceType, texture, reqLevel, subText = GetTrainerService(index)
-            if name and serviceType ~= "header" then
-                -- the pet trainers offer goes to its own list, it must not replace the class trainers one
+            local spellID = name and serviceType ~= "header" and GetTrainerServiceSpellID(index)
+            if spellID then
+                -- the pet trainers offer goes to its own list, it must not get into the class trainers one
                 local isPetSpell = IsTrainerServiceLearnSpell and select(2, IsTrainerServiceLearnSpell(index))
                 tinsert(isPetSpell and petRewards or rewards, {
-                    spellID = GetTrainerServiceSpellID(index),
+                    spellID = spellID,
                     name = name,
                     subText = subText,
                     icon = texture,
@@ -176,7 +171,7 @@ local function CacheTrainerRewards()
         end
     end
 
-    -- forever reports weapon masters and pet trainers as general ones too, their offer must not replace the class list
+    -- forever reports weapon masters and pet trainers as general ones too, their offer must not get into the class list
     local isClassTrainer = TeachesSpellBookLines()
     local isPetTrainer = false
     if #petRewards == 0 and HAS_PET_TRAINERS then
@@ -186,50 +181,44 @@ local function CacheTrainerRewards()
     if isPetTrainer then
         rewards, petRewards = petRewards, rewards
     end
+    if isClassTrainer then
+        StoreOffer(TRAINER_CACHE_KEY, rewards)
+    end
     -- unflagged pet spells on classic are learned by the hunter himself, so their levels are his
-    local playerLevels = isPetTrainer and not MAINLINE_TRAINER or nil
-
-    -- a trainer with only a few class spells, like the portal trainer of mages, must not replace the full list
-    local classCache = GetTrainerCache(TRAINER_CACHE_KEY)
-    if #rewards > 0 and isClassTrainer then
-        if not fullScan then
-            rewards = MergeRewards(classCache, rewards)
-        end
-        if not classCache or #rewards * 2 >= #classCache then
-            GW.SetStorage(TRAINER_CACHE_KEY, {version = TRAINER_CACHE_VERSION, rewards = rewards})
-        end
-    end
-    if #petRewards > 0 then
-        if not fullScan then
-            petRewards = MergeRewards(GetTrainerCache(PET_TRAINER_CACHE_KEY), petRewards)
-        end
-        GW.SetStorage(PET_TRAINER_CACHE_KEY, {version = TRAINER_CACHE_VERSION, rewards = petRewards, playerLevels = playerLevels})
-    end
+    StoreOffer(PET_TRAINER_CACHE_KEY, petRewards, isPetTrainer and not MAINLINE_TRAINER or nil)
 end
 
--- pet trainer spells only teach the pet, so their state is the one of the last visit; what the trainer already
--- marked as learned stays learned, with "show all ranks" off forever keeps the lower ranks out of the spell book
+-- what the trainer marked as learned stays learned, forever keeps lower ranks out of the spell book with "show all ranks" off
 local function IsRewardKnown(reward, isPet)
-    if reward.spellID and not isPet and not reward.known then
-        return C_SpellBook.IsSpellInSpellBook(reward.spellID, Enum.SpellBookSpellBank.Player, false) or C_SpellBook.IsSpellKnown(reward.spellID, Enum.SpellBookSpellBank.Player)
+    local spellBank = isPet and Enum.SpellBookSpellBank.Pet or Enum.SpellBookSpellBank.Player
+    return reward.known or reward.spellID and (C_SpellBook.IsSpellInSpellBook(reward.spellID, spellBank, false) or C_SpellBook.IsSpellKnown(reward.spellID, spellBank))
+end
+
+-- a rank is learned too when a higher one is known or when the trainer names it as a met requirement
+local function UpdateRewardPending(rewards, isPet)
+    for _, reward in ipairs(rewards) do
+        local lowest = offeredRewards[reward.name]
+        offeredRewards[GetRewardKey(reward)] = reward
+        offeredRewards[reward.name] = lowest and lowest.level <= reward.level and lowest or reward
     end
 
-    return reward.known
-end
-
--- the client does not count every lower rank as known after a new one, a known higher rank covers them
-local highestKnownLevel = {}
-
-local function IsRewardLearned(reward, isPet)
-    local highest = highestKnownLevel[(isPet and "pet:" or "") .. reward.name]
-    return highest and reward.level < highest or IsRewardKnown(reward, isPet)
-end
-
-local function UpdateHighestKnownLevels(rewards, isPet)
+    local highestKnown = {}
     for _, reward in ipairs(rewards) do
-        local key = (isPet and "pet:" or "") .. reward.name
-        if IsRewardKnown(reward, isPet) and reward.level > (highestKnownLevel[key] or 0) then
-            highestKnownLevel[key] = reward.level
+        if IsRewardKnown(reward, isPet) then
+            rewardPending[GetRewardKey(reward)] = false
+            highestKnown[reward.name] = math.max(highestKnown[reward.name] or 0, reward.level)
+        end
+        for _, requirement in ipairs(reward.requirements or {}) do
+            -- a talent can be unlearned, the spell book knows it better than the last visit
+            if requirement.met and (isPet or offeredRewards[requirement.name]) then
+                rewardPending[requirement.name] = false
+            end
+        end
+    end
+    for _, reward in ipairs(rewards) do
+        local key = GetRewardKey(reward)
+        if rewardPending[key] == nil then
+            rewardPending[key] = reward.level >= (highestKnown[reward.name] or 0)
         end
     end
 end
@@ -284,14 +273,14 @@ local function SortByLevel(a, b)
 end
 
 -- requirements outside the trainer offer (talents) come as "name (rank)", the name finds a learned one in the spell book
-local function IsRequirementInSpellBook(requirementName)
-    local name, rankText = requirementName:match("^(.-)%s*%((.-)%)$")
-    local spellInfo = C_Spell.GetSpellInfo(name or requirementName)
+local function IsRequirementInSpellBook(requirement)
+    local name, rankText = requirement.name:match("^(.-)%s*%((.-)%)$")
+    local spellInfo = C_Spell.GetSpellInfo(name or requirement.name)
     if not spellInfo or not C_SpellBook.IsSpellKnown(spellInfo.spellID, Enum.SpellBookSpellBank.Player) then
         return false
     end
     local requiredRank = rankText and tonumber(rankText:match("%d+"))
-    if not requiredRank then
+    if requirement.met or not requiredRank then
         return true
     end
     local knownRank = tonumber((Spell:CreateFromSpellID(spellInfo.spellID):GetSpellSubtext() or ""):match("%d+"))
@@ -300,18 +289,19 @@ end
 
 local function IsRequirementMet(requirement)
     if rewardPending[requirement.name] == nil then
-        rewardPending[requirement.name] = not (requirement.met or IsRequirementInSpellBook(requirement.name))
+        rewardPending[requirement.name] = not IsRequirementInSpellBook(requirement)
     end
     return not rewardPending[requirement.name]
 end
 
-local function IsRewardTrainable(reward, level)
-    if reward.level > level then
-        return false
-    end
+-- no trainer teaches a missing talent, so its higher ranks are out of reach
+local function IsRewardReachable(reward)
     for _, requirement in ipairs(reward.requirements or {}) do
         if not IsRequirementMet(requirement) then
-            return false
+            local required = offeredRewards[requirement.name]
+            if not required or required == reward or not IsRewardReachable(required) then
+                return false
+            end
         end
     end
     return true
@@ -329,17 +319,10 @@ local function UpdateUpcomingSpells()
     end
     petRewards = petRewards or {}
 
-    wipe(highestKnownLevel)
-    UpdateHighestKnownLevels(classRewards)
-    UpdateHighestKnownLevels(petRewards, true)
-
     wipe(rewardPending)
-    for _, reward in ipairs(classRewards) do
-        rewardPending[GetRewardKey(reward)] = not IsRewardLearned(reward)
-    end
-    for _, reward in ipairs(petRewards) do
-        rewardPending[GetRewardKey(reward)] = not IsRewardLearned(reward, true)
-    end
+    wipe(offeredRewards)
+    UpdateRewardPending(classRewards)
+    UpdateRewardPending(petRewards, true)
 
     ForEachFutureSpell(function(spellID, name, subName)
         AddUpcomingSpell(seen, spellID)
@@ -357,13 +340,13 @@ local function UpdateUpcomingSpells()
 
     for _, reward in ipairs(classRewards) do
         local key = reward.name .. (reward.subText or "")
-        if not seenNames[key] and not (reward.spellID and seen[reward.spellID]) and not IsRewardLearned(reward) then
+        if not seenNames[key] and not (reward.spellID and seen[reward.spellID]) and rewardPending[GetRewardKey(reward)] and IsRewardReachable(reward) then
             seenNames[key] = true
             if reward.spellID then
                 seen[reward.spellID] = true
             end
 
-            tinsert(IsRewardTrainable(reward, GW.mylevel) and trainableRewards or upcomingLevelRewards, reward)
+            tinsert(reward.level <= GW.mylevel and trainableRewards or upcomingLevelRewards, reward)
         end
     end
 
@@ -376,8 +359,8 @@ local function UpdateUpcomingSpells()
     petLevelIsOwn = not petPlayerLevels and UnitExists("pet")
     petRewardLevel = petLevelIsOwn and UnitLevel("pet") or GW.mylevel
     for _, reward in ipairs(petRewards) do
-        if not IsRewardLearned(reward, true) then
-            tinsert(IsRewardTrainable(reward, petRewardLevel) and petTrainableRewards or petUpcomingRewards, reward)
+        if rewardPending[GetRewardKey(reward)] and IsRewardReachable(reward) then
+            tinsert(reward.level <= petRewardLevel and petTrainableRewards or petUpcomingRewards, reward)
         end
     end
     table.sort(petTrainableRewards, SortByLevel)
@@ -739,13 +722,11 @@ local function RefreshRewardList(self)
             if entry.now then
                 tinsert(now, entry)
             else
-                -- reached but blocked by a requirement, it stays at the own level
-                local entryLevel = math.max(entry.level, level)
-                if not byLevel[entryLevel] then
-                    byLevel[entryLevel] = {}
-                    tinsert(levels, entryLevel)
+                if not byLevel[entry.level] then
+                    byLevel[entry.level] = {}
+                    tinsert(levels, entry.level)
                 end
-                tinsert(byLevel[entryLevel], entry)
+                tinsert(byLevel[entry.level], entry)
             end
         end
 
@@ -758,9 +739,7 @@ local function RefreshRewardList(self)
         dataProvider:Insert({kind = "here", level = level, current = current or 0, max = max or 0, isPet = isPetXp})
         for _, entryLevel in ipairs(levels) do
             local list = byLevel[entryLevel]
-            if entryLevel > level then
-                dataProvider:Insert({kind = "level", level = entryLevel, entries = list})
-            end
+            dataProvider:Insert({kind = "level", level = entryLevel, entries = list})
             if search == "" and entryLevel >= level + COMPACT_FROM then
                 dataProvider:Insert({kind = "strip", entries = list})
             else
@@ -910,6 +889,8 @@ local function LoadUpcomingSpells(spellBook, onChange)
         upcomingSpellsFrame:RegisterUnitEvent("UNIT_PET", "player")
         upcomingSpellsFrame:RegisterUnitEvent("UNIT_LEVEL", "pet")
         upcomingSpellsFrame:RegisterEvent("UNIT_PET_EXPERIENCE")
+        -- the spells of the pet load after it
+        upcomingSpellsFrame:RegisterEvent("SPELLS_CHANGED")
     end
 
     local function Refresh()
@@ -947,7 +928,7 @@ local function LoadUpcomingSpells(spellBook, onChange)
                 return
             end
             -- names, ranks and requirements arrive one by one after the trainer opened, one scan per batch
-            if event == "TRAINER_UPDATE" or event == "TRAINER_SERVICE_INFO_NAME_UPDATE" then
+            if event == "TRAINER_UPDATE" or event == "TRAINER_SERVICE_INFO_NAME_UPDATE" or event == "SPELLS_CHANGED" then
                 if self.gwScanQueued then return end
                 self.gwScanQueued = true
                 C_Timer.After(0.2, function()

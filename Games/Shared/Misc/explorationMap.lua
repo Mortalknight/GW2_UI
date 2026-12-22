@@ -178,11 +178,11 @@ end
 
 -- the rings are our own frames on the map canvas: blizzards pin system (AcquirePin) and SetMapID write the
 -- canvas state, from our code every later map change runs as GW2_UI and the quest pins get blocked in combat.
--- They take no clicks, those reach the map and blizzard opens the zone itself
+-- They take no mouse at all, so the map keeps its clicks and the zone highlight; the watcher shows the tooltip
 local overlay
 local pins = {}
 
-local function ExplorationPin_OnEnter(self)
+local function ShowPinTooltip(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:SetText(C_Map.GetMapInfo(self.zoneID).name, GW.Colors.SkinColors.QuestGold:GetRGB())
     if self.achievementID then
@@ -205,13 +205,16 @@ local function ExplorationPin_OnEnter(self)
     GameTooltip:Show()
 end
 
+local function HidePinTooltip(self)
+    if GameTooltip:IsOwned(self) then
+        GameTooltip:Hide()
+    end
+end
+
 local function CreateExplorationPin()
     local pin = CreateFrame("Frame", nil, overlay)
     pin:SetSize(40, 40)
-    pin:EnableMouse(true)
-    pin:SetMouseClickEnabled(false)
-    pin:SetScript("OnEnter", ExplorationPin_OnEnter)
-    pin:SetScript("OnLeave", GameTooltip_Hide)
+    pin:SetScript("OnHide", HidePinTooltip)
 
     pin.bg = pin:CreateTexture(nil, "BACKGROUND")
     pin.bg:SetPoint("TOPLEFT", 3, -3)
@@ -530,9 +533,18 @@ local function UpdateHoveredZone(watcher, elapsed)
     if watcher.sinceCheck < HOVER_CHECK_INTERVAL then return end
     watcher.sinceCheck = 0
 
-    if watcher.shownPin and watcher.shownPin:IsShown() and watcher.shownPin:IsMouseOver() then return end
+    local map, shownPin = WorldMapFrame, watcher.shownPin
+    if shownPin then
+        local isOver = shownPin:IsMouseOver()
+        -- an icon on the ring takes the mouse from the map and shows its own tooltip
+        if not isOver or not map.ScrollContainer:IsMouseMotionFocus() then
+            HidePinTooltip(shownPin)
+        elseif not GameTooltip:IsOwned(shownPin) then
+            ShowPinTooltip(shownPin)
+        end
+        if isOver then return end
+    end
 
-    local map = WorldMapFrame
     local zoneID
     if map.ScrollContainer:IsMouseOver() then
         local x, y = map:GetNormalizedCursorPosition()
