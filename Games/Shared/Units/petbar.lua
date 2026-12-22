@@ -470,9 +470,6 @@ function GwPlayerPetFrameMixin:UpdateSettings()
     self.health:SetStatusBarTexture(texture)
 
     self:SetScale(GW.settings.unitframes.pet.scale)
-    if self.callButton then
-        self.callButton:SetScale(GW.settings.unitframes.pet.scale)
-    end
     self:OnEvent("UNIT_PET", "player")
 end
 
@@ -513,6 +510,7 @@ local function LoadPetCallButton(frame)
     local button = CreateFrame("Button", "GwPetCallButton", UIParent, "SecureActionButtonTemplate, SecureHandlerStateTemplate")
     button:SetSize(46, 46)
     button:SetScale(GW.settings.unitframes.pet.scale)
+    hooksecurefunc(frame, "SetScale", function(_, scale) button:SetScale(scale) end)
     button:SetFrameStrata(frame:GetFrameStrata())
     button:SetFrameLevel(frame:GetFrameLevel() + 10)
     button:RegisterForClicks("AnyUp", "AnyDown")

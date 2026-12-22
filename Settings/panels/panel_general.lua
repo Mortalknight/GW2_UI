@@ -53,7 +53,9 @@ local function LoadGeneralPanel()
             for _, mf in pairs(GW.scaleableFrames) do
                 mf.parent:SetScale(scale)
                 mf:SetScale(scale)
-                GW.GetSetting(mf.setting).scale = scale
+                local settings = GW.GetSetting(mf.setting)
+                settings.scale = scale
+                settings.hudScale = mf.mainHudFrame and scale
             end
         end})
 

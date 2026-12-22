@@ -153,11 +153,8 @@ local MoverOption = {
         min = 0.1, max = 2, decimals = 2,
         isScale = true,
         applyOnLoad = true,
-        apply = function(mover, value, userInput)
+        apply = function(mover, value)
             mover.parent:SetScale(value, true)
-            if userInput then
-                SetParentMoved(mover.parent, true)
-            end
         end,
     },
     Height = {
@@ -216,10 +213,10 @@ local function ResolveMoverOption(settingsName, option)
     return resolved
 end
 
-local function ApplyMoverOption(mover, option, value, userInput)
+local function ApplyMoverOption(mover, option, value)
     GW.SetSetting(option.setting, value)
     if option.apply then
-        option.apply(mover, value, userInput)
+        option.apply(mover, value)
     end
 end
 
@@ -237,13 +234,13 @@ WIDGET_INIT[MoverOptionType.Slider] = function(widget)
         local rounded = GW.RoundDec(value, option.decimals or 0)
         widget.input:SetText(rounded)
         if userInput then
-            ApplyMoverOption(widget.mover, option, rounded, true)
+            ApplyMoverOption(widget.mover, option, rounded)
         end
     end)
     widget.input:SetScript("OnEnterPressed", function(input)
         local option = widget.option
         local value = ClampEditBoxNumber(input, option.min, option.max, option.decimals or 0)
-        ApplyMoverOption(widget.mover, option, value, true)
+        ApplyMoverOption(widget.mover, option, value)
         widget.slider:SetValue(value)
     end)
 end
@@ -261,7 +258,7 @@ WIDGET_INIT[MoverOptionType.Checkbox] = function(widget)
     widget.title:SetFont(UNIT_NAME_FONT, 12, "")
     widget.checkbox:GwSkinCheckButton(false, 15)
     widget.checkbox:SetScript("OnClick", function(checkbox)
-        ApplyMoverOption(widget.mover, widget.option, checkbox:GetChecked() and true or false, true)
+        ApplyMoverOption(widget.mover, widget.option, checkbox:GetChecked() and true or false)
     end)
 end
 WIDGET_SETUP[MoverOptionType.Checkbox] = function(widget, option)
@@ -278,7 +275,7 @@ WIDGET_INIT[MoverOptionType.Dropdown] = function(widget)
 
         for index, value in ipairs(option.optionsList) do
             local function IsSelected(entry) return GW.GetSetting(option.setting) == entry end
-            local function SetSelected(entry) ApplyMoverOption(mover, option, entry, true) end
+            local function SetSelected(entry) ApplyMoverOption(mover, option, entry) end
 
             local name = option.optionNames and option.optionNames[index] or tostring(value)
             local radio = rootDescription:CreateRadio(name, IsSelected, SetSelected, value)
@@ -612,7 +609,7 @@ local function smallSettings_resetToDefault(self, _,  moverFrame)
         if option.isScale and mf.mainHudFrame then
             default = GW.settings.hud.scale
         end
-        ApplyMoverOption(mf, option, default, false)
+        ApplyMoverOption(mf, option, default)
     end
 
     if mf.postdrag then
@@ -623,6 +620,10 @@ local function smallSettings_resetToDefault(self, _,  moverFrame)
         BuildMoverOptions(mf)
     end
 
+    if mf.mainHudFrame then
+        local settings = GW.GetSetting(mf.setting)
+        settings.hudScale = settings.scale
+    end
     GW.UpdateHudScale()
 
     --also update the selected layout
@@ -914,7 +915,7 @@ local function CreateMoverFrame(parent, displayName, settingsName, size, options
             GW.scaleableFrames[#GW.scaleableFrames + 1] = mf
         end
         if resolved.applyOnLoad then
-            resolved.apply(mf, GW.GetSetting(resolved.setting), false)
+            resolved.apply(mf, GW.GetSetting(resolved.setting))
         end
     end
 

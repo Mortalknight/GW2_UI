@@ -45,12 +45,17 @@ local function LinkAutoHide(bar, index, f)
     end
 end
 
+local function RelayoutOnScale(f)
+    hooksecurefunc(f.gwMover, "SetScale", function() lm:onstate_None() end)
+end
+
 function lm:RegisterBuffFrame(f)
     local l = self.layoutFrame
     LinkAutoHide(self.mbrFrame, 1, f)
     l:SetFrameRef("buffs", f)
     l:SetFrameRef("buffs_mover", f.gwMover)
     self.buffFrame = f
+    RelayoutOnScale(f)
     self:onstate_None()
 end
 
@@ -60,6 +65,7 @@ function lm:RegisterDebuffFrame(f)
     l:SetFrameRef("debuffs", f)
     l:SetFrameRef("debuffs_mover", f.gwMover)
     self.debuffFrame = f
+    RelayoutOnScale(f)
     -- same kick as buffs/pet: without it the debuff mover kept its default position
     -- until the first fade or combat, because the buff kick ran before this ref existed
     self:onstate_None()
@@ -82,6 +88,7 @@ function lm:RegisterMultiBarLeft(f)
     l:SetFrameRef("mbl", f)
     l:SetFrameRef("mbl_mover", f.gwMover)
     self.mblFrame = f
+    RelayoutOnScale(f)
     -- kick the handler so the bar gets its login position from the secure formula -
     -- this replaces the old insecure "position mover" duplicate in actionbars.lua
     self:onstate_None()
@@ -95,6 +102,7 @@ function lm:RegisterMultiBarRight(f)
     l:SetFrameRef("mbr", f)
     l:SetFrameRef("mbr_mover", f.gwMover)
     self.mbrFrame = f
+    RelayoutOnScale(f)
     self:onstate_None()
 end
 
@@ -104,6 +112,7 @@ function lm:RegisterPetFrame(f)
     l:SetFrameRef("pet", f)
     l:SetFrameRef("pet_mover", f.gwMover)
     self.petFrame = f
+    RelayoutOnScale(f)
     self:onstate_None()
 end
 
@@ -150,13 +159,15 @@ local onstate_Barlayout = [=[
     local mbrShown = mbr and (mbr:IsShown() or mbr:GetAttribute("gw_KeepSpace"))
 
     if mbl and not mbl:GetAttribute("isMoved") and pet and not pet:GetAttribute("isMoved") then
+        -- offsets count in the scale of the moved frame, but the space is taken by the bar
+        local ratio = mbl_mover:GetScale() / petmover:GetScale()
         petmover:ClearAllPoints()
-        petmover:SetPoint("BOTTOMLEFT", uip, "BOTTOM", petX, mblShown and petYRaised or petY)
+        petmover:SetPoint("BOTTOMLEFT", uip, "BOTTOM", petX * ratio, (mblShown and petYRaised or petY) * ratio)
     end
 
     -- only set the dbarmover frame to the correct position, based on scaling
     if (newstate == "outcombat" or newstate == "incombat") and dbarmover and bbar and not dbar:GetAttribute("isMoved") and not bbar:GetAttribute("isMoved") and mbr and not mbr:GetAttribute("isMoved") then
-        local y_off = mbrShown and 200 or 100
+        local y_off = ((mbrShown and 100 or 0) * mbr_mover:GetScale() + 100 * bbarmover:GetScale()) / dbarmover:GetScale()
         dbarmover:ClearAllPoints()
         dbarmover:SetPoint("BOTTOMRIGHT", mbr, "BOTTOMRIGHT", 0, y_off)
     end
@@ -187,7 +198,7 @@ local onstate_Barlayout = [=[
         end
 
         if buff_action == "high" or buff_action == "low" then
-            local y_off = (buff_action == "high") and 100 or 0
+            local y_off = (buff_action == "high") and 100 * mbr_mover:GetScale() / bbarmover:GetScale() or 0
             bbarmover:ClearAllPoints()
             bbarmover:SetPoint("BOTTOMRIGHT", mbr, "BOTTOMRIGHT", 0, y_off)
             bbar:Show()

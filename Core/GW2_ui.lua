@@ -313,11 +313,18 @@ local function UpdateHudScale()
     end
     -- let all mainhub frames scale with the HUD scaler, but only if they are not moved and not individual scaled
     for _, mf in pairs(GW.scaleableMainHudFrames) do
-        if not mf.parent.isMoved and mf:GetScale() ~= hudScale then
-            mf.parent:SetScale(hudScale)
-            mf:SetScale(hudScale)
-            GW.GetSetting(mf.setting).scale = hudScale
+        local settings = GW.GetSetting(mf.setting)
+        if not settings.pos.hasMoved then
+            -- the hud scale the frame followed last, any other scale is its own
+            local followed = settings.hudScale or (settings.scale == hudScale and hudScale) or 1
+            if settings.scale == followed then
+                settings.scale = hudScale
+                followed = hudScale
+            end
+            settings.hudScale = followed
         end
+        mf.parent:SetScale(settings.scale)
+        mf:SetScale(settings.scale)
     end
 end
 GW.UpdateHudScale = UpdateHudScale
