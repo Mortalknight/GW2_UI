@@ -187,23 +187,18 @@ local function SetSettingInTable(tbl, path, value)
 end
 GW.SetSettingInTable = SetSettingInTable
 
-local function ResolvePath(path)
-    local mapped = GW.SettingsMigrationMap and GW.SettingsMigrationMap[path]
-    return mapped or path
-end
-
 local function GetSetting(path)
-    return GetSettingFromTable(GW.settings, ResolvePath(path))
+    return GetSettingFromTable(GW.settings, path)
 end
 GW.GetSetting = GetSetting
 
 local function SetSetting(path, value)
-    SetSettingInTable(GW.settings, ResolvePath(path), value)
+    SetSettingInTable(GW.settings, path, value)
 end
 GW.SetSetting = SetSetting
 
 local function GetSettingDefault(path)
-    return GetSettingFromTable(GW.globalDefault.profile, ResolvePath(path))
+    return GetSettingFromTable(GW.globalDefault.profile, path)
 end
 GW.GetSettingDefault = GetSettingDefault
 

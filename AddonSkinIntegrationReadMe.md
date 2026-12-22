@@ -18,9 +18,8 @@ local GW = GW2_ADDON
 - ``GW.GetSetting(path)`` / ``GW.SetSetting(path, value)``
 
   Reads and writes a setting of the active profile, e.g. ``GW.GetSetting("skins.achievement.enabled")``.
-  The old flat keys (``"ACHIEVEMENT_SKIN_ENABLED"``, ``"BAG_SHOW_ILVL"``, ...) keep working and are mapped to their
-  new path. ``GW.settings`` can also be read and written directly, but only with the new paths
-  (``GW.settings.bags.items.showItemLevel``): a value written under an old key only takes effect after the next login.
+  ``GW.settings`` can also be read and written directly (``GW.settings.bags.items.showItemLevel``). The old flat keys
+  (``"ACHIEVEMENT_SKIN_ENABLED"``, ``"BAG_SHOW_ILVL"``, ...) are gone, ``GW.GetSetting`` returns ``nil`` for them.
 
 ## Windows and Lists
 
