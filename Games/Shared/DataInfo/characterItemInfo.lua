@@ -219,8 +219,10 @@ local function UpdatePageStrings(inspectItem, slotInfo, slotId)
         inspectItem.itemlevel:SetTextColor(unpack(slotInfo.itemLevelColors))
     end
 
-    --set item idicator
-    inspectItem.isSetItem = slotInfo.isSetItem
+    -- the item data is loaded now, the set glow needs it
+    if inspectItem.StartSetIndicatorAnimation then
+        GW.UpdateCharacterPanelItemSlot(inspectItem)
+    end
 end
 
 local function TryGearAgain(i, deepScan, inspectItem)
@@ -312,8 +314,8 @@ local function ToggleCharacterItemInfo(setup)
                 inspectItem.enchantText:SetText("")
                 inspectItem.enchantTextBg:Hide()
                 inspectItem.itemlevel:SetText("")
-                if inspectItem.itemSetBorderIndicator then
-                    inspectItem.itemSetBorderIndicator:Hide()
+                if inspectItem.StopSetIndicatorAnimation then
+                    inspectItem:StopSetIndicatorAnimation()
                 end
 
                 for y = 1, 10 do

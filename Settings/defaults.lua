@@ -2138,6 +2138,13 @@ GW.globalDefault = {
             },
             calendar = {
                 enabled = true,
+                pos = {
+                    point = "TOPLEFT",
+                    relativePoint = "TOPLEFT",
+                    xOfs = 70,
+                    yOfs = -150,
+                    hasMoved = false,
+                },
             },
             questTimers = {
                 enabled = true,

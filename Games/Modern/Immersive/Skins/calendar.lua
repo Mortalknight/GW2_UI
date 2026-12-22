@@ -43,6 +43,7 @@ local POPUPS = {
 local function SkinPopup(popup, besideCalendar)
     popup:GwStripTextures(popup == CalendarViewHolidayFrame)
     popup:GwSetFrameTemplate("Dark")
+    popup:SetClampedToScreen(true)
     popup.Header:GwStripTextures()
     popup.Header.Text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
     popup.Header.Text:SetTextColor(HEADER_COLOR:GetRGB())
@@ -162,10 +163,16 @@ local function ApplyCalendarFrameSkin()
     if not GW.settings.skins.calendar.enabled then return end
 
     CalendarFrame:DisableDrawLayer("BORDER")
-    GW.CreateFrameHeaderWithBody(CalendarFrame, nil, "Interface/AddOns/GW2_UI/textures/character/calendar_window_icon.png", nil, nil, nil, true)
+    GW.CreateFrameHeaderWithBody(CalendarFrame, GW.L["Calendar"], "Interface/AddOns/GW2_UI/textures/character/calendar_window_icon.png", nil, nil, nil, true)
     CalendarFrameHeader:SetFrameLevel(0)
+    -- the upper half of the header sits above the frame, it has to drag the window too
+    CalendarFrame:SetHitRectInsets(0, 0, -32, 0)
+    CalendarFrame:SetClampedToScreen(true)
+    CalendarFrame:SetClampRectInsets(0, 0, 32, 0)
+    GW.MakeFrameMovable(CalendarFrame, nil, "calendar", true)
     CalendarFrame.FilterButton:GwHandleDropDownBox(nil, true, nil, 85)
-    CalendarFrame.FilterButton:SetPoint("TOPRIGHT", CalendarFrame, "TOPRIGHT", -4, -34)
+    CalendarFrame.FilterButton:ClearAllPoints()
+    CalendarFrame.FilterButton:SetPoint("RIGHT", CalendarCloseButton, "LEFT", -8, 0)
     CalendarFrameModalOverlay:SetAlpha(0.25)
 
     CalendarMonthName:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.BigHeader)

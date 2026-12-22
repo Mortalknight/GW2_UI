@@ -89,7 +89,7 @@ end
 --[[
     What the tooltip of an equipped item says about it, read from its typed lines:
         iLvl, itemLevelColors {r, g, b}, enchantText, enchantTextShort2, enchantColors {r, g, b},
-        gems (gem icons, or the empty socket art), isSetItem
+        gems (gem icons, or the empty socket art)
     "tooSoon" while the item data is still on its way; an empty slot gives an empty table.
 ]]
 local function GetGearSlotInfo(unit, slot, itemLink)
@@ -128,14 +128,11 @@ local function GetGearSlotInfo(unit, slot, itemLink)
     end
 
     -- classic style tooltips name no item level, the link knows it, the quality gives the color
-    if link then
-        local _, _, quality, _, _, _, _, _, _, _, _, _, _, _, _, setID = C_Item.GetItemInfo(link)
-        slotInfo.isSetItem = setID ~= nil
-        if not slotInfo.iLvl then
-            slotInfo.iLvl = C_Item.GetDetailedItemLevelInfo(link)
-            if quality then
-                slotInfo.itemLevelColors[1], slotInfo.itemLevelColors[2], slotInfo.itemLevelColors[3] = C_Item.GetItemQualityColor(quality)
-            end
+    if link and not slotInfo.iLvl then
+        local quality = select(3, C_Item.GetItemInfo(link))
+        slotInfo.iLvl = C_Item.GetDetailedItemLevelInfo(link)
+        if quality then
+            slotInfo.itemLevelColors[1], slotInfo.itemLevelColors[2], slotInfo.itemLevelColors[3] = C_Item.GetItemQualityColor(quality)
         end
     end
 
