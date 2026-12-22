@@ -438,8 +438,18 @@ local function MakeMovable(frame)
     mover:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 0, -20)
     mover:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", 0, -20)
     mover:RegisterForDrag("LeftButton")
-    mover:SetScript("OnDragStart", function(self) self:GetParent():StartMoving() end)
-    mover:SetScript("OnDragStop", function(self) self:GetParent():StopMovingOrSizing() end)
+    local function StopMoving(self)
+        if InCombatLockdown() then return end
+        self:UnregisterEvent("PLAYER_REGEN_DISABLED")
+        frame:StopMovingOrSizing()
+    end
+    mover:SetScript("OnDragStart", function(self)
+        if InCombatLockdown() then return end
+        self:RegisterEvent("PLAYER_REGEN_DISABLED")
+        frame:StartMoving()
+    end)
+    mover:SetScript("OnDragStop", StopMoving)
+    mover:SetScript("OnEvent", StopMoving)
 
     frame:SetMovable(true)
     if InCombatLockdown() then

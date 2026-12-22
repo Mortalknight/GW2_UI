@@ -78,6 +78,9 @@ local function SkinSlots()
             slot.itemlevel:SetTextColor(GW.Colors.FallbackWhite:GetRGB())
             slot.itemlevel:SetJustifyH("LEFT")
             slot.itemlevel:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "THINOUTLINE")
+
+            GW.PaperDollEquipment.CreateItemSetGlow(slot, slot:GetWidth(), InspectPaperDollFrame)
+            slot:StopSetIndicatorAnimation()
         end
     end
 
@@ -86,11 +89,21 @@ local function SkinSlots()
         if not button.itemlevel then return end
         local unit = InspectFrame.unit
         local itemLink = unit and GetInventoryItemLink(unit, button:GetID())
+        button.gwSetLink = itemLink
         if itemLink then
             GW.SetItemLevel(button, GetInventoryItemQuality(unit, button:GetID()), itemLink)
+            GW.ContinueOnItemLoad(Item:CreateFromItemLink(itemLink), function()
+                if button.gwSetLink ~= itemLink then return end
+                if button:IsVisible() and GW.settings.windows.character.itemInfo and GW.PaperDollEquipment.IsSetItem(itemLink) then
+                    button:StartSetIndicatorAnimation()
+                else
+                    button:StopSetIndicatorAnimation()
+                end
+            end)
         else
             button.itemlevel:SetText("")
             button.__gwLastItemLink = nil
+            button:StopSetIndicatorAnimation()
         end
     end)
 end

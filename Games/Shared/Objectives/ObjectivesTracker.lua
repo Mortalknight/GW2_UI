@@ -416,6 +416,8 @@ local function Header_OnMouseWheel(_, delta)
     scrollFrame:GetScript("OnMouseWheel")(scrollFrame, delta)
 end
 
+local HEADER_ICON_OVERHANG = 3
+
 -- the header of the container at the top of the view moves into a slot above the scroll frame and the scroll frame
 -- starts below it, so nothing scrolls under the header
 local function SetStuckHeader(scrollFrame, stuck)
@@ -440,7 +442,8 @@ local function SetStuckHeader(scrollFrame, stuck)
         end
     end
 
-    local inset = stuck and GetHeaderInset(stuck) or 0
+    -- the header icon is taller than its header, without a stuck header the view starts above it so its tip is not cut off
+    local inset = stuck and GetHeaderInset(stuck) or -ToPixels(HEADER_ICON_OVERHANG)
     if inset ~= scrollFrame.gwStickyInset then
         scrollFrame.gwStickyInset = inset
         scrollFrame:SetPoint("TOPRIGHT", slotTop, "BOTTOMRIGHT", 0, -inset)

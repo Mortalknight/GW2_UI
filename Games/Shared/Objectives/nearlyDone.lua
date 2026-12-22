@@ -81,9 +81,20 @@ function GwObjectivesNearlyDoneContainerMixin:UpdateLayout()
     local shownIndex = 1
     local hidden = GW.private.hiddenNearlyDoneAchievements
 
+    self.numHidden = 0
     self.header:Hide()
 
     if GW.settings.objectives.nearlyDone then
+        for id in pairs(hidden) do
+            if select(4, GetAchievementInfo(id)) then
+                hidden[id] = nil
+            elseif not IsTracked(id) then
+                self.numHidden = self.numHidden + 1
+            end
+        end
+        self.header:SetShown(self.numHidden > 0)
+        self.header.title:SetText(GW.L["Nearly Done"] .. (self.numHidden > 0 and GW.Colors.SkinColors.Disabled:WrapTextInColorCode(format(" (" .. GW.L["%d hidden"] .. ")", self.numHidden)) or ""))
+
         for _, id in ipairs(GW.private.nearlyDoneCandidates) do
             if shownIndex > MAX_SHOWN then break end
 
@@ -234,6 +245,21 @@ function GwObjectivesNearlyDoneContainerMixin:BlockOnClick(mouseButton)
     end
 end
 
+function GwObjectivesNearlyDoneContainerMixin:HeaderOnMouseDown(mouseButton)
+    if mouseButton ~= "RightButton" or self.numHidden == 0 then
+        self:ToggleCollapsed()
+        return
+    end
+    MenuUtil.CreateContextMenu(self.header, function(_, rootDescription)
+        rootDescription:SetMinimumWidth(1)
+        GW.CreateMenuTitle(rootDescription, GW.L["Nearly Done"])
+        rootDescription:CreateButton(GW.L["Show hidden achievements again"], function()
+            wipe(GW.private.hiddenNearlyDoneAchievements)
+            self:UpdateLayout()
+        end)
+    end)
+end
+
 function GwObjectivesNearlyDoneContainerMixin:InitModule()
     self:RegisterEvent("CRITERIA_UPDATE")
     self:RegisterEvent("ACHIEVEMENT_EARNED")
@@ -247,10 +273,15 @@ function GwObjectivesNearlyDoneContainerMixin:InitModule()
     self.header = CreateFrame("Button", nil, self, "GwQuestTrackerHeader")
     self.header.icon:SetTexCoord(0, 0.5, 0, 0.25)
     self.header.title:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Header, "SHADOW")
-    self.header.title:SetText(GW.L["Nearly Done"])
+    self.header:SetScript("OnEnter", function(header)
+        if self.numHidden == 0 then return end
+        GameTooltip:SetOwner(header, "ANCHOR_LEFT")
+        GameTooltip:SetText(GW.L["Right-click to show the hidden achievements again"])
+    end)
+    self.header:SetScript("OnLeave", GameTooltip_Hide)
 
     self.collapsed = false
-    self.header:SetScript("OnMouseDown", function() self:ToggleCollapsed() end) -- this way, otherwiese we have a wrong self at the function
+    self.header:SetScript("OnMouseDown", function(_, mouseButton) self:HeaderOnMouseDown(mouseButton) end) -- this way, otherwiese we have a wrong self at the function
     self.header.title:SetTextColor(GW.Colors.ObjectivesTypeColors[GW.Enum.ObjectivesNotificationType.Achievement]:GetRGB())
 
     self.scanFrame = CreateFrame("Frame")

@@ -116,7 +116,7 @@ GW.SettingsHubAreas = {
             {panel = "objectives_general", name = L["Quest Frame"], filter = Headers(L["Quest Frame"])},
             {panel = "hud_questing"},
         },
-        top = {{"minimap.enabled", MINIMAP_LABEL or MINIMAP_ZOOM}, {"objectives.enabled", L["Tracker"]}, {"immersiveQuesting.enabled", L["Immersive Questing"]}, "minimap.coords.enabled", "minimap.size", "objectives.compactMode", "objectives.nearlyDone"},
+        top = {{"minimap.enabled", MINIMAP_LABEL or MINIMAP_ZOOM}, {"objectives.enabled", L["Tracker"]}, {"immersiveQuesting.enabled", L["Immersive Questing"]}, "minimap.coords.enabled", "minimap.size", "objectives.compactMode"},
     },
     {
         name = L["World Events"],

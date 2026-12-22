@@ -84,7 +84,7 @@ local function HandleSocialCard(card)
     if card.PartyButton then
         card.PartyButton:HookScript("OnLeave", function()
             local onEnter = card:GetScript("OnEnter")
-            if onEnter and card:IsMouseOver() then
+            if onEnter and card:IsVisible() and card:IsMouseOver() then
                 onEnter(card)
             end
         end)

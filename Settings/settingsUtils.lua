@@ -494,7 +494,8 @@ function PanelMixin:AddOptionSortableList(name, desc, values)
     opt.optionsNames = values.optionNames or values.optionsNames
     opt.entryHeight = values.entryHeight or 24
     opt.maxVisibleRows = values.maxVisibleRows
-    -- optional {get = function(value) -> bool, set = function(value, enabled)}: a checkbox per row
+    -- optional {get = function(value) -> bool, set = function(value, enabled), keys = {[value] = true}}: a checkbox per row,
+    -- with keys only on these rows
     opt.toggle = values.toggle
     opt.resetFunc = values.resetFunc
 
@@ -1489,7 +1490,9 @@ local function RefreshListOption(of, v)
         row.label:SetText(labels[values[i]] or tostring(values[i]))
         row.label:SetTextColor(unpack(listTextColor))
         if row.toggle then
-            local enabled = v.toggle.get(values[i]) and true or false
+            local hasToggle = not v.toggle.keys or v.toggle.keys[values[i]] ~= nil
+            local enabled = not hasToggle or v.toggle.get(values[i]) and true or false
+            row.toggle:SetShown(hasToggle)
             row.toggle:SetChecked(enabled)
             row.toggle:SetEnabled(listEnabled)
             row.label:SetAlpha(enabled and 1 or 0.5)

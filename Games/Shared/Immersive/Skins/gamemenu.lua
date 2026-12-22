@@ -67,6 +67,7 @@ local function styleButtonOnce(b)
     b:SetNormalTexture("Interface/AddOns/GW2_UI/textures/uistuff/mainmenubutton.png")
     b:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/uistuff/mainmenubutton.png")
     b:GetHighlightTexture():SetBlendMode("ADD")
+    b:GetHighlightTexture():SetTexCoord(0, 1, 0, 1)
 
     if b.GetFontString and b:GetFontString() then
         local fontString = b:GetFontString()

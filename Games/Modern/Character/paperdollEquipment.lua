@@ -198,10 +198,10 @@ end
 
 ---------- equipment slots ----------
 
-local function IsSetItem(slot)
-    local link = GetInventoryItemLink("player", slot)
+local function IsSetItem(link)
     return link and select(16, C_Item.GetItemInfo(link)) ~= nil
 end
+PDE.IsSetItem = IsSetItem
 
 local function UpdateItemSlot(self)
     local slot = self:GetID()
@@ -239,7 +239,7 @@ local function UpdateItemSlot(self)
 
     SetItemButtonQuality(self, GetInventoryItemQuality("player", slot))
 
-    if self:IsVisible() and GW.settings.windows.character.itemInfo and IsSetItem(slot) then
+    if self:IsVisible() and GW.settings.windows.character.itemInfo and IsSetItem(GetInventoryItemLink("player", slot)) then
         self:StartSetIndicatorAnimation()
     else
         self:StopSetIndicatorAnimation()
@@ -453,6 +453,7 @@ local function CreateItemSetGlow(slot, size, parent)
         slot:StopSetIndicatorAnimation()
     end)
 end
+PDE.CreateItemSetGlow = CreateItemSetGlow
 
 local function GrabDefaultSlots(slot, anchor, parent, size)
     slot:ClearAllPoints()
