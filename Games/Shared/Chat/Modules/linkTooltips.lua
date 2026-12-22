@@ -10,7 +10,7 @@ local TOOLTIP_LINKS = {
 local tooltipOwner
 
 local function OnHyperlinkEnter(chatFrame, link)
-    if GW.IsSecretValue(link) or not GW.settings.chat.hyperlinkTooltip or InCombatLockdown() then
+    if GW.IsSecretValue(link) or not GW.settings.chat.hyperlinkTooltip then
         return
     end
     if TOOLTIP_LINKS[strmatch(link, "^[^:]+")] then
