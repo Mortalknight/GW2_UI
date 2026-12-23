@@ -15,6 +15,7 @@ local TILE_W, TILE_H, TILE_GAP = 195, 72, 10
 local TILE_TEXTURE = "Interface/AddOns/GW2_UI/textures/uistuff/settingshub/tile.png"
 local HOLIDAY_DECOR = {[141] = "winterveil", [181] = "noblegarden", [321] = "harvestfestival", [324] = "hallowsend", [327] = "lunarfestival", [335] = "love", [341] = "midsummer", [423] = "love"}
 local GRID_W = 4 * TILE_W + 3 * TILE_GAP
+local tabWidgets = {}
 
 local function IsHeader(opt)
     return opt.optionType == "header" or opt.optionType == "subHeader"
@@ -234,10 +235,11 @@ local function GetExtent(_, item)
     return S.GetPackedRowExtent(item)
 end
 
-local function AddPackedRows(dp, opts, skipHeader)
+-- a section leaves out the header with its own name and the options of the other tabs
+local function AddPackedRows(dp, opts, section)
     local list = {}
     for _, opt in ipairs(opts) do
-        if not (IsHeader(opt) and opt.name == skipHeader) then
+        if not section or not (IsHeader(opt) and opt.name == section.name) and (not opt.tab or opt.tab == opt.gwPanel.shownTab) then
             tinsert(list, opt)
         end
     end
@@ -308,7 +310,7 @@ local function ShowSection(section, keepScroll)
         SetContentTitle(hub.area.name, L["Most important"])
         ShowRows(dp, opts)
     else
-        AddPackedRows(dp, section.opts, section.name)
+        AddPackedRows(dp, section.opts, section)
         SetContentTitle(hub.area.name, section.name)
         ShowRows(dp, section.opts)
     end
@@ -332,7 +334,7 @@ local function Search(text, keepScroll)
             local hits = {}
             for _, opt in ipairs(section.opts) do
                 opt.gwSearchText = opt.gwSearchText or strjoin("\n", S.Norm(opt.name), S.Norm(opt.groupHeaderName), S.Norm(opt.desc))
-                if not IsHeader(opt) and opt.gwSearchText:find(q, 1, true) then
+                if not IsHeader(opt) and opt.optionType ~= "tabs" and opt.gwSearchText:find(q, 1, true) then
                     tinsert(hits, opt)
                     tinsert(all, opt)
                 end
@@ -528,6 +530,9 @@ function GW.RefreshSettingsHub()
             ShowSection(hub.section, true)
         end
     end
+    for _, of in ipairs(tabWidgets) do
+        if of:IsVisible() then of.RefreshTabs() end
+    end
     UpdatePreviewButton()
     hub.UpdateReloadHint()
 end
@@ -667,6 +672,60 @@ local function CreateChip(parent, text, onClick, height)
     chip.name:SetPoint("CENTER")
     chip:SetSize(chip.name:GetUnboundedStringWidth() + 20, height or 24)
     return chip
+end
+
+local function ApplyTabToAll(opt)
+    local panel, shown = opt.gwPanel, opt.gwPanel.shownTab
+    GW.ShowPopup({text = format(L["Apply the settings of '%s' to all?"], opt.name .. " " .. opt.optionsNames[tIndexOf(opt.optionsList, shown)]), OnAccept = function()
+        for _, other in ipairs(panel.gwOptions) do
+            if other.tab and other.tab ~= shown and other.optionName then
+                GW.updateSettingsFrameSettingsValue(other.optionName, GW.GetSetting((other.optionName:gsub(other.tab, shown))), true)
+            end
+        end
+        opt.applyToAll()
+    end})
+end
+
+function GW.CreateSettingsTabs(of, opt)
+    of.title:SetPoint("TOPLEFT", 5, -6)
+
+    local tabs = {}
+    for i, key in ipairs(opt.optionsList) do
+        local tab = CreateChip(of, opt.optionsNames[i], function()
+            opt.gwPanel.shownTab = key
+            ShowSection(hub.section, true)
+        end)
+        tab:SetWidth(44)
+        tab:SetPoint("TOPRIGHT", (i - #opt.optionsList) * 50 - 10, 0)
+        tab.hover:SetVertexColor(GW.Colors.FallbackWhite:GetRGB())
+        tabs[key] = tab
+    end
+
+    local preview = CreateFrame("Frame", nil, of)
+    preview:SetSize(535, 136)
+    preview:SetPoint("TOPLEFT", 5, -32)
+    preview.bg = preview:CreateTexture(nil, "BACKGROUND")
+    preview.bg:SetAllPoints()
+    preview.bg:SetColorTexture(GW.Colors.SkinColors.Chip:GetRGBA())
+
+    if opt.applyToAll then
+        local apply = CreateFrame("Button", nil, preview, "GwStandardButton")
+        apply:SetText(L["Apply to all"])
+        apply:SetSize(apply:GetFontString():GetStringWidth() + 24, 22)
+        apply:SetPoint("BOTTOMRIGHT", -8, 8)
+        apply:SetScript("OnClick", function() ApplyTabToAll(opt) end)
+        apply:GwSkinPassiveButton(GW.Colors.TextColors.LightHeader)
+        of.applyButton = apply
+    end
+
+    of.RefreshTabs = function()
+        for key, tab in pairs(tabs) do
+            SetTileActive(tab, key == opt.gwPanel.shownTab)
+        end
+        opt.preview(preview, opt.gwPanel.shownTab)
+    end
+    of:SetScript("OnShow", of.RefreshTabs)
+    tinsert(tabWidgets, of)
 end
 
 local function CreateBackChip(parent, onClick)

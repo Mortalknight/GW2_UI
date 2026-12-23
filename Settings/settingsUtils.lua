@@ -359,6 +359,7 @@ local function CreateOption(optionType, panel, name, desc, values)
         groupHeaderName = values.groupHeaderName,
         group = values.group, -- groups options visually (extra spacing) without rendering a header
         startsGroup = values.startsGroup, -- forces the group spacing before this option
+        tab = values.tab, -- only shown while this tab of the panel is selected (AddOptionTabs)
         isVisible = values.isVisible, -- predicate re-checked on every settings change
         isPrivateSetting = values.isPrivateSetting, -- forbidden for addons
         optionUpdateFunc = values.optionUpdateFunc,
@@ -470,6 +471,24 @@ function PanelMixin:AddOptionTagDesigner(name, desc, values)
     if not opt then return end
 
     opt.target = values.target
+
+    return opt
+end
+
+-- one page for several equal frames: a row of tabs with a preview, the options with a tab value only show while theirs
+-- is selected.
+--   optionsList, optionNames: the tabs, a key is the part of the setting names that differs between the frames
+--   preview(frame, key): draws the selected tab, also runs after every settings change
+--   applyToAll(): optional, adds a button that copies the settings of the selected tab to the others, runs afterwards
+function PanelMixin:AddOptionTabs(name, values)
+    local opt = CreateOption("tabs", self, name, nil, values)
+    if not opt then return end
+
+    opt.optionsList = values.optionsList
+    opt.optionsNames = values.optionNames
+    opt.preview = values.preview
+    opt.applyToAll = values.applyToAll
+    self.shownTab = values.optionsList[1]
 
     return opt
 end
@@ -695,6 +714,8 @@ local function setDependenciesOption(of, SetEnable, deactivateColor, overrideCol
             of.disabledBlocker:EnableMouse(true)
         end
         of.disabledBlocker:SetShown(not enabled)
+    elseif type == "tabs" and of.applyButton then
+        of.applyButton:SetEnabled(enabled and (overrideColor or not deactivateColor))
     end
 end
 
@@ -2310,6 +2331,9 @@ local function SettingsInitOptionWidget(of, v)
         of:SetScript("OnEnter", nil)
         of:SetScript("OnLeave", nil)
         GW.CreateTagDesigner(of, v.target, v.desc)
+    elseif v.optionType == "tabs" then
+        of:SetScript("OnEnter", nil)
+        GW.CreateSettingsTabs(of, v)
     end
 end
 GW.SettingsInitOptionWidget = SettingsInitOptionWidget

@@ -211,26 +211,36 @@ local function UpdateEmptySlot(btn)
     btn.gw_EmptySlot:SetShown(usable and not btn:GetAttribute("statehidden") and not GW.settings.actionbars.hideEmptySlots and not btn:IsShown())
 end
 
+-- columns and rows of an extra bar, the settings preview uses them too
+function GW.GetMultibarSize(settings)
+    local count = settings.numButtons
+    local rows = math.ceil(count / settings.ButtonsPerRow)
+    return settings.orientation == "VERTICAL" and math.ceil(count / rows) or math.min(count, settings.ButtonsPerRow), rows
+end
+
+function GW.GetMultibarCell(settings, i)
+    local _, rows = GW.GetMultibarSize(settings)
+    local column, row = (i - 1) % settings.ButtonsPerRow, math.floor((i - 1) / settings.ButtonsPerRow)
+    if settings.orientation == "VERTICAL" then
+        column, row = math.floor((i - 1) / rows), (i - 1) % rows
+    end
+    return column, settings.invert and rows - 1 - row or row
+end
+
 function GW.LayoutMultibar(bar)
     local settings = GW.settings.actionbars.bars[bar.originalBarName]
     local step = settings.size + GW.settings.actionbars.multibarMargin
-    local perRow, count = settings.ButtonsPerRow, settings.numButtons
-    local rows = math.ceil(count / perRow)
-    local vertical = settings.orientation == "VERTICAL"
-    local columns = vertical and math.ceil(count / rows) or math.min(count, perRow)
+    local columns, rows = GW.GetMultibarSize(settings)
 
     for i, btn in ipairs(bar.gw_Buttons) do
-        local column, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
-        if vertical then
-            column, row = math.floor((i - 1) / rows), (i - 1) % rows
-        end
+        local column, row = GW.GetMultibarCell(settings, i)
         btn.gwX = column * step
-        btn.gwY = (settings.invert and rows - 1 - row or row) * step
+        btn.gwY = row * step
         btn:ClearAllPoints()
         btn:SetPoint("TOPLEFT", bar, "TOPLEFT", btn.gwX, -btn.gwY)
 
         -- blizzard keeps buttons with this attribute hidden, the secure show and hide set it
-        local hidden = i > count
+        local hidden = i > settings.numButtons
         if hidden ~= (btn:GetAttribute("statehidden") == true) then
             if hidden or i <= btn.bar.numButtonsShowable and (btn:HasAction() or btn:GetShowGrid()) then
                 GW.SetSecureShown(btn, not hidden)

@@ -28,6 +28,7 @@ local optionTypes = {
     subHeader   = {template = "GwOptionBoxSubHeader", frame = "Frame", newLine = true},
     note        = {template = "GwOptionBoxNote", frame = "Frame", newLine = true},
     tagDesigner = {template = "GwOptionBoxTagDesignerTmpl", frame = "Frame", newLine = true},
+    tabs        = {template = "GwOptionBoxTagDesignerTmpl", frame = "Frame", newLine = true},
 }
 
 -- =========================
@@ -89,6 +90,10 @@ local function GetOptionRowExtent(opt)
         local visibleRows = tonumber(opt.maxVisibleRows) or 5
 
         return math.max(DEFAULT_ROW_EXTENT, ROW_PAD_Y * 2 + 30 + (visibleRows * entryHeight))
+    end
+
+    if opt and opt.optionType == "tabs" then
+        return ROW_PAD_Y * 2 + 168
     end
 
     if opt and opt.optionType == "tagDesigner" then
@@ -227,7 +232,7 @@ end
 -- =========================
 -- New marker: an option is new until its page was open once
 -- =========================
-local NEVER_NEW = {header = true, subHeader = true, note = true}
+local NEVER_NEW = {header = true, subHeader = true, note = true, tabs = true}
 
 local NEW_SIGN_SPACE = [[|TInterface\Common\spacer:14:14|t]]
 
@@ -337,7 +342,7 @@ CreateOrGetOptionWidget = function(opt)
 
     -- subtle hover feedback on every interactive row (master toggles have their own)
     if not of.isMasterToggle and opt.optionType ~= "header" and opt.optionType ~= "subHeader" and opt.optionType ~= "note"
-        and opt.optionType ~= "tagDesigner" then
+        and opt.optionType ~= "tagDesigner" and opt.optionType ~= "tabs" then
         local hover = of:CreateTexture(nil, "BACKGROUND")
         hover:SetAlpha(0)
         hover:SetAllPoints(of)
