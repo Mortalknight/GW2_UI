@@ -130,7 +130,7 @@ local function Create_Tags()
     AddTag("GW2:healthColor", HEALTH_EVENTS .. " UNIT_MAXHEALTH", function(unit, realUnit)
         unit = realUnit or unit
         if healthColorCurve then
-            return "|c" .. C_ColorUtil.GenerateTextColorCode(UnitHealthPercent(unit, true, healthColorCurve))
+            return "|c" .. C_ColorUtil.GenerateTextColorCode(GW.GetHealthCurveColor(unit, true, healthColorCurve))
         end
         local healthMax = UnitHealthMax(unit)
         local percent = healthMax > 0 and UnitHealth(unit) / healthMax or 0

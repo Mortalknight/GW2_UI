@@ -7,14 +7,14 @@ local GetPetHappinessInfo = not GW.Retail and (C_PetInfo and C_PetInfo.GetPetHap
 local HEALTH_COLOR = GW.globalDefault.profile.unitframes.reactionColors.Hostile
 local MEND_PET, REVIVE_PET, CALL_PET = 136, 982, 883
 
--- 1 below half health and 0 above, so the secret health of the modern clients never reaches lua
+-- alpha 1 below half health and 0 above, so the secret health of the modern clients never reaches lua
 local lowHealthCurve
 if C_CurveUtil and UnitHealthPercent then
-    lowHealthCurve = C_CurveUtil.CreateCurve()
+    lowHealthCurve = C_CurveUtil.CreateColorCurve()
     lowHealthCurve:SetType(Enum.LuaCurveType.Step)
-    lowHealthCurve:AddPoint(0, 1)
-    lowHealthCurve:AddPoint(0.5, 0)
-    lowHealthCurve:AddPoint(1, 0)
+    lowHealthCurve:AddPoint(0, CreateColor(1, 1, 1, 1))
+    lowHealthCurve:AddPoint(0.5, CreateColor(1, 1, 1, 0))
+    lowHealthCurve:AddPoint(1, CreateColor(1, 1, 1, 0))
 end
 
 local petStateSprite = {
@@ -281,7 +281,7 @@ function GwPlayerPetFrameMixin:UpdateHints()
     if canMend then
         local visible
         if lowHealthCurve then
-            visible = UnitHealthPercent("pet", false, lowHealthCurve)
+            visible = GW.GetHealthCurveColor("pet", false, lowHealthCurve).a
         else
             local healthMax = UnitHealthMax("pet")
             visible = healthMax > 0 and UnitHealth("pet") / healthMax < 0.5 and 1 or 0

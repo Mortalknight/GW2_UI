@@ -279,7 +279,10 @@ local function BuildMenu(_, root)
     statusMenu:CreateButton(colors.Available:WrapTextInColorCode(AVAILABLE), SetChatStatus)
     statusMenu:CreateButton(colors.Away:WrapTextInColorCode(AFK), SetChatStatus, "AFK")
     statusMenu:CreateButton(colors.Busy:WrapTextInColorCode(GW.Social.BUSY_TEXT), SetChatStatus, "DND")
-    root:CreateButton(BN_BROADCAST_TOOLTIP, ShowBroadcastPopup)
+    -- 12.2 removes the broadcast, SetCustomMessage stays there as an empty function
+    if FriendsFrameBattlenetFrame and FriendsFrameBattlenetFrame.BroadcastFrame then
+        root:CreateButton(BN_BROADCAST_TOOLTIP, ShowBroadcastPopup)
+    end
 
     for _, info in ipairs(GetOnlineFriends()) do
         local label = FormatCharacter(info.level, info.name, info.className)

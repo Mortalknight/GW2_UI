@@ -453,6 +453,8 @@ function GW.SkinFriendList()
     FriendsFrameSendMessageButton:GwSkinButton(false, true)
     hooksecurefunc("FriendsFrame_UpdateFriendButton", UpdateFriendButton)
 
+    local broadcastFrame = FriendsFrameBattlenetFrame.BroadcastFrame -- removed with 12.2
+
     --View Friends BN Frame
     local button = CreateFrame("Button", nil, FriendsFrameBattlenetFrame)
     button:SetAllPoints()
@@ -486,7 +488,9 @@ function GW.SkinFriendList()
         FriendsFrameBattlenetFrame.ContactsMenuButton.gw2Arrow:SetPoint("CENTER")
         FriendsFrameBattlenetFrame.ContactsMenuButton.gw2Arrow:SetSize(28, 28)
 
-        button:SetScript("OnClick", function() FriendsFrameBattlenetFrame.BroadcastFrame:ToggleFrame() end)
+        if broadcastFrame then
+            button:SetScript("OnClick", function() broadcastFrame:ToggleFrame() end)
+        end
     elseif GW.TBC or GW.Wrath then
         FriendsFriendsSendRequestButton:GwSkinButton(false, true)
         FriendsFriendsCloseButton:GwSkinButton(false, true)
@@ -528,15 +532,17 @@ function GW.SkinFriendList()
         end
     end)
 
-    FriendsFrameBattlenetFrame.BroadcastFrame:GwStripTextures()
-    FriendsFrameBattlenetFrame.BroadcastFrame:GwCreateBackdrop(GW.BackdropTemplates.Default)
-    FriendsFrameBattlenetFrame.BroadcastFrame:ClearAllPoints()
-    FriendsFrameBattlenetFrame.BroadcastFrame:SetPoint("TOPLEFT", FriendsFrame.gwHeader, "BOTTOMRIGHT", 45, 1)
-    if GW.isModern then
-        FriendsFrameBattlenetFrame.BroadcastFrame.EditBox:GwStripTextures()
-        GW.SkinEditBox(FriendsFrameBattlenetFrame.BroadcastFrame.EditBox)
-        FriendsFrameBattlenetFrame.BroadcastFrame.UpdateButton:GwSkinButton(false, true)
-        FriendsFrameBattlenetFrame.BroadcastFrame.CancelButton:GwSkinButton(false, true)
+    if broadcastFrame then
+        broadcastFrame:GwStripTextures()
+        broadcastFrame:GwCreateBackdrop(GW.BackdropTemplates.Default)
+        broadcastFrame:ClearAllPoints()
+        broadcastFrame:SetPoint("TOPLEFT", FriendsFrame.gwHeader, "BOTTOMRIGHT", 45, 1)
+    end
+    if GW.isModern and broadcastFrame then
+        broadcastFrame.EditBox:GwStripTextures()
+        GW.SkinEditBox(broadcastFrame.EditBox)
+        broadcastFrame.UpdateButton:GwSkinButton(false, true)
+        broadcastFrame.CancelButton:GwSkinButton(false, true)
     elseif GW.TBC or GW.Wrath then
         FriendsFrameBattlenetFrame.BroadcastButton:GwKill()
         FriendsFrameBattlenetFrameScrollFrame:GwStripTextures()

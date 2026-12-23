@@ -233,8 +233,8 @@ local function combatHealthStateModern(self)
     end
 
     if not UnitIsDeadOrGhost("player") then
-        local colorOne = UnitHealthPercent("player", true, curveOne)
-        local colorTwo = UnitHealthPercent("player", true, curveTwo)
+        local colorOne = GW.GetHealthCurveColor("player", true, curveOne)
+        local colorTwo = GW.GetHealthCurveColor("player", true, curveTwo)
 
         self.actionBarHud.Left:SetVertexColor(colorOne:GetRGB())
         self.actionBarHud.Right:SetVertexColor(colorOne:GetRGB())

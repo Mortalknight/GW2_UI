@@ -235,7 +235,21 @@ do
     end
 
     function GW.UnitIsUnitSecret(unit1, unit2)
-        return (not CanCompareUnitTokens or CanCompareUnitTokens(unit1, unit2)) and UnitIsUnit(unit1, unit2)
+        local isUnit = (not CanCompareUnitTokens or CanCompareUnitTokens(unit1, unit2)) and UnitIsUnit(unit1, unit2)
+        -- 12.2: SetAlphaFromBoolean refuses a secret without the toggle capability
+        if hasanysecretcaps and GW.IsSecretValue(isUnit) and not hasanysecretcaps(isUnit, Enum.SecretCapability.Toggle) then
+            return false
+        end
+        return isUnit
+    end
+
+    -- 12.2: only Evaluate returns a secret that may be used as a color, older clients refuse secrets there
+    -- TODO: keep only the Evaluate way once 12.2 and forever 1.60.2 are live
+    function GW.GetHealthCurveColor(unit, usePredicted, curve)
+        if Enum.SecretCapability then
+            return curve:Evaluate(UnitHealthPercent(unit, usePredicted))
+        end
+        return UnitHealthPercent(unit, usePredicted, curve)
     end
 
     function GW.UnitNotUnit(unit1, unit2) -- nil means blocked

@@ -314,8 +314,6 @@ function GW.SkinSocialUIFriendList()
     button.hover.g = FRIENDS_BNET_BACKGROUND_COLOR.g
     button.hover.b = FRIENDS_BNET_BACKGROUND_COLOR.b
 
-    button:SetScript("OnClick", function() BNetBar.BattleNetMenuButton:SocialUIRequestToggleSideWindow(SocialUISideWindowType.BattleNetBroadcastFrame) end)
-
     BNetBar.PersonalBattleTagDisplay.DisplayText:SetParent(button)
     BNetBar.PersonalBattleTagDisplay.DisplayText:SetDrawLayer("OVERLAY", 7)
     if BNetBar.PersonalBattleTagDisplay.CopyBattleTagToClipboardButton then
@@ -329,16 +327,20 @@ function GW.SkinSocialUIFriendList()
     FriendsFriendsFrame.SendRequestButton:GwSkinButton(false, true)
     FriendsFriendsFrame.CloseButton:GwSkinButton(false, true)
 
+    -- removed with 12.2
     local broadcastFrame = SocialUIFrame.BattleNetBroadcastFrame
-    broadcastFrame:GwStripTextures()
-    broadcastFrame:GwCreateBackdrop(GW.BackdropTemplates.Default)
-    broadcastFrame:ClearAllPoints()
-    broadcastFrame:SetPoint("TOPLEFT", SocialUIFrame.gwHeader, "BOTTOMRIGHT", 45, 1)
-    broadcastFrame.EditBox:GwStripTextures()
-    GW.SkinEditBox(broadcastFrame.EditBox)
-    broadcastFrame.UpdateButton:GwSkinButton(false, true)
-    broadcastFrame.CancelButton:GwSkinButton(false, true)
-    broadcastFrame.CancelButton:GwSkinNegativeButton()
+    if broadcastFrame then
+        button:SetScript("OnClick", function() BNetBar.BattleNetMenuButton:SocialUIRequestToggleSideWindow(SocialUISideWindowType.BattleNetBroadcastFrame) end)
+        broadcastFrame:GwStripTextures()
+        broadcastFrame:GwCreateBackdrop(GW.BackdropTemplates.Default)
+        broadcastFrame:ClearAllPoints()
+        broadcastFrame:SetPoint("TOPLEFT", SocialUIFrame.gwHeader, "BOTTOMRIGHT", 45, 1)
+        broadcastFrame.EditBox:GwStripTextures()
+        GW.SkinEditBox(broadcastFrame.EditBox)
+        broadcastFrame.UpdateButton:GwSkinButton(false, true)
+        broadcastFrame.CancelButton:GwSkinButton(false, true)
+        broadcastFrame.CancelButton:GwSkinNegativeButton()
+    end
 
     GW.SkinAddFriendFrame()
 end

@@ -8,11 +8,11 @@ local loaded = false
 local TICK_DELAY = 2.025 -- the average tick is slightly over 2 seconds
 local MP5_DELAY = 5
 
--- 1 below full power and 0 at full, so the secret power value never reaches lua
-local fullPowerCurve = C_CurveUtil.CreateCurve()
+-- alpha 1 below full power and 0 at full, so the secret power value never reaches lua
+local fullPowerCurve = C_CurveUtil.CreateColorCurve()
 fullPowerCurve:SetType(Enum.LuaCurveType.Step)
-fullPowerCurve:AddPoint(0, 1)
-fullPowerCurve:AddPoint(1, 0)
+fullPowerCurve:AddPoint(0, CreateColor(1, 1, 1, 1))
+fullPowerCurve:AddPoint(1, CreateColor(1, 1, 1, 0))
 
 -- moves the last tick to the latest point of the tick cycle
 local function SyncTickTime(self, now)
@@ -33,7 +33,12 @@ local function fsr_OnUpdate(self, elapsed)
 
     local alpha = 1
     if self.powerType == Enum.PowerType.Mana then
-        alpha = UnitPowerPercent("player", Enum.PowerType.Mana, true, fullPowerCurve)
+        -- TODO: keep only the Evaluate way once forever 1.60.2 is live
+        if Enum.SecretCapability then
+            alpha = fullPowerCurve:Evaluate(UnitPowerPercent("player", Enum.PowerType.Mana, true)).a
+        else
+            alpha = UnitPowerPercent("player", Enum.PowerType.Mana, true, fullPowerCurve).a
+        end
         if self.mp5DelayEnd and self.mp5DelayEnd < now then
             self.mp5DelayEnd = nil
             SyncTickTime(self, now)
