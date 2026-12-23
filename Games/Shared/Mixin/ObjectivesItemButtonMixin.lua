@@ -5,6 +5,22 @@ if GW.Classic then return end
 
 GwObjectivesItemButtonMixin = {}
 
+function GwObjectivesItemButtonMixin:SetItem(block)
+    if not block.questLogIndex then return false end
+    local link, item, charges, showWhenComplete = GetQuestLogSpecialItemInfo(block.questLogIndex)
+    local isComplete = GW.isModern and (block.questID and GW.QuestCache:Get(block.questID):IsComplete()) or block.isComplete
+    if not item or (isComplete and not showWhenComplete) then return false end
+
+    self.questLogIndex = block.questLogIndex
+    self.charges = charges
+    self.rangeTimer = -1
+    SetItemButtonTexture(self, item)
+    SetItemButtonCount(self, charges)
+    self:UpdateCooldown()
+    self:SetAttribute("item", link)
+    return true
+end
+
 function GwObjectivesItemButtonMixin:UpdateCooldown()
    local itemCooldown = self.Cooldown
 	local start, duration, enable = GetQuestLogSpecialItemCooldown(self.questLogIndex)

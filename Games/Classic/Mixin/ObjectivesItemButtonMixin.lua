@@ -4,6 +4,8 @@ local GW = select(2, ...)
 GwObjectivesItemButtonMixin = {}
 
 function GwObjectivesItemButtonMixin:SetItem(block)
+    if not block.sourceItemId or block.isComplete then return false end
+
     local validTexture
     local isFound = false
 

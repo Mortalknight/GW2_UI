@@ -808,7 +808,7 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
         GW.CombatQueue:Queue("update_tracker_scenario_spell", block.UpdateScenarioSpell, {block})
         if block.hasItem then
             block.fromContainerTopHeight = block.height
-            GW.CombatQueue:Queue("update_tracker_scenario_itembutton_position", block.UpdateObjectiveActionButtonPosition, {block})
+            GW.CombatQueue:Queue("update_tracker_scenario_itembutton_position", block.UpdateActionButtonPosition, {block})
         end
 
         for i = (block.numObjectives or 0) + 1, #block.objectiveBlocks do
@@ -1064,7 +1064,7 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
         block.fromContainerTopHeight = (timerBlock.timer:IsShown() and timerBlock.height or 0)
             + SCENARIO_ITEM_BUTTON_TOP_OFFSET
             + (CUSTOM_ROW_Y_OFFSET - (block.gwFirstRowYOffset or CUSTOM_ROW_Y_OFFSET))
-        GW.CombatQueue:Queue("update_tracker_scenario_itembutton_position", block.UpdateObjectiveActionButtonPosition, {block})
+        GW.CombatQueue:Queue("update_tracker_scenario_itembutton_position", block.UpdateActionButtonPosition, {block})
     end
 
     local intGWQuestTrackerHeight = 0

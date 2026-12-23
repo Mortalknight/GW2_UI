@@ -327,7 +327,7 @@ local function UpdateBlockInternal(self, parent, quest, questID, questLogIndex, 
 
     -- keyed: a nil key never dedups, and the queue drains only a few entries per tick —
     -- un-deduped bursts kept the item buttons stale for seconds
-    GW.CombatQueue:Queue("update_tracker_actionbutton_" .. parent:GetName() .. (self.index or 0), self.UpdateObjectiveActionButton, {self})
+    GW.CombatQueue:Queue("update_tracker_actionbutton_" .. parent:GetName() .. (self.index or 0), self.UpdateActionButton, {self})
 
     if numObjectives == 0 and GetMoney() >= quest.requiredMoney and not quest.startEvent then
         isComplete = true
@@ -649,7 +649,7 @@ function GwQuestLogMixin:UpdateLayout()
                             -- the log index feeds the item button, it shifts when other
                             -- quests come and go without our content changing
                             block.questLogIndex = questLogIndex
-                            GW.CombatQueue:Queue("update_tracker_actionbutton_" .. frameName .. block.index, block.UpdateObjectiveActionButton, {block})
+                            GW.CombatQueue:Queue("update_tracker_actionbutton_" .. frameName .. block.index, block.UpdateActionButton, {block})
                         end
                     else
                         block = self:GetBlock(counterQuest, colorKey)
@@ -657,14 +657,14 @@ function GwQuestLogMixin:UpdateLayout()
                         block:UpdateBlock(self, q, curQuestId, questLogIndex, signature)
                         block:Show()
                     end
-                    GW.CombatQueue:Queue("update_tracker_" .. frameName .. block.index, block.UpdateObjectiveActionButtonPosition, {block})
+                    GW.CombatQueue:Queue("update_tracker_" .. frameName .. block.index, block.UpdateActionButtonPosition, {block})
                 else
                     counterQuest = counterQuest + 1
                     local block = self.blocks and self.blocks[counterQuest]
                     if block then
                         block:Hide()
                         block.questLogIndex = 0
-                        GW.CombatQueue:Queue("update_tracker_" .. frameName .. counterQuest, block.UpdateObjectiveActionButton, {block})
+                        GW.CombatQueue:Queue("update_tracker_" .. frameName .. counterQuest, block.UpdateActionButton, {block})
                     end
                 end
             end
@@ -678,7 +678,7 @@ function GwQuestLogMixin:UpdateLayout()
         block.questID = nil
         block.questLogIndex = 0
         block:Hide()
-        GW.CombatQueue:Queue("update_tracker_itembutton_remove" .. frameName .. i, block.UpdateObjectiveActionButton, {block})
+        GW.CombatQueue:Queue("update_tracker_itembutton_remove" .. frameName .. i, block.UpdateActionButton, {block})
     end
 
     if counterQuest == 0 and self.type ~= GW.Enum.ObjectivesBlockType.Quests then
@@ -747,7 +747,7 @@ function GwQuestLogMixin:PartialUpdate(questID, added)
     self.header.title:SetText(GetContainerHeaderTitle(self, zone) .. headerCounterText)
 
     if block and block.hasItem then
-        GW.CombatQueue:Queue("update_tracker_quest_itembutton_position" .. block.index, block.UpdateObjectiveActionButtonPosition, {block})
+        GW.CombatQueue:Queue("update_tracker_quest_itembutton_position" .. block.index, block.UpdateActionButtonPosition, {block})
     end
 
     self.isUpdating = false

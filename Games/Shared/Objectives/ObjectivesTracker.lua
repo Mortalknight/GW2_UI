@@ -537,15 +537,15 @@ function GwObjectivesTrackerMixin:AdjustItemButtonPositions()
             -- button (the buttons hang on the tracker, collapsing the blocks alone
             -- leaves them floating)
             if i <= counter and not container.collapsed then
-                GW.CombatQueue:RunOrQueue("UpdateTrackerItemButtonPositionForBlock: " .. container:GetDebugName() .. i, block.UpdateObjectiveActionButtonPosition, {block})
+                GW.CombatQueue:RunOrQueue("UpdateTrackerItemButtonPositionForBlock: " .. container:GetDebugName() .. i, block.UpdateActionButtonPosition, {block})
             else
-                GW.CombatQueue:RunOrQueue("RemoveTrackerItemButtonForBlock: " .. container:GetDebugName() .. i, block.UpdateObjectiveActionButton, {block})
+                GW.CombatQueue:RunOrQueue("RemoveTrackerItemButtonForBlock: " .. container:GetDebugName() .. i, block.UpdateActionButton, {block})
             end
         end
     end
 
     if GW.ObjectiveTrackerContainer.Scenario and GW.ObjectiveTrackerContainer.Scenario.block.hasItem then
-        GW.CombatQueue:RunOrQueue("UpdateTrackerItemButtonPositionForBlock: " .. GW.ObjectiveTrackerContainer.Scenario:GetDebugName(), GW.ObjectiveTrackerContainer.Scenario.block.UpdateObjectiveActionButtonPosition, {GW.ObjectiveTrackerContainer.Scenario.block})
+        GW.CombatQueue:RunOrQueue("UpdateTrackerItemButtonPositionForBlock: " .. GW.ObjectiveTrackerContainer.Scenario:GetDebugName(), GW.ObjectiveTrackerContainer.Scenario.block.UpdateActionButtonPosition, {GW.ObjectiveTrackerContainer.Scenario.block})
     end
 end
 
@@ -604,7 +604,7 @@ function GwObjectivesTrackerMixin:CreateTrackerScrollFrame(name, height)
         frame.gwScroll = GetNextScroll(frame, delta)
         UpdateScrollView()
         -- the item buttons are anchored to the static tracker (never to the scroll
-        -- child, see UpdateObjectiveActionButtonPosition) - follow the scroll manually
+        -- child, see UpdateActionButtonPosition) - follow the scroll manually
         GwQuestTracker:AdjustItemButtonPositions()
     end)
     scrollFrame.maxScroll = 0

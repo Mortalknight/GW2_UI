@@ -175,7 +175,7 @@ function GwBonusObjectivesTrackerContainerMixin:UpdateBlocks(questIDs)
                 block.questID = questID
                 block:UpdateFindGroupButton(questID, false)
 
-                GW.CombatQueue:Queue("update_tracker_bonus_itembutton" .. blockIndex, block.UpdateObjectiveActionButton, {block})
+                GW.CombatQueue:Queue("update_tracker_bonus_itembutton" .. blockIndex, block.UpdateActionButton, {block})
 
                 foundEvent = true
 
@@ -222,7 +222,7 @@ function GwBonusObjectivesTrackerContainerMixin:UpdateBlocks(questIDs)
                 end
 
                 if block.hasItem then
-                    GW.CombatQueue:Queue("update_tracker_bonus_itembutton_position" .. blockIndex, block.UpdateObjectiveActionButtonPosition, {block})
+                    GW.CombatQueue:Queue("update_tracker_bonus_itembutton_position" .. blockIndex, block.UpdateActionButtonPosition, {block})
                 end
 
                 block:Show()
@@ -253,7 +253,7 @@ function GwBonusObjectivesTrackerContainerMixin:UpdateLayout(newQuestId)
             block.ticker:Cancel()
             block.ticker = nil
         end
-        GW.CombatQueue:Queue("update_tracker_bonus_itembutton_remove" .. i, block.UpdateObjectiveActionButton, {block})
+        GW.CombatQueue:Queue("update_tracker_bonus_itembutton_remove" .. i, block.UpdateActionButton, {block})
         block:Hide()
     end
 
@@ -280,7 +280,7 @@ function GwBonusObjectivesTrackerContainerMixin:UpdateLayout(newQuestId)
         local block = self.blocks[i]
         block.questID = false
         block:Hide()
-        GW.CombatQueue:Queue("update_tracker_bonus_itembutton_remove" .. i, block.UpdateObjectiveActionButton, {block})
+        GW.CombatQueue:Queue("update_tracker_bonus_itembutton_remove" .. i, block.UpdateActionButton, {block})
         if block.ticker then
             block.ticker:Cancel()
             block.ticker = nil

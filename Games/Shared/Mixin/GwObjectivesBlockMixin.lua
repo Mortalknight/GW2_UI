@@ -544,49 +544,18 @@ function GwObjectivesBlockTemplateMixin:ReleaseActionButton()
     end
 end
 
-function GwObjectivesBlockTemplateMixin:UpdateObjectiveActionButton()
-    self.hasItem = false
-
+function GwObjectivesBlockTemplateMixin:UpdateActionButton()
     -- the buttons hang on the static tracker, not on the blocks - a collapsed
     -- container or a hidden block has to hide them explicitly
-    local container = self:GetParent()
-    if (container and container.collapsed) or not self:IsShown() then
-        self:ReleaseActionButton()
-        return
-    end
+    local isVisible = self:IsShown() and not self:GetParent().collapsed
+    self.hasItem = isVisible and self:AcquireActionButton():SetItem(self)
 
-    if GW.isModern or GW.Mists or GW.TBC or GW.Wrath then
-        if self.questLogIndex then
-            local link, item, charges, showWhenComplete = GetQuestLogSpecialItemInfo(self.questLogIndex)
-            local isComplete = GW.isModern and (self.questID and GW.QuestCache:Get(self.questID):IsComplete()) or self.isComplete
-            if item and (not isComplete or showWhenComplete) then
-                local btn = self:AcquireActionButton()
-                self.hasItem = true
-                btn.questLogIndex = self.questLogIndex
-                btn.charges = charges
-                btn.rangeTimer = -1
-                SetItemButtonTexture(btn, item)
-                SetItemButtonCount(btn, charges)
-                btn:UpdateCooldown()
-                btn:SetAttribute("type", "item")
-                btn:SetAttribute("item", link)
-                btn:SetScript("OnUpdate", btn.OnUpdate)
-                btn:Show()
-                self:UpdateObjectiveActionButtonPosition()
-                return
-            end
-        end
+    if self.hasItem then
+        self.actionButton:SetScript("OnUpdate", self.actionButton.OnUpdate)
+        self.actionButton:Show()
+        self:UpdateActionButtonPosition()
+    else
         self:ReleaseActionButton()
-    elseif GW.Classic then
-        local btn = self.sourceItemId and not self.isComplete and self:AcquireActionButton()
-        if btn and btn:SetItem(self) then
-            btn:SetScript("OnUpdate", btn.OnUpdate)
-            btn:Show()
-            self.hasItem = true
-            self:UpdateObjectiveActionButtonPosition()
-        else
-            self:ReleaseActionButton()
-        end
     end
 end
 
@@ -622,7 +591,7 @@ function GwObjectivesBlockTemplateMixin:UpdateScenarioSpell(spellInfo)
     end
 end
 
-function GwObjectivesBlockTemplateMixin:UpdateObjectiveActionButtonPosition()
+function GwObjectivesBlockTemplateMixin:UpdateActionButtonPosition()
     if not self.actionButton or not self.hasItem then
         return
     end

@@ -34,7 +34,7 @@ function GwObjectivesContainerMixin:LayoutBlocks(numShown)
             block.hover:SetPoint("BOTTOMLEFT", 0, -blockGap)
             block:SetHitRectInsets(0, 0, 0, -blockGap)
             -- the item button is placed from this offset - it has to be the blocks TOP
-            -- edge (UpdateObjectiveActionButtonPosition anchors the button -offset from
+            -- edge (UpdateActionButtonPosition anchors the button -offset from
             -- the container top). Booking it after the accumulation put every button one
             -- block too low. The button is a SecureActionButton, so it must not be moved
             -- in combat and cannot simply be anchored to the block itself

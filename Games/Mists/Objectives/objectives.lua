@@ -173,7 +173,7 @@ local function UpdateBlockInternal(self, parent, quest, signature)
         self.Header:SetText(text .. quest.title .. " |cFF888888(" .. GW.CommaValue(xpReward) .. XP .. ")|r")
     end
 
-    GW.CombatQueue:Queue("update_tracker_actionbutton_" .. parent:GetName() .. (self.index or 0), self.UpdateObjectiveActionButton, {self})
+    GW.CombatQueue:Queue("update_tracker_actionbutton_" .. parent:GetName() .. (self.index or 0), self.UpdateActionButton, {self})
 
     if quest.numObjectives == 0 and GetMoney() >= quest.requiredMoney and not quest.startEvent then
         quest.isComplete = true
@@ -358,7 +358,7 @@ function GwQuestLogMixin:UpdateLayout()
                     -- feeds the quest item button and the click handlers, it shifts when
                     -- other quests come and go without our content changing
                     block.questLogIndex = quest.questLogIndex
-                    GW.CombatQueue:Queue("update_tracker_actionbutton_" .. frameName .. block.index, block.UpdateObjectiveActionButton, {block})
+                    GW.CombatQueue:Queue("update_tracker_actionbutton_" .. frameName .. block.index, block.UpdateActionButton, {block})
                 end
             else
                 block = self:GetBlock(counterQuest, colorKey)
@@ -367,7 +367,7 @@ function GwQuestLogMixin:UpdateLayout()
                 block:Show()
             end
 
-            GW.CombatQueue:Queue("update_tracker_" .. frameName .. block.index, block.UpdateObjectiveActionButtonPosition, {block})
+            GW.CombatQueue:Queue("update_tracker_" .. frameName .. block.index, block.UpdateActionButtonPosition, {block})
             tinsert(self.trackedQuests, quest)
         else
             counterQuest = counterQuest + 1
@@ -376,7 +376,7 @@ function GwQuestLogMixin:UpdateLayout()
                 block.questID = nil
                 block.questLogIndex = 0
                 block:Hide()
-                GW.CombatQueue:Queue("update_tracker_" .. frameName .. counterQuest, block.UpdateObjectiveActionButton, {block})
+                GW.CombatQueue:Queue("update_tracker_" .. frameName .. counterQuest, block.UpdateActionButton, {block})
             end
         end
     end
@@ -389,7 +389,7 @@ function GwQuestLogMixin:UpdateLayout()
         block.questID = nil
         block.questLogIndex = 0
         block:Hide()
-        GW.CombatQueue:Queue("update_tracker_itembutton_remove" .. frameName .. i, block.UpdateObjectiveActionButton, {block})
+        GW.CombatQueue:Queue("update_tracker_itembutton_remove" .. frameName .. i, block.UpdateActionButton, {block})
     end
 
     if counterQuest == 0 and self.type == GW.Enum.ObjectivesBlockType.Campaign then
