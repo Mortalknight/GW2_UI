@@ -3,20 +3,21 @@ local GW = select(2, ...)
 
 local ARROW = "Interface/AddOns/GW2_UI/Textures/uistuff/arrowdown_down.png"
 
-local function SetArrow(texture, collapsed)
+local function SetArrow(texture, collapsed, size)
     texture:SetTexture(ARROW)
+    texture:SetSize(size, size)
     texture:SetRotation(collapsed and math.pi / 2 or 0)
 end
 
 local function UpdateHeaderArrow(header)
-    SetArrow(header.StateIcon, header.treeNode and header.treeNode:IsCollapsed())
+    SetArrow(header.StateIcon, header.treeNode and header.treeNode:IsCollapsed(), 20)
 end
 
 local function UpdateToggleArrow(button)
     local header = button:GetHeader()
     local collapsed = header and header.treeNode and header.treeNode:IsCollapsed()
-    SetArrow(button:GetNormalTexture(), collapsed)
-    SetArrow(button:GetPushedTexture(), collapsed)
+    SetArrow(button:GetNormalTexture(), collapsed, 16)
+    SetArrow(button:GetPushedTexture(), collapsed, 16)
 end
 
 local function SkinChild(child)
@@ -31,7 +32,6 @@ local function SkinChild(child)
         child.gwBackground:SetTexture("Interface/AddOns/GW2_UI/textures/bag/bag-sep.png")
         child:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/bag/bag-sep.png")
         child:GetHighlightTexture():SetColorTexture(1, 0.93, 0.73, 0.25)
-        child.StateIcon:SetSize(20, 20)
         UpdateHeaderArrow(child)
         hooksecurefunc(child, "RefreshStateIcon", UpdateHeaderArrow)
         child.Name:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Header)

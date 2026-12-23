@@ -190,20 +190,21 @@ end
 
 ---------- token list ----------
 
-local function SetArrow(texture, collapsed)
+local function SetArrow(texture, collapsed, size)
     texture:SetTexture(ARROW)
+    texture:SetSize(size, size)
     texture:SetRotation(collapsed and math.pi / 2 or 0)
 end
 
 local function UpdateHeaderArrow(header)
-    SetArrow(header.StateIcon, header:IsCollapsed())
+    SetArrow(header.StateIcon, header:IsCollapsed(), 20)
 end
 
 local function UpdateToggleArrow(button)
     local header = button:GetHeader()
     local collapsed = header and header:IsCollapsed()
-    SetArrow(button:GetNormalTexture(), collapsed)
-    SetArrow(button:GetPushedTexture(), collapsed)
+    SetArrow(button:GetNormalTexture(), collapsed, 16)
+    SetArrow(button:GetPushedTexture(), collapsed, 16)
 end
 
 local function RefreshAccountCurrencyIcon(self)
@@ -226,7 +227,6 @@ local function SkinTokenChild(child)
         child:GwStripTextures()
         child:GwCreateBackdrop()
         child.backdrop:GwSetInside(child)
-        child.StateIcon:SetSize(20, 20)
         UpdateHeaderArrow(child)
         hooksecurefunc(child, "Initialize", UpdateHeaderArrow)
         child.Name:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Header)
