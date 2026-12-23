@@ -10,7 +10,7 @@ local TOOLTIPS = {
     "GameTooltip", "ShoppingTooltip1", "ShoppingTooltip2", "ShoppingTooltip3",
     "ItemRefTooltip", "ItemRefShoppingTooltip1", "ItemRefShoppingTooltip2", "ItemRefShoppingTooltip3",
     "EmbeddedItemTooltip", "FriendsTooltip", "WarCampaignTooltip", "ReputationParagonTooltip", "QuickKeybindTooltip",
-    "GameSmallHeaderTooltip", "GarrisonShipyardMapMissionTooltip", "EventTraceTooltip", "FrameStackTooltip", "SettingsTooltip",
+    "GameSmallHeaderTooltip", "SettingsTooltip",
     "BattlePetTooltip", "FloatingBattlePetTooltip", "PetJournalPrimaryAbilityTooltip", "PetJournalSecondaryAbilityTooltip",
     "PetBattlePrimaryAbilityTooltip", "PetBattlePrimaryUnitTooltip", "FloatingPetBattleAbilityTooltip",
     "WorldMapTooltip", "WorldMapCompareTooltip1", "WorldMapCompareTooltip2", "WorldMapCompareTooltip3",
@@ -20,6 +20,13 @@ local TOOLTIPS = {
     "AltoTooltip", "AltoScanningTooltip", "ArkScanTooltipTemplate", "NxTooltipItem", "NxTooltipD", "DBMInfoFrame", "DBMRangeCheck",
     "VengeanceTooltip", "FishingBuddyTooltip", "FishLibTooltip", "HealBot_ScanTooltip", "hbGameTooltip", "PlateBuffsTooltip",
     "LibGroupInSpecTScanTip", "RecountTempTooltip", "VuhDoScanTooltip", "XPerl_BottomTip",
+}
+
+-- these addons load on demand, their tooltips do not exist at login
+local LOAD_ON_DEMAND_TOOLTIPS = {
+    FrameStackTooltip = "Blizzard_DebugTools",
+    EventTraceTooltip = "Blizzard_EventTrace",
+    GarrisonShipyardMapMissionTooltip = "Blizzard_GarrisonUI",
 }
 
 local pawnRegistered = false
@@ -102,6 +109,9 @@ GW.RegisterTooltipModule({
     onLoad = function()
         for _, name in ipairs(TOOLTIPS) do
             SetStyle(_G[name])
+        end
+        for name, addon in pairs(LOAD_ON_DEMAND_TOOLTIPS) do
+            GW.RegisterLoadHook(function() SetStyle(_G[name]) end, addon, _G[name])
         end
         SetFonts()
 
