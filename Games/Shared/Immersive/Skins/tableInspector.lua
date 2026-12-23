@@ -95,8 +95,44 @@ local function SkinTableInspector(frame)
     SkinLines(frame)
 end
 
+-- a secret text in the list makes the scroll range secret, blizzards scroll bar cannot handle that
+local function HideSecret(value)
+    return GW.IsSecretValue(value) and "<secret>" or value
+end
+
+local function HideSecretValues(provider)
+    local SortAttributes = provider.SortAttributes
+    function provider:SortAttributes()
+        for _, attribute in ipairs(self.attributes) do
+            attribute.displayValue = HideSecret(attribute.displayValue)
+        end
+        SortAttributes(self)
+    end
+end
+
+local function InitializeAnchorLine(self, point, relativeTo, relativePoint, xOffset, yOffset)
+    if not GW.IsSecretValue(relativeTo) then
+        relativeTo = relativeTo and relativeTo:GetDebugName() or "nil"
+    end
+    self.Point:SetText(HideSecret(point))
+    self.RelativeTo:SetText(HideSecret(relativeTo))
+    self.RelativePoint:SetText(HideSecret(relativePoint))
+    self.XOffset:SetText(HideSecret(xOffset))
+    self.YOffset:SetText(HideSecret(yOffset))
+end
+
 local function ApplyTableInspectorSkin()
     SkinTableInspector(TableAttributeDisplay)
+    tinsert(UISpecialFrames, "TableAttributeDisplay")
+
+    TableInspectAnchorLineMixin.Initialize = InitializeAnchorLine
+    HideSecretValues(TableInspectorAttributeDataProviderMixin)
+    for _, provider in ipairs(TableAttributeDisplay.dataProviders) do
+        if provider.SortAttributes then
+            HideSecretValues(provider)
+        end
+    end
+
     -- the duplicated windows come from a pool
     hooksecurefunc(TableInspectorMixin, "InspectTable", SkinTableInspector)
 end
