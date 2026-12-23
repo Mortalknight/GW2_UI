@@ -100,14 +100,14 @@ local function SkinPager()
     r[2]:SetTexture("Interface/AddOns/GW2_UI/textures/character/backicon.png")
     r[3]:SetTexture("Interface/AddOns/GW2_UI/textures/character/backicon.png")
     r[4]:SetTexture("Interface/AddOns/GW2_UI/textures/character/backicon.png")
-    r[4]:SetDesaturated(true)
+    InboxPrevPageButton:GetDisabledTexture():SetAlpha(0.3)
 
     r = { InboxNextPageButton:GetRegions() }
     r[1]:SetTextColor(GW.Colors.FallbackWhite:GetRGBA())
     r[2]:SetTexture("Interface/AddOns/GW2_UI/textures/character/forwardicon.png")
     r[3]:SetTexture("Interface/AddOns/GW2_UI/textures/character/forwardicon.png")
     r[4]:SetTexture("Interface/AddOns/GW2_UI/textures/character/forwardicon.png")
-    r[4]:SetDesaturated(true)
+    InboxNextPageButton:GetDisabledTexture():SetAlpha(0.3)
 end
 
 local function SkinOpenMailFrame()
