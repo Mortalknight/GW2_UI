@@ -9,6 +9,15 @@ local function StyleText(text, color, size)
     text:SetTextColor(color:GetRGB())
 end
 
+local function ShowSecretTooltip(self)
+    local secret = self:GetParent():GetAttributeData().gwSecret
+    if secret then
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:SetText(secret)
+        GameTooltip:Show()
+    end
+end
+
 local function SkinLine(line)
     local colors = GW.Colors.SkinColors
     line.gwShade = line:CreateTexture(nil, "BACKGROUND")
@@ -34,6 +43,8 @@ local function SkinLine(line)
         local highlight = (link or line.Value).Highlight
         if highlight then
             highlight:SetColorTexture(colors.HighlightWhite:GetRGBA())
+            highlight:GetParent():HookScript("OnEnter", ShowSecretTooltip)
+            highlight:GetParent():HookScript("OnLeave", GameTooltip_Hide)
         end
     end
 end
@@ -104,7 +115,10 @@ local function HideSecretValues(provider)
     local SortAttributes = provider.SortAttributes
     function provider:SortAttributes()
         for _, attribute in ipairs(self.attributes) do
-            attribute.displayValue = HideSecret(attribute.displayValue)
+            if GW.IsSecretValue(attribute.displayValue) then
+                attribute.gwSecret = attribute.displayValue
+                attribute.displayValue = "<secret>"
+            end
         end
         SortAttributes(self)
     end
