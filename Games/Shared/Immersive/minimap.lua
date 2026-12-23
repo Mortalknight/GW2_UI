@@ -627,13 +627,17 @@ function GW.HandleAddonCompartmentButton()
             for _, layer in ipairs({"ARTWORK", "HIGHLIGHT"}) do
                 local icon = AddonCompartmentFrame:CreateTexture(nil, layer)
                 icon:SetTexture("Interface/AddOns/GW2_UI/textures/icons/addoncompartment.png")
-                icon:SetAllPoints()
+                icon:SetSize(26, 26)
+                icon:SetPoint("CENTER")
                 if layer == "HIGHLIGHT" then
                     icon:SetBlendMode("ADD")
                     icon:SetAlpha(0.5)
                 end
             end
-            AddonCompartmentFrame.Text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal, "OUTLINE")
+            AddonCompartmentFrame.Text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal, "THICKOUTLINE")
+            -- the button would put its own small font back
+            AddonCompartmentFrame:SetNormalFontObject(AddonCompartmentFrame.Text:GetFontObject())
+            AddonCompartmentFrame.Text:SetScale(1)
             AddonCompartmentFrame.Text:SetDrawLayer("OVERLAY")
             AddonCompartmentFrame.Text:ClearAllPoints()
             AddonCompartmentFrame.Text:SetPoint("CENTER", 11, -10)

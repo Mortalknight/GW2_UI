@@ -150,6 +150,11 @@ local VIRTUAL_CONDITIONS = {
             return GW.settings.groupFrames.enabled == true and GW.settings.groupFrames.party.enabled == true
         end,
     },
+    -- the bar in the frame uses none of the options that depend on this
+    CASTBAR_IN_PLAYER_FRAME = {
+        label = function() return HUD_EDIT_MODE_SETTING_CAST_BAR_LOCK_TO_PLAYER_FRAME end,
+        get = function() return GW.IsCastbarInPlayerFrame() end,
+    },
 }
 GW.SettingsVirtualConditions = VIRTUAL_CONDITIONS
 

@@ -10,6 +10,7 @@ function GwPlayerUnitFrameMixin:OnEvent(event, ...)
         self:UnitFrameData()
         self:UpdateHealthBar()
         self.powerbar:UpdatePowerData()
+        self:StartCastbar()
     elseif IsIn(event, "PLAYER_LEVEL_UP", "GROUP_ROSTER_UPDATE", "UNIT_PORTRAIT_UPDATE", "PORTRAITS_UPDATED") then
         self:UnitFrameData()
     elseif IsIn(event, "UNIT_HEALTH", "UNIT_HEALTH_FREQUENT", "UNIT_MAXHEALTH", "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_PREDICTION") then
@@ -32,6 +33,7 @@ end
 
 -- sizes and anchors of the bars from the settings, shared by the frame and its text preview
 function GwPlayerUnitFrameMixin:ApplyBarLayout()
+    self:SetCastbarWidth(GW.settings.unitframes.player.healthBarSize.width)
     self.healthContainer:SetSize(GW.settings.unitframes.player.healthBarSize.width, GW.settings.unitframes.player.healthBarSize.height)
     self.powerbarContainer:SetSize(GW.settings.unitframes.player.healthBarSize.width, GW.settings.unitframes.player.powerBarSize.height) -- width is shared
     if self.fsrMana then

@@ -568,12 +568,11 @@ function GwUnitFrameMixin:UpdateRaidMarkers()
 end
 
 function GwUnitFrameMixin:SetUnitPortrait()
-    if not self.portrait then return end
+    if not self.portrait or self.castIconShown then return end
     SetPortraitTexture(self.portrait, self.gwUnit)
     if self.frameInvert then
         self.portrait:SetTexCoord(1, 0, 0, 1)
     end
-    self.activePortrait = nil
 end
 
 -- name and level are tags of the text designer, here only their colors
@@ -711,6 +710,7 @@ function GwUnitFrameMixin:HideCastBar()
     self.empowering = false
 
     self.castingbarNormal:ClearStages()
+    self.castIconShown = nil
     self:SetUnitPortrait()
     GW.StopAnimation("GwUnitFrame" .. self.gwUnit .. "Cast")
 end
@@ -774,16 +774,12 @@ function GwUnitFrameMixin:StartCastbar(event)
     if not GW.isModern then
         self.maxValue = (endTime - startTime) / 1000
         startTime, endTime = startTime / 1000, endTime / 1000
+    end
 
-        if texture and self.portrait and self.activePortrait ~= texture then
-            self.portrait:SetTexture(texture)
-            self.activePortrait = texture
-            if self.frameInvert then
-                self.portrait:SetTexCoord(1, 0, 0, 1)
-            else
-                self.portrait:SetTexCoord(0, 1, 0, 1)
-            end
-        end
+    if self.portrait and (self.gwUnit ~= "player" or GW.settings.castingbar.iconPosition ~= "HIDE") then
+        self.portrait:SetTexture(texture)
+        self.portrait:SetTexCoord(0, 1, 0, 1)
+        self.castIconShown = true
     end
 
     local cbBackground = self.castingbarBackground
@@ -1024,9 +1020,7 @@ function GwUnitFrameMixin:OnEvent(event, unit, ...)
     elseif event == "UNIT_THREAT_LIST_UPDATE" and self.showThreat then
         self:UpdateThreatValues()
     elseif IsIn(event, "UNIT_PORTRAIT_UPDATE", "PORTRAITS_UPDATED") then
-        if not self.activePortrait then
-            self:SetUnitPortrait()
-        end
+        self:SetUnitPortrait()
     elseif GW.UnitIsUnit(unit, self.gwUnit) then
         if event == "UNIT_AURA" then
             GW.UpdateBuffLayout(self, event, unit, ...)
@@ -1108,13 +1102,20 @@ GW.UnitFrameTextMixin = {
     SetupPowerText = GwUnitFrameMixin.SetupPowerText,
 }
 
+function GwUnitFrameMixin:SetCastbarWidth(width)
+    local textWidth = width - (self.showCastingbarTimer and 57 or 14)
+    self.castingbarBackground:SetWidth(width)
+    self.castingbarNormal:SetWidth(width)
+    self.castingbarNormal.castingString:SetWidth(textWidth)
+    self.castingString:SetWidth(textWidth)
+    if self.castingbar then
+        self.castingbar:SetWidth(width)
+    end
+end
+
 -- sizes and anchors of the bars from the settings, shared by the frame and its text preview
 function GwUnitFrameMixin:ApplyBarLayout()
-    self.castingbarBackground:SetWidth(GW.settings.unitframes[self.gwUnit].healthBarSize.width)
-    self.castingbarNormal:SetWidth(GW.settings.unitframes[self.gwUnit].healthBarSize.width)
-    if self.castingbar then
-        self.castingbar:SetWidth(GW.settings.unitframes[self.gwUnit].healthBarSize.width)
-    end
+    self:SetCastbarWidth(GW.settings.unitframes[self.gwUnit].healthBarSize.width)
     self.healthContainer:SetSize(GW.settings.unitframes[self.gwUnit].healthBarSize.width, GW.settings.unitframes[self.gwUnit].healthBarSize.height)
     self.powerbarContainer:SetSize(GW.settings.unitframes[self.gwUnit].healthBarSize.width, GW.settings.unitframes[self.gwUnit].powerBarSize.height) --width is shared
 
@@ -1818,11 +1819,7 @@ end
 function GwTargetUnitFrameMixin:ApplyBarLayout()
     self.healthContainer:SetSize(GW.settings.unitframes[self.gwUnit].healthBarSize.width, GW.settings.unitframes[self.gwUnit].healthBarSize.height)
     self.powerbarContainer:SetSize(GW.settings.unitframes[self.gwUnit].healthBarSize.width, GW.settings.unitframes[self.gwUnit].powerBarSize.height) -- width is shared
-    self.castingbarBackground:SetWidth(GW.settings.unitframes[self.gwUnit].healthBarSize.width)
-    self.castingbarNormal:SetWidth(GW.settings.unitframes[self.gwUnit].healthBarSize.width)
-    if self.castingbar then
-        self.castingbar:SetWidth(GW.settings.unitframes[self.gwUnit].healthBarSize.width)
-    end
+    self:SetCastbarWidth(GW.settings.unitframes[self.gwUnit].healthBarSize.width)
 
     local powerHeight = self.powerbarContainer:GetHeight()
     local yOffset = (powerHeight + 1) / 2

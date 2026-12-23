@@ -767,6 +767,7 @@ L["Ticks"] = true
 L["Display tick marks on the castbar for channelled spells. This will adjust automatically for spells like Drain Soul and add additional ticks based on haste."] = "Display tick marks on the cast bar for channelled spells. This will adjust automatically for spells like Drain Soul and add additional ticks based on haste."
 L["Spell Icon"] = true
 L["Which side of the casting bar the spell icon sits on."] = true
+L["Inside the player frame the icon shows in the portrait, no matter which side."] = true
 L["Spell Name"] = true
 L["Shows the name of the spell being cast above the bar."] = true
 L["Cast Timer"] = true
