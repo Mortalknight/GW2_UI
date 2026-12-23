@@ -5,6 +5,30 @@ local L = GW.L
 local auraGrowthOptions = {"UP", "DOWN", "UPR", "DOWNR", "UPL_COLUMN", "UPR_COLUMN", "DOWNL_COLUMN", "DOWNR_COLUMN"}
 local auraGrowthOptionNames = {L["Rows: left, wrap up"], L["Rows: left, wrap down"], L["Rows: right, wrap up"], L["Rows: right, wrap down"], L["Columns: up, wrap left"], L["Columns: up, wrap right"], L["Columns: down, wrap left"], L["Columns: down, wrap right"]}
 
+local previewIcons = {
+    buffs = {"Spell_Holy_WordFortitude", "Spell_Holy_MagicalSentry", "Spell_Nature_Regeneration", "Ability_Warrior_BattleShout", "Spell_Holy_Renew"},
+    debuffs = {"Spell_Shadow_ShadowWordPain", "Spell_Shadow_AbominationExplosion", "Spell_Fire_Immolation", "Spell_Frost_FrostNova", "Ability_Rogue_DualWeild"},
+}
+
+local function DrawAuraPreview(frame, auraKey)
+    local settings = GW.settings.playerAuras[auraKey]
+    local grow = GW.GetAuraGrowDirection(settings.GrowDirection)
+    local width, height = settings.IconSize, settings.KeepSizeRatio and settings.IconSize or settings.IconHeight
+    -- two and a half lines show where the next one goes
+    local count = math.min(settings.MaxWraps * settings.WrapAfter, math.ceil(2.5 * settings.WrapAfter))
+    local cells = GW.LayoutTabPreview(frame, count, width, height, 1, function(i)
+        local column, row = (i - 1) % settings.WrapAfter, math.floor((i - 1) / settings.WrapAfter)
+        if grow.column then
+            column, row = row, column
+        end
+        return column * (width + settings.HorizontalSpacing) * grow.x, row * (height + settings.VerticalSpacing) * grow.y
+    end)
+    for i = 1, count do
+        cells[i]:SetTexture("Interface/Icons/" .. previewIcons[auraKey][(i - 1) % 5 + 1])
+        cells[i]:SetTexCoord(GW.CropRatio(width, height))
+    end
+end
+
 local function LoadPlayerPanel()
     local p_player = GW.CreateSettingsPanel("player_general", PLAYER)
     local p_player_aura = GW.CreateSettingsPanel("player_aura", PLAYER, L["Auras"])
@@ -90,34 +114,38 @@ local function LoadPlayerPanel()
     end, dependence = {["playerAuras.enabled"] = true}, hidden = not GW.isModern})
     p_player_aura:AddOption(L["Pandemic Highlight"], L["Highlights your own auras while they are inside their refresh window, where refreshing adds the remaining time on top."], {getterSetter = "playerAuras.pandemicHighlight", callback = GW.UpdateAuraOptionRegions, dependence = {["playerAuras.enabled"] = true}, hidden = not GW.isModern})
     p_player_aura:AddOptionDropdown(L["Show Dispel Type Icon"], L["Shows the dispel type as a small icon in the corner of the aura - on every aura with a dispel type, or only on those your group can dispel."], {optionsList = {"OFF", "ALL", "DISPELLABLE"}, optionNames = {OFF, ALL, L["Only Dispellable"]}, getterSetter = "playerAuras.dispelIcon", callback = GW.UpdateAuraOptionRegions, dependence = {["playerAuras.enabled"] = true}, hidden = not GW.isModern})
-    p_player_aura:AddGroupHeader(L["Buffs"])
-    p_player_aura:AddOptionDropdown(L["Player Buff Growth Direction"], nil, { getterSetter = "playerAuras.buffs.GrowDirection", callback = function() GW.UpdateAuraHeader(GW2UIPlayerBuffs) end, optionsList = auraGrowthOptions, optionNames = auraGrowthOptionNames, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Buffs"]})
-    p_player_aura:AddOptionDropdown(L["Aura Sorting"], L["Set the sorting order of the auras."], { getterSetter = "playerAuras.buffs.Sort", callback = function() GW.UpdateAuraHeader(GW2UIPlayerBuffs) end, optionsList = {"DEFAULT", "EXPIRATION_ASC", "EXPIRATION_DESC", "NAME_ASC", "NAME_DESC"}, optionNames = {DEFAULT, L["Remaining time (ascending)"], L["Remaining time (descending)"], L["Name (ascending)"], L["Name (descending)"]}, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Buffs"]})
-    p_player_aura:AddOptionDropdown(L["Seperate"], L["Indicate whether buffs you cast yourself should be separated before or after."], { getterSetter = "playerAuras.buffs.Seperate", callback = function() GW.UpdateAuraHeader(GW2UIPlayerBuffs) end, optionsList = {-1, 0, 1}, optionNames = {L["Other's First"], L["No Sorting"], L["Your Auras First"]}, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Buffs"]})
-    p_player_aura:AddOptionSlider(L["Auras per row"], nil, { getterSetter = "playerAuras.buffs.WrapAfter", callback = function() GW.UpdateAuraHeader(GW2UIPlayerBuffs) end, min = 1, max = 20, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Buffs"]})
-    p_player_aura:AddOptionSlider(L["Horizontal Spacing"], nil, { getterSetter = "playerAuras.buffs.HorizontalSpacing", callback = function() GW.UpdateAuraHeader(GW2UIPlayerBuffs) end, min = -20, max = 50, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Buffs"]})
-    p_player_aura:AddOptionSlider(L["Vertical Spacing"], nil, { getterSetter = "playerAuras.buffs.VerticalSpacing", callback = function() GW.UpdateAuraHeader(GW2UIPlayerBuffs) end, min = -20, max = 50, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Buffs"]})
-    p_player_aura:AddOptionSlider(L["Max Wraps"], nil, { getterSetter = "playerAuras.buffs.MaxWraps", callback = function() GW.UpdateAuraHeader(GW2UIPlayerBuffs) end, min = 1, max = 32, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Buffs"]})
-    p_player_aura:AddOptionSlider(L["Size"], nil, { getterSetter = "playerAuras.buffs.IconSize", callback = function() GW.UpdateAuraHeader(GW2UIPlayerBuffs) end, min = 10, max = 80, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Buffs"]})
-    p_player_aura:AddOptionSlider(L["Height"], nil, { getterSetter = "playerAuras.buffs.IconHeight", callback = function() GW.UpdateAuraHeader(GW2UIPlayerBuffs) end, min = 10, max = 80, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true, ["playerAuras.buffs.KeepSizeRatio"] = false}, groupHeaderName = L["Buffs"]})
-    p_player_aura:AddOption(L["Keep Size Ratio"], nil, {getterSetter = "playerAuras.buffs.KeepSizeRatio", callback = function(value) local widget = GW.FindSettingsWidgetByOption("playerAuras.buffs.IconSize"); widget.title:SetText(value == true and L["Size"] or L["Width"]); GW.UpdateAuraHeader(GW2UIPlayerBuffs) end, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Buffs"]})
-    -- No longer feasible on Retail: the AuraContainer system blocks OnShow handlers on aura buttons (secret aspects)
-    p_player_aura:AddOption(ANIMATION, L["Shows an animation for new de/buffs"], {getterSetter = "playerAuras.buffs.NewAuraAnimation", callback = GW.UpdateAuraOptionRegions, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Buffs"]})
+    p_player_aura:AddOptionTabs(TYPE, {optionsList = {"buffs", "debuffs"}, optionNames = {L["Buffs"], L["Debuffs"]}, preview = DrawAuraPreview, dependence = {["playerAuras.enabled"] = true}, applyToAll = function()
+        GW.CombatQueue:RunOrQueue("player_aura_settings", function()
+            GW.UpdateAuraHeader(GW2UIPlayerBuffs)
+            GW.UpdateAuraHeader(GW2UIPlayerDebuffs)
+            if GW.isModern then
+                GW.UpdateAuraOptionRegions()
+            end
+        end)
+    end})
 
-    p_player_aura:AddGroupHeader(L["Debuffs"])
-    p_player_aura:AddOptionDropdown(L["Player Debuffs Growth Direction"], nil, { getterSetter = "playerAuras.debuffs.GrowDirection", callback = function() GW.UpdateAuraHeader(GW2UIPlayerDebuffs) end, optionsList = auraGrowthOptions, optionNames = auraGrowthOptionNames, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]})
-    p_player_aura:AddOptionDropdown(L["Aura Sorting"], L["Set the sorting order of the auras."], {
-        getterSetter = "playerAuras.debuffs.Sort", callback = function() GW.UpdateAuraHeader(GW2UIPlayerDebuffs) end, optionsList = {"DEFAULT", "EXPIRATION_ASC", "EXPIRATION_DESC", "NAME_ASC", "NAME_DESC"}, optionNames = {DEFAULT, L["Remaining time (ascending)"], L["Remaining time (descending)"], L["Name (ascending)"], L["Name (descending)"]}, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]
-    })
-    p_player_aura:AddOptionDropdown(L["Seperate"], L["Indicate whether buffs you cast yourself should be separated before or after."], { getterSetter = "playerAuras.debuffs.Seperate", callback = function() GW.UpdateAuraHeader(GW2UIPlayerDebuffs) end, optionsList = {-1, 0, 1}, optionNames = {L["Other's First"], L["No Sorting"], L["Your Auras First"]}, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]})
-    p_player_aura:AddOptionSlider(L["Auras per row"], nil, { getterSetter = "playerAuras.debuffs.WrapAfter", callback = function() GW.UpdateAuraHeader(GW2UIPlayerDebuffs) end, min = 1, max = 20, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]})
-    p_player_aura:AddOptionSlider(L["Horizontal Spacing"], nil, { getterSetter = "playerAuras.debuffs.HorizontalSpacing", callback = function() GW.UpdateAuraHeader(GW2UIPlayerDebuffs) end, min = -20, max = 50, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]})
-    p_player_aura:AddOptionSlider(L["Vertical Spacing"], nil, { getterSetter = "playerAuras.debuffs.VerticalSpacing", callback = function() GW.UpdateAuraHeader(GW2UIPlayerDebuffs) end, min = -20, max = 50, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]})
-    p_player_aura:AddOptionSlider(L["Max Wraps"], nil, { getterSetter = "playerAuras.debuffs.MaxWraps", callback = function() GW.UpdateAuraHeader(GW2UIPlayerDebuffs) end, min = 1, max = 32, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]})
-    p_player_aura:AddOptionSlider(L["Size"], nil, { getterSetter = "playerAuras.debuffs.IconSize", callback = function() GW.UpdateAuraHeader(GW2UIPlayerDebuffs) end, min = 10, max = 80, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]})
-    p_player_aura:AddOptionSlider(L["Height"], nil, { getterSetter = "playerAuras.debuffs.IconHeight", callback = function() GW.UpdateAuraHeader(GW2UIPlayerDebuffs) end, min = 10, max = 80, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true, ["playerAuras.debuffs.KeepSizeRatio"] = false}, groupHeaderName = L["Debuffs"]})
-    p_player_aura:AddOption(L["Keep Size Ratio"], nil, {getterSetter = "playerAuras.debuffs.KeepSizeRatio", callback = function(value) local widget = GW.FindSettingsWidgetByOption("playerAuras.debuffs.IconSize"); widget.title:SetText(value == true and L["Size"] or L["Width"]); GW.UpdateAuraHeader(GW2UIPlayerDebuffs) end, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]})
-    p_player_aura:AddOption(ANIMATION, L["Shows an animation for new de/buffs"], {getterSetter = "playerAuras.debuffs.NewAuraAnimation", callback = GW.UpdateAuraOptionRegions, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = L["Debuffs"]})
+    local function AddAuraOptions(auraKey, header, frameName, growthName)
+        local key = "playerAuras." .. auraKey .. "."
+        local function Update()
+            GW.UpdateAuraHeader(_G[frameName])
+        end
+
+        p_player_aura:StartTab(auraKey, header)
+        p_player_aura:AddOptionDropdown(growthName, nil, { getterSetter = key .. "GrowDirection", callback = Update, optionsList = auraGrowthOptions, optionNames = auraGrowthOptionNames, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = header})
+        p_player_aura:AddOptionDropdown(L["Aura Sorting"], L["Set the sorting order of the auras."], { getterSetter = key .. "Sort", callback = Update, optionsList = {"DEFAULT", "EXPIRATION_ASC", "EXPIRATION_DESC", "NAME_ASC", "NAME_DESC"}, optionNames = {DEFAULT, L["Remaining time (ascending)"], L["Remaining time (descending)"], L["Name (ascending)"], L["Name (descending)"]}, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = header})
+        p_player_aura:AddOptionDropdown(L["Seperate"], L["Indicate whether buffs you cast yourself should be separated before or after."], { getterSetter = key .. "Seperate", callback = Update, optionsList = {-1, 0, 1}, optionNames = {L["Other's First"], L["No Sorting"], L["Your Auras First"]}, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = header})
+        p_player_aura:AddOptionSlider(L["Auras per row"], nil, { getterSetter = key .. "WrapAfter", callback = Update, min = 1, max = 20, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = header})
+        p_player_aura:AddOptionSlider(L["Horizontal Spacing"], nil, { getterSetter = key .. "HorizontalSpacing", callback = Update, min = -20, max = 50, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = header})
+        p_player_aura:AddOptionSlider(L["Vertical Spacing"], nil, { getterSetter = key .. "VerticalSpacing", callback = Update, min = -20, max = 50, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = header})
+        p_player_aura:AddOptionSlider(L["Max Wraps"], nil, { getterSetter = key .. "MaxWraps", callback = Update, min = 1, max = 32, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = header})
+        p_player_aura:AddOptionSlider(L["Width"], nil, { getterSetter = key .. "IconSize", callback = Update, min = 10, max = 80, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = header})
+        p_player_aura:AddOptionSlider(L["Height"], nil, { getterSetter = key .. "IconHeight", callback = Update, min = 10, max = 80, decimalNumbers = 0, step = 1, dependence = {["playerAuras.enabled"] = true, [key .. "KeepSizeRatio"] = false}, groupHeaderName = header})
+        p_player_aura:AddOption(L["Keep Size Ratio"], nil, {getterSetter = key .. "KeepSizeRatio", callback = Update, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = header})
+        -- No longer feasible on Retail: the AuraContainer system blocks OnShow handlers on aura buttons (secret aspects)
+        p_player_aura:AddOption(ANIMATION, L["Shows an animation for new de/buffs"], {getterSetter = key .. "NewAuraAnimation", callback = GW.UpdateAuraOptionRegions, dependence = {["playerAuras.enabled"] = true}, groupHeaderName = header})
+    end
+    AddAuraOptions("buffs", L["Buffs"], "GW2UIPlayerBuffs", L["Player Buff Growth Direction"])
+    AddAuraOptions("debuffs", L["Debuffs"], "GW2UIPlayerDebuffs", L["Player Debuffs Growth Direction"])
 
     -- FADER
     fader:AddOptionDropdown(L["Fader"], GW.FADER_DROPDOWN_DESC, { getterSetter = "unitframes.player.fader", callback = function() if GwPlayerUnitFrame then GwPlayerUnitFrame:ToggleSettings() end end, optionsList = select(1, GW.GetFaderDropdownOptions(true)), optionNames = select(2, GW.GetFaderDropdownOptions(true)), optionTooltips = select(3, GW.GetFaderDropdownOptions(true)), tooltipType = "text", dependence = {["unitframes.healthGlobe.enabled"] = true, ["unitframes.player.enabled"] = true}, checkbox = true, groupHeaderName = L["Fader"]})

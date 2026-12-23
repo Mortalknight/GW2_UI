@@ -359,7 +359,8 @@ local function CreateOption(optionType, panel, name, desc, values)
         groupHeaderName = values.groupHeaderName,
         group = values.group, -- groups options visually (extra spacing) without rendering a header
         startsGroup = values.startsGroup, -- forces the group spacing before this option
-        tab = values.tab, -- only shown while this tab of the panel is selected (AddOptionTabs)
+        tab = panel.currentTab, -- only shown while this tab of the panel is selected (AddOptionTabs)
+        keepOnApply = values.keepOnApply, -- the apply to all button of the tabs leaves it alone
         isVisible = values.isVisible, -- predicate re-checked on every settings change
         isPrivateSetting = values.isPrivateSetting, -- forbidden for addons
         optionUpdateFunc = values.optionUpdateFunc,
@@ -453,7 +454,7 @@ function PanelMixin:AddOptionButton(name, desc, values)
 end
 
 function PanelMixin:AddGroupHeader(name, values)
-    return CreateOption("header", self, name, nil, values)
+    return CreateOption(self.currentTab and "subHeader" or "header", self, name, nil, values)
 end
 
 function PanelMixin:AddSubGroupHeader(name, values)
@@ -475,11 +476,11 @@ function PanelMixin:AddOptionTagDesigner(name, desc, values)
     return opt
 end
 
--- one page for several equal frames: a row of tabs with a preview, the options with a tab value only show while theirs
+-- one page for several equal frames: a row of tabs with a preview, the options added after StartTab only show while theirs
 -- is selected.
 --   optionsList, optionNames: the tabs, a key is the part of the setting names that differs between the frames
 --   preview(frame, key): draws the selected tab, also runs after every settings change
---   applyToAll(): optional, adds a button that copies the settings of the selected tab to the others, runs afterwards
+--   applyToAll(key): optional, adds a button that copies the settings of the selected tab to the others, runs afterwards
 function PanelMixin:AddOptionTabs(name, values)
     local opt = CreateOption("tabs", self, name, nil, values)
     if not opt then return end
@@ -488,9 +489,19 @@ function PanelMixin:AddOptionTabs(name, values)
     opt.optionsNames = values.optionNames
     opt.preview = values.preview
     opt.applyToAll = values.applyToAll
+    opt.applyText = values.applyText
+    opt.applyTabs = values.applyTabs or values.optionsList -- the tabs that share their settings
     self.shownTab = values.optionsList[1]
+    self.tabNames, self.seenTabs = {}, {}
 
     return opt
+end
+
+-- the following options belong to this tab, their group headers sit below its header
+function PanelMixin:StartTab(key, name)
+    self.currentTab = key
+    self.tabNames[key] = name
+    CreateOption("header", self, name)
 end
 
 function PanelMixin:AddOptionColorPicker(name, desc, values)
@@ -872,6 +883,8 @@ local function updateSettingsFrameSettingsValue(setting, value, setSetting, toDe
         of.dropDown:GenerateMenu()
     elseif of.optionType == "list" then
         of:RefreshList()
+    elseif of.optionType == "spellList" then
+        of:RefreshSpellList()
     elseif of.optionType == "spellInput" and of.RefreshSpellInput then
         of:RefreshSpellInput()
     end

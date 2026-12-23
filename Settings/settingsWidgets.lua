@@ -93,7 +93,7 @@ local function GetOptionRowExtent(opt)
     end
 
     if opt and opt.optionType == "tabs" then
-        return ROW_PAD_Y * 2 + 168
+        return ROW_PAD_Y * 2 + 222
     end
 
     if opt and opt.optionType == "tagDesigner" then
@@ -283,12 +283,12 @@ local function SeedSeenSettings()
     end
 end
 
--- leaving a page marks its options as seen
+-- leaving a page marks its options as seen, except those of tabs that were not opened
 local function MarkOptionsSeen(opts)
     local seen = GW.global and GW.global.seenSettings
     if not seen then return end
     for _, opt in ipairs(opts) do
-        if IsNewOption(opt) then
+        if IsNewOption(opt) and (not opt.tab or opt.gwPanel.seenTabs[opt.tab]) then
             seen[opt.seenKey] = GW.GetVersionString()
             if opt.__widget then
                 SetOptionTitle(opt.__widget)

@@ -30,7 +30,7 @@ local function LoadActionbarPanel()
     -- position and offset of keybind and macro name, the placement puts them into the group of their bar
     local function AddButtonTextOptions(panel, key, placement)
         local function Options(setting, dependence, extra)
-            local options = {getterSetter = key .. setting, callback = UpdateButtonTexts, dependence = dependence, incompatibleAddons = "Actionbars", group = placement.group, groupHeaderName = placement.groupHeaderName, tab = placement.tab}
+            local options = {getterSetter = key .. setting, callback = UpdateButtonTexts, dependence = dependence, incompatibleAddons = "Actionbars", group = placement.group, groupHeaderName = placement.groupHeaderName}
             for k, v in pairs(extra) do
                 options[k] = v
             end
@@ -87,34 +87,20 @@ local function LoadActionbarPanel()
     local bars = {"MultiBarBottomLeft", "MultiBarBottomRight", "MultiBarRight", "MultiBarLeft", "MultiBar5", "MultiBar6", "MultiBar7"}
     local function DrawBarPreview(frame, barName)
         local settings = GW.settings.actionbars.bars[barName]
-        local columns, rows = GW.GetMultibarSize(settings)
         local step = settings.size + GW.settings.actionbars.multibarMargin
-        local scale = math.min(28 / settings.size, 380 / (columns * step), (frame:GetHeight() - 16) / (rows * step))
-        local size = settings.size * scale
-        step = step * scale
-        frame.slots = frame.slots or {}
-        for i = 1, 12 do
-            local slot = frame.slots[i]
-            if not slot then
-                slot = frame:CreateTexture(nil, "ARTWORK")
-                slot:SetTexCoord(0.1, 0.9, 0.1, 0.9)
-                slot.number = frame:CreateFontString(nil, "OVERLAY")
-                slot.number:SetFont(UNIT_NAME_FONT, 10, "OUTLINE")
-                slot.number:SetPoint("BOTTOMRIGHT", slot, -1, 1)
-                slot.number:SetText(i)
-                frame.slots[i] = slot
-            end
+        local cells = GW.LayoutTabPreview(frame, settings.numButtons, settings.size, settings.size, 28 / settings.size, function(i)
             local column, row = GW.GetMultibarCell(settings, i)
+            return column * step, -row * step
+        end)
+        for i = 1, settings.numButtons do
             local button = _G[barName .. "Button" .. i]
             if button and button.icon:IsShown() then
-                slot:SetTexture(button.icon:GetTexture())
+                cells[i]:SetTexture(button.icon:GetTexture())
             else
-                slot:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/spelliconempty.png")
+                cells[i]:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/spelliconempty.png")
             end
-            slot:SetSize(size, size)
-            slot:SetPoint("TOPLEFT", frame, "LEFT", 8 + column * step, (rows / 2 - row) * step)
-            slot:SetShown(i <= settings.numButtons)
-            slot.number:SetShown(i <= settings.numButtons and size > 14)
+            cells[i]:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+            cells[i].text:SetText(i)
         end
     end
 
@@ -126,14 +112,14 @@ local function LoadActionbarPanel()
     local function AddExtraBarOptions(barName, barNumber)
         local header = OPTION_SHOW_ACTION_BAR:format(barNumber)
         local key = "actionbars.bars." .. barName .. "."
-        extraBars:AddGroupHeader(header, {tab = barName})
-        extraBars:AddOptionDropdown(SHOW, nil, { getterSetter = key .. "fade", callback = GW.UpdateAllMultibarVisibility, optionsList = {"ALWAYS", "INCOMBAT", "HIDE_IN_COMBAT", "MOUSE_OVER"}, optionNames = {ALWAYS, GARRISON_LANDING_STATUS_MISSION_COMBAT, HUD_EDIT_MODE_SETTING_ACTION_BAR_VISIBLE_SETTING_OUT_OF_COMBAT, L["Only on Mouse Over"]}, dependence = barDependence, groupHeaderName = header, tab = barName, incompatibleAddons = "Actionbars"})
-        extraBars:AddOption(L["Hide While Mounted or in a Vehicle"], nil, { getterSetter = key .. "hideMounted", callback = GW.UpdateAllMultibarVisibility, dependence = barDependence, groupHeaderName = header, tab = barName, incompatibleAddons = "Actionbars"})
-        extraBars:AddOptionSlider(HUD_EDIT_MODE_SETTING_ACTION_BAR_NUM_ICONS, nil, { getterSetter = key .. "numButtons", callback = GW.UpdateMultibarButtons, min = 1, max = 12, decimalNumbers = 0, step = 1, dependence = barDependence, groupHeaderName = header, tab = barName, incompatibleAddons = "Actionbars"})
-        extraBars:AddOptionDropdown(HUD_EDIT_MODE_SETTING_ACTION_BAR_NUM_COLUMNS, nil, { getterSetter = key .. "ButtonsPerRow", callback = GW.UpdateMultibarButtons, optionsList = {1, 2, 3, 4, 6, 12}, optionNames = {"1", "2", "3", "4", "6", "12"}, dependence = barDependence, groupHeaderName = header, tab = barName, incompatibleAddons = "Actionbars"})
-        extraBars:AddOptionDropdown(HUD_EDIT_MODE_SETTING_ACTION_BAR_ORIENTATION, nil, { getterSetter = key .. "orientation", callback = GW.UpdateMultibarButtons, optionsList = {"HORIZONTAL", "VERTICAL"}, optionNames = {HUD_EDIT_MODE_SETTING_ACTION_BAR_ORIENTATION_HORIZONTAL, HUD_EDIT_MODE_SETTING_ACTION_BAR_ORIENTATION_VERTICAL}, dependence = barDependence, groupHeaderName = header, tab = barName, incompatibleAddons = "Actionbars"})
-        extraBars:AddOption(L["Invert"], nil, { getterSetter = key .. "invert", callback = GW.UpdateMultibarButtons, dependence = barDependence, groupHeaderName = header, tab = barName, incompatibleAddons = "Actionbars"})
-        AddButtonTextOptions(extraBars, key, {groupHeaderName = header, tab = barName})
+        extraBars:StartTab(barName, header)
+        extraBars:AddOptionDropdown(SHOW, nil, { getterSetter = key .. "fade", callback = GW.UpdateAllMultibarVisibility, optionsList = {"ALWAYS", "INCOMBAT", "HIDE_IN_COMBAT", "MOUSE_OVER"}, optionNames = {ALWAYS, GARRISON_LANDING_STATUS_MISSION_COMBAT, HUD_EDIT_MODE_SETTING_ACTION_BAR_VISIBLE_SETTING_OUT_OF_COMBAT, L["Only on Mouse Over"]}, dependence = barDependence, groupHeaderName = header, incompatibleAddons = "Actionbars"})
+        extraBars:AddOption(L["Hide While Mounted or in a Vehicle"], nil, { getterSetter = key .. "hideMounted", callback = GW.UpdateAllMultibarVisibility, dependence = barDependence, groupHeaderName = header, incompatibleAddons = "Actionbars"})
+        extraBars:AddOptionSlider(HUD_EDIT_MODE_SETTING_ACTION_BAR_NUM_ICONS, nil, { getterSetter = key .. "numButtons", callback = GW.UpdateMultibarButtons, min = 1, max = 12, decimalNumbers = 0, step = 1, dependence = barDependence, groupHeaderName = header, incompatibleAddons = "Actionbars"})
+        extraBars:AddOptionDropdown(HUD_EDIT_MODE_SETTING_ACTION_BAR_NUM_COLUMNS, nil, { getterSetter = key .. "ButtonsPerRow", callback = GW.UpdateMultibarButtons, optionsList = {1, 2, 3, 4, 6, 12}, optionNames = {"1", "2", "3", "4", "6", "12"}, dependence = barDependence, groupHeaderName = header, incompatibleAddons = "Actionbars"})
+        extraBars:AddOptionDropdown(HUD_EDIT_MODE_SETTING_ACTION_BAR_ORIENTATION, nil, { getterSetter = key .. "orientation", callback = GW.UpdateMultibarButtons, optionsList = {"HORIZONTAL", "VERTICAL"}, optionNames = {HUD_EDIT_MODE_SETTING_ACTION_BAR_ORIENTATION_HORIZONTAL, HUD_EDIT_MODE_SETTING_ACTION_BAR_ORIENTATION_VERTICAL}, dependence = barDependence, groupHeaderName = header, incompatibleAddons = "Actionbars"})
+        extraBars:AddOption(L["Invert"], nil, { getterSetter = key .. "invert", callback = GW.UpdateMultibarButtons, dependence = barDependence, groupHeaderName = header, incompatibleAddons = "Actionbars"})
+        AddButtonTextOptions(extraBars, key, {groupHeaderName = header})
     end
     for i, barName in ipairs(bars) do
         AddExtraBarOptions(barName, i + 1)

@@ -154,11 +154,15 @@ local function CreateRaidControlFrame()
             GW.Notice(L["Settings are not available in combat!"])
             return
         end
-        local panel = "raid_general"
+        local panel, tab = "raid_general", nil
         if IsInGroup() and not IsInRaid() then
-            panel = (GW.settings.groupFrames.enabled and GW.settings.groupFrames.party.enabled) and "raid_party" or "party_general"
+            if GW.settings.groupFrames.enabled and GW.settings.groupFrames.party.enabled then
+                panel, tab = "grids", "party"
+            else
+                panel = "party_general"
+            end
         end
-        GW.ShowSettingsHub(panel)
+        GW.ShowSettingsHub(panel, tab)
     end)
     -- the invite button stays enabled, the protected group frame hangs on it
     local function InviteTypedName(box)

@@ -623,7 +623,7 @@ function GW.HandleAddonCompartmentButton()
     if AddonCompartmentFrame then
         if not AddonCompartmentFrame.gw2Handled then
             AddonCompartmentFrame:GwStripTextures()
-            AddonCompartmentFrame:SetSize(32, 32)
+            AddonCompartmentFrame:SetSize(28, 28)
             for _, layer in ipairs({"ARTWORK", "HIGHLIGHT"}) do
                 local icon = AddonCompartmentFrame:CreateTexture(nil, layer)
                 icon:SetTexture("Interface/AddOns/GW2_UI/textures/icons/addoncompartment.png")

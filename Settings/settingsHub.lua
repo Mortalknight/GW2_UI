@@ -159,10 +159,13 @@ local function InitTitleRow(row, item)
         button.line:SetPoint("BOTTOMRIGHT", -S.ROW_PAD_X, 2)
         button:SetScript("OnEnter", function(self) self.text:SetTextColor(GW.Colors.FallbackWhite:GetRGB()) end)
         button:SetScript("OnLeave", function(self) self.text:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB()) end)
-        button:SetScript("OnClick", function(self) hub:OpenArea(self.section.area, self.section) end)
+        button:SetScript("OnClick", function(self)
+            self.section.panelData.shownTab = self.tab or self.section.panelData.shownTab
+            hub:OpenArea(self.section.area, self.section)
+        end)
         row.titleButton = button
     end
-    row.titleButton.section = item.section
+    row.titleButton.section, row.titleButton.tab = item.section, item.tab
     row.titleButton.text:SetText(item.section.area.name .. "  " .. GW.Colors.SkinColors.SubText:WrapTextInColorCode(">") .. "  " .. item.section.name)
     row.titleButton:Show()
 end
@@ -235,11 +238,12 @@ local function GetExtent(_, item)
     return S.GetPackedRowExtent(item)
 end
 
--- a section leaves out the header with its own name and the options of the other tabs
+-- a section leaves out the header with its own name, the options of the other tabs and the header of the shown one
 local function AddPackedRows(dp, opts, section)
     local list = {}
     for _, opt in ipairs(opts) do
-        if not section or not (IsHeader(opt) and opt.name == section.name) and (not opt.tab or opt.tab == opt.gwPanel.shownTab) then
+        local isTabLeftOut = opt.tab and (opt.optionType == "header" or opt.tab ~= opt.gwPanel.shownTab)
+        if not section or not (isTabLeftOut or IsHeader(opt) and opt.name == section.name) then
             tinsert(list, opt)
         end
     end
@@ -310,6 +314,9 @@ local function ShowSection(section, keepScroll)
         SetContentTitle(hub.area.name, L["Most important"])
         ShowRows(dp, opts)
     else
+        if section.panelData.shownTab then
+            section.panelData.seenTabs[section.panelData.shownTab] = true
+        end
         AddPackedRows(dp, section.opts, section)
         SetContentTitle(hub.area.name, section.name)
         ShowRows(dp, section.opts)
@@ -331,7 +338,7 @@ local function Search(text, keepScroll)
     local dp, all = CreateDataProvider(), {}
     for _, area in ipairs(areas) do
         for _, section in ipairs(area.shownSections) do
-            local hits, headers = {}, {}
+            local hits, headers, tab = {}, {}, nil
             for _, opt in ipairs(section.opts) do
                 opt.gwSearchText = opt.gwSearchText or strjoin("\n", S.Norm(opt.name), S.Norm(opt.groupHeaderName), S.Norm(opt.desc))
                 if IsHeader(opt) then
@@ -345,11 +352,12 @@ local function Search(text, keepScroll)
                         hits[#hits + 1] = headers.subHeader
                         wipe(headers)
                         tinsert(hits, opt)
+                        tab = tab or opt.tab
                     end
                 end
             end
             if #hits > 0 then
-                dp:Insert({kind = "title", section = section})
+                dp:Insert({kind = "title", section = section, tab = tab})
                 AddPackedRows(dp, hits)
             end
         end
@@ -685,41 +693,90 @@ end
 
 local function ApplyTabToAll(opt)
     local panel, shown = opt.gwPanel, opt.gwPanel.shownTab
-    GW.ShowPopup({text = format(L["Apply the settings of '%s' to all?"], opt.name .. " " .. opt.optionsNames[tIndexOf(opt.optionsList, shown)]), OnAccept = function()
+    local targets = {}
+    for i, key in ipairs(opt.optionsList) do
+        if key ~= shown and tContains(opt.applyTabs, key) then
+            tinsert(targets, opt.optionsNames[i])
+        end
+    end
+    GW.ShowPopup({text = format(L["Apply the settings of '%s' to %s?"], panel.tabNames[shown], table.concat(targets, ", ")), OnAccept = function()
         for _, other in ipairs(panel.gwOptions) do
-            if other.tab and other.tab ~= shown and other.optionName then
-                GW.updateSettingsFrameSettingsValue(other.optionName, GW.GetSetting((other.optionName:gsub(other.tab, shown))), true)
+            if tContains(opt.applyTabs, other.tab) and other.tab ~= shown and other.optionName and not other.keepOnApply then
+                local value = GW.GetSetting((other.optionName:gsub(other.tab, shown)))
+                if type(value) == "table" then
+                    GW.SetSetting(other.optionName, CopyTable(value))
+                    GW.updateSettingsFrameSettingsValue(other.optionName, value)
+                else
+                    GW.updateSettingsFrameSettingsValue(other.optionName, value, true)
+                end
             end
         end
-        opt.applyToAll()
+        opt.applyToAll(shown)
+        GW.CheckDependencies()
     end})
 end
 
-function GW.CreateSettingsTabs(of, opt)
-    of.title:SetPoint("TOPLEFT", 5, -6)
+-- draws count equal cells into the preview of a tab row, shrunk to fit. position(i) returns the top left corner in real size
+function GW.LayoutTabPreview(frame, count, width, height, maxScale, position)
+    local x, y = {}, {}
+    local left, right, top, bottom = math.huge, -math.huge, -math.huge, math.huge
+    for i = 1, count do
+        x[i], y[i] = position(i)
+        left, right = math.min(left, x[i]), math.max(right, x[i] + width)
+        top, bottom = math.max(top, y[i]), math.min(bottom, y[i] - height)
+    end
+    local scale = math.min(maxScale, 370 / (right - left), (frame:GetHeight() - 16) / (top - bottom))
 
-    local tabs = {}
+    frame.cells = frame.cells or {}
+    for i = 1, math.max(count, #frame.cells) do
+        local cell = frame.cells[i]
+        if not cell then
+            cell = frame:CreateTexture(nil, "ARTWORK")
+            cell.text = frame:CreateFontString(nil, "OVERLAY")
+            cell.text:SetFont(UNIT_NAME_FONT, 10, "OUTLINE")
+            cell.text:SetPoint("BOTTOMRIGHT", cell, -1, 1)
+            frame.cells[i] = cell
+        end
+        cell:SetShown(i <= count)
+        cell.text:SetShown(i <= count and math.min(width, height) * scale > 14)
+        if i <= count then
+            cell:SetSize(width * scale, height * scale)
+            cell:SetPoint("TOPLEFT", frame, "LEFT", 8 + (x[i] - left) * scale, (y[i] - (top + bottom) / 2) * scale)
+        end
+    end
+    return frame.cells
+end
+
+function GW.CreateSettingsTabs(of, opt)
+    of.title:Hide()
+    local header = CreateFrame("Frame", nil, of, "GwOptionBoxHeader")
+    header.title:SetFont(DAMAGE_TEXT_FONT, 16)
+    header.title:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    header.title:SetText(opt.name)
+
+    local tabs, left = {}, 5
     for i, key in ipairs(opt.optionsList) do
         local tab = CreateChip(of, opt.optionsNames[i], function()
             opt.gwPanel.shownTab = key
             ShowSection(hub.section, true)
         end)
-        tab:SetWidth(44)
-        tab:SetPoint("TOPRIGHT", (i - #opt.optionsList) * 50 - 10, 0)
+        tab:SetWidth(math.max(44, tab:GetWidth()))
+        tab:SetPoint("TOPLEFT", left, -54)
+        left = left + tab:GetWidth() + 2
         tab.hover:SetVertexColor(GW.Colors.FallbackWhite:GetRGB())
         tabs[key] = tab
     end
 
     local preview = CreateFrame("Frame", nil, of)
     preview:SetSize(535, 136)
-    preview:SetPoint("TOPLEFT", 5, -32)
+    preview:SetPoint("TOPLEFT", 5, -86)
     preview.bg = preview:CreateTexture(nil, "BACKGROUND")
     preview.bg:SetAllPoints()
     preview.bg:SetColorTexture(GW.Colors.SkinColors.Chip:GetRGBA())
 
     if opt.applyToAll then
         local apply = CreateFrame("Button", nil, preview, "GwStandardButton")
-        apply:SetText(L["Apply to all"])
+        apply:SetText(opt.applyText or L["Apply to all"])
         apply:SetSize(apply:GetFontString():GetStringWidth() + 24, 22)
         apply:SetPoint("BOTTOMRIGHT", -8, 8)
         apply:SetScript("OnClick", function() ApplyTabToAll(opt) end)
@@ -729,7 +786,12 @@ function GW.CreateSettingsTabs(of, opt)
 
     of.RefreshTabs = function()
         for key, tab in pairs(tabs) do
-            SetTileActive(tab, key == opt.gwPanel.shownTab)
+            local active = key == opt.gwPanel.shownTab
+            SetTileActive(tab, active)
+            tab.name:SetTextColor((active and GW.Colors.TextColors.LightHeader or GW.Colors.SkinColors.SubText):GetRGB())
+        end
+        if of.applyButton then
+            of.applyButton:SetShown(tContains(opt.applyTabs, opt.gwPanel.shownTab))
         end
         opt.preview(preview, opt.gwPanel.shownTab)
     end
@@ -1646,7 +1708,7 @@ local function BuildHub()
 end
 
 -- target: a panel id or an info page id
-function GW.ShowSettingsHub(target)
+function GW.ShowSettingsHub(target, tab)
     if InCombatLockdown() then
         GW.Notice(L["Settings are not available in combat!"])
         return
@@ -1665,6 +1727,7 @@ function GW.ShowSettingsHub(target)
     for _, area in ipairs(areas) do
         for _, section in ipairs(area.shownSections) do
             if section.panel == target then
+                section.panelData.shownTab = tab or section.panelData.shownTab
                 hub:OpenArea(area, section)
                 return
             end

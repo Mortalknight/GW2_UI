@@ -371,7 +371,7 @@ local function LoadTargetPanel()
     -- Party
     -- the whole page depends on {PARTY_FRAMES = true, PARTY_GRID_REPLACES_FRAMES = false};
     -- these two notes name whichever of the two conditions is currently failing
-    party:AddOptionNote(format(L["The party grid has taken over: '%s' is enabled under %s, so the stylised party frames are hidden and the settings below have no effect."], USE_RAID_STYLE_PARTY_FRAMES, L["Group Frames"] .. " - " .. L["Party Grid"]), {
+    party:AddOptionNote(format(L["The party grid has taken over: '%s' is enabled under %s, so the stylised party frames are hidden and the settings below have no effect."], USE_RAID_STYLE_PARTY_FRAMES, L["Group Frames"] .. " - " .. L["Grids"] .. " - " .. PARTY), {
         isVisible = function() return IsPartyGridReplacingFrames() end,
         group = "partyPageNote",
     })
@@ -386,7 +386,7 @@ local function LoadTargetPanel()
     -- deliberately without a dependence: when the grid took over, every other option on
     -- this page is greyed out and this link is the only thing left that still explains why
     party:AddOptionButton(L["Go to the party grid settings"], L["The stylised party frames and the raid style party grid are two separate displays, each with its own settings page. This opens the other one."], {
-        callback = function() GW.ShowSettingsHub("raid_party") end,
+        callback = function() GW.ShowSettingsHub("grids", "party") end,
         forceNewLine = true,
         group = "partyPageLink",
     })

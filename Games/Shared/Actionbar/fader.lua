@@ -212,14 +212,14 @@ local function UpdateEmptySlot(btn)
 end
 
 -- columns and rows of an extra bar, the settings preview uses them too
-function GW.GetMultibarSize(settings)
+local function GetMultibarSize(settings)
     local count = settings.numButtons
     local rows = math.ceil(count / settings.ButtonsPerRow)
     return settings.orientation == "VERTICAL" and math.ceil(count / rows) or math.min(count, settings.ButtonsPerRow), rows
 end
 
 function GW.GetMultibarCell(settings, i)
-    local _, rows = GW.GetMultibarSize(settings)
+    local _, rows = GetMultibarSize(settings)
     local column, row = (i - 1) % settings.ButtonsPerRow, math.floor((i - 1) / settings.ButtonsPerRow)
     if settings.orientation == "VERTICAL" then
         column, row = math.floor((i - 1) / rows), (i - 1) % rows
@@ -230,7 +230,7 @@ end
 function GW.LayoutMultibar(bar)
     local settings = GW.settings.actionbars.bars[bar.originalBarName]
     local step = settings.size + GW.settings.actionbars.multibarMargin
-    local columns, rows = GW.GetMultibarSize(settings)
+    local columns, rows = GetMultibarSize(settings)
 
     for i, btn in ipairs(bar.gw_Buttons) do
         local column, row = GW.GetMultibarCell(settings, i)
