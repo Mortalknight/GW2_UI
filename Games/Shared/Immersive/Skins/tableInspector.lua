@@ -110,6 +110,18 @@ local function HideSecretValues(provider)
     end
 end
 
+local function SkipSecretAnchors(provider)
+    local RefreshData = provider.RefreshData
+    function provider:RefreshData(focusedTable)
+        if focusedTable.GetNumPoints and GW.IsSecretValue(focusedTable:GetNumPoints()) then
+            self:HideAllLines()
+            self:Clear()
+        else
+            RefreshData(self, focusedTable)
+        end
+    end
+end
+
 local function InitializeAnchorLine(self, point, relativeTo, relativePoint, xOffset, yOffset)
     if not GW.IsSecretValue(relativeTo) then
         relativeTo = relativeTo and relativeTo:GetDebugName() or "nil"
@@ -126,11 +138,10 @@ local function ApplyTableInspectorSkin()
     tinsert(UISpecialFrames, "TableAttributeDisplay")
 
     TableInspectAnchorLineMixin.Initialize = InitializeAnchorLine
+    SkipSecretAnchors(TableInspectorAnchorDataProviderMixin)
     HideSecretValues(TableInspectorAttributeDataProviderMixin)
     for _, provider in ipairs(TableAttributeDisplay.dataProviders) do
-        if provider.SortAttributes then
-            HideSecretValues(provider)
-        end
+        (provider.SortAttributes and HideSecretValues or SkipSecretAnchors)(provider)
     end
 
     -- the duplicated windows come from a pool
