@@ -1298,6 +1298,11 @@ local function SkinWardrobe()
     for _, model in pairs(items.Models) do
         SkinWardrobeModel(model)
     end
+    hooksecurefunc(items, "UpdateItems", function(self)
+        for _, model in pairs(self.Models) do
+            GW.UpdateSetBadge(model, not self.transmogLocation:IsIllusion() and model.visualInfo and model.visualInfo.visualID)
+        end
+    end)
     SkinPagingFrame(items.PagingFrame)
     for _, button in ipairs(items.SlotsFrame.Buttons) do
         SkinWardrobeSlotButton(button)

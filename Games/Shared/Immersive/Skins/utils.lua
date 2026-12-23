@@ -1472,6 +1472,32 @@ local function LockWhiteButtonColor(button, r, g, b)
 end
 GW.LockWhiteButtonColor = LockWhiteButtonColor
 
+-- marks an appearance tile when an item with this look belongs to an item set
+function GW.UpdateSetBadge(model, visualID)
+    if not model.gwSetBadge then
+        model.gwSetBadge = model:CreateTexture(nil, "OVERLAY", nil, 7)
+        model.gwSetBadge:SetTexture("Interface/AddOns/GW2_UI/textures/character/character-window-icon.png")
+        model.gwSetBadge:SetSize(24, 24)
+        model.gwSetBadge:SetPoint("BOTTOMRIGHT", -2, 2)
+        model.gwSetBadge:Hide()
+    end
+    if model.gwSetVisualID == visualID then return end
+    model.gwSetVisualID = visualID
+    model.gwSetBadge:Hide()
+
+    for _, sourceID in ipairs(visualID and C_TransmogCollection.GetAllAppearanceSources(visualID) or {}) do
+        local itemID = C_TransmogCollection.GetSourceItemID(sourceID)
+        if itemID then
+            GW.ContinueOnItemLoad(Item:CreateFromItemID(itemID), function()
+                if model.gwSetVisualID == visualID and select(16, C_Item.GetItemInfo(itemID)) then
+                    model.gwSetBadge:Show()
+                end
+            end)
+        end
+        if model.gwSetBadge:IsShown() then break end
+    end
+end
+
 local function HandleItemReward(frame, isMap)
     if not frame then
         return

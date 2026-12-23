@@ -27,6 +27,7 @@ addChange("13.1.0", {
     {GW.Enum.ChangelogType.feature, [=[Calendar: the window can be moved by its header, keeps its place and has a title]=]},
     {GW.Enum.ChangelogType.feature, [=[Inspect: set items glow like in the hero panel]=]},
     {GW.Enum.ChangelogType.feature, [=[Hero panel: the tooltip of the set tile lists all worn sets with their bonuses, a set with an active bonus is shown first]=]},
+    {GW.Enum.ChangelogType.feature, [=[Appearances and transmogrify: an icon marks the looks that belong to an item set]=]},
     {GW.Enum.ChangelogType.feature, [=[Settings: a button next to Discord and GitHub offers the link to help with the translation]=]},
     {GW.Enum.ChangelogType.feature, [=[Quest tracker: hidden achievements of the "Nearly Done" section can be shown again with a right-click on its header]=]},
     {GW.Enum.ChangelogType.feature, [=[Chat: an option hides Blizzard's code of conduct message after the login]=]},

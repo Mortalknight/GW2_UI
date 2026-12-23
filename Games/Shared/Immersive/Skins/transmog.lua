@@ -427,6 +427,9 @@ local function UpdateItemCard(card)
         SkinCard(card, card.BorderHighlight, card.StateTexture)
     end
     SetCardState(card, card.StateTexture, STATE_COLOR.default)
+
+    local info, collection = card:GetAppearanceInfo(), card:GetCollectionFrame()
+    GW.UpdateSetBadge(card, info and collection and not collection:GetTransmogLocation():IsIllusion() and info.visualID)
 end
 
 local function UpdateSetCard(card)
