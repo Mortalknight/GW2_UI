@@ -30,6 +30,9 @@ function GwObjectivesContainerMixin:LayoutBlocks(numShown)
             else
                 block:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, -headerOffset)
             end
+            -- the hover reaches over the gap up to the line of the next block
+            block.hover:SetPoint("BOTTOMLEFT", 0, -blockGap)
+            block:SetHitRectInsets(0, 0, 0, -blockGap)
             -- the item button is placed from this offset - it has to be the blocks TOP
             -- edge (UpdateObjectiveActionButtonPosition anchors the button -offset from
             -- the container top). Booking it after the accumulation put every button one
