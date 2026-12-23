@@ -1124,9 +1124,9 @@ function GwUnitFrameMixin:ApplyBarLayout()
 
     self.healthContainer:ClearAllPoints()
     if self.frameInvert then
-        self.healthContainer:SetPoint("RIGHT", self.portrait, "LEFT", -4, yOffset)
+        self.healthContainer:SetPoint("RIGHT", self.portraitAnchor, "LEFT", -4, yOffset)
     else
-        self.healthContainer:SetPoint("LEFT", self.portrait, "RIGHT", 4, yOffset)
+        self.healthContainer:SetPoint("LEFT", self.portraitAnchor, "RIGHT", 4, yOffset)
     end
 
     self.powerbarContainer:ClearAllPoints()

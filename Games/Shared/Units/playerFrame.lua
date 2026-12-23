@@ -50,7 +50,7 @@ function GwPlayerUnitFrameMixin:ApplyBarLayout()
     local yOffset = (powerHeight + 1) / 2
 
     self.healthContainer:ClearAllPoints()
-    self.healthContainer:SetPoint("LEFT", self.portrait, "RIGHT", 4, yOffset)
+    self.healthContainer:SetPoint("LEFT", self.portraitAnchor, "RIGHT", 4, yOffset)
 
     self.powerbarContainer:ClearAllPoints()
     self.powerbarContainer:SetPoint("TOPLEFT", self.healthContainer, "BOTTOMLEFT", 0, -1)
