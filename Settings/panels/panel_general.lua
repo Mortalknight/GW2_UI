@@ -9,9 +9,9 @@ local function LoadGeneralPanel()
     local classcolors = GW.CreateSettingsPanel("general_classcolors", GENERAL, L["Custom Class Colors"])
     local blizzardFix = GW.CreateSettingsPanel("general_blizzardfix", GENERAL, L["Blizzard Fixes"])
 
-    general:AddOptionSlider(L["Shorten values decimal length"], L["Controls the amount of decimals used for shorted values"], { getterSetter = "unitframes.shortValueDecimals", callback = GW.BuildPrefixValues, min = 0, max = GW.Retail and 3 or 4, decimalNumbers = 0, step = 1})
-    general:AddOptionDropdown(L["Shorten value prefix style"], nil, { getterSetter = "unitframes.shortValuePrefixStyle", callback = GW.BuildPrefixValues, optionsList = {"TCHINESE", "CHINESE", "ENGLISH", "GERMAN", "KOREAN", "METRIC"}, optionNames = {"萬, 億", "万, 亿", "K, M, B, T", "Tsd, Mio, Mrd, Bio", "천, 만, 억", "k, M, G, T"}})
-    general:AddOptionDropdown(L["Number format"], L["Will be used for the most numbers"] .. (GW.Retail and L[" For Retail: Not used for secret numbers."] or ""), { getterSetter = "general.numberFormat", optionsList = {"POINT", "COMMA"}, optionNames = {"1,000,000.00", "1.000.000,00"}})
+    general:AddOptionSlider(L["Shorten values decimal length"], L["Controls the amount of decimals used for shorted values"], { getterSetter = "unitframes.shortValueDecimals", callback = GW.UpdateNumberFormat, min = 0, max = GW.isModern and 3 or 4, decimalNumbers = 0, step = 1})
+    general:AddOptionDropdown(L["Shorten value prefix style"], nil, { getterSetter = "unitframes.shortValuePrefixStyle", callback = GW.UpdateNumberFormat, optionsList = {"TCHINESE", "CHINESE", "ENGLISH", "GERMAN", "KOREAN", "METRIC"}, optionNames = {"萬, 億", "万, 亿", "K, M, B, T", "Tsd, Mio, Mrd, Bio", "천, 만, 억", "k, M, G, T"}})
+    general:AddOptionDropdown(L["Number format"], L["Will be used for the most numbers"] .. (GW.isModern and L[" Not used for secret numbers like health, they follow the game language."] or ""), { getterSetter = "general.numberFormat", callback = GW.UpdateNumberFormat, optionsList = {"POINT", "COMMA"}, optionNames = {"1,000,000.00", "1.000.000,00"}})
     general:AddOption(L["AFK Mode"], L["When you go AFK, display the AFK screen."], {getterSetter = "general.afkMode", callback = GW.ToggelAfkMode})
     general:AddOption(L["Show Lua errors"], L["Shows Blizzard's error window for every Lua error and the GW2 error icon in the micro menu."] .. (BugGrabber and ("\n\n" .. L["BugSack is loaded and collects the errors anyway."]) or ""), {
         getter = function() return C_CVar.GetCVarBool("scriptErrors") end,

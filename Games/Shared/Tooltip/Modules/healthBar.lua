@@ -6,7 +6,7 @@ local UNKNOWN_UNIT_COLOR = GW.Colors.SkinColors.Disabled
 local VALUE_COLOR = CreateColor(159 / 255, 159 / 255, 159 / 255)
 
 local function FormatValue(value)
-    return (GW.settings.tooltip.healthBar.shortValues and GW.ShortValue or BreakUpLargeNumbers)(value)
+    return (GW.settings.tooltip.healthBar.shortValues and GW.ShortValue or GW.isModern and BreakUpLargeNumbers or GW.GetLocalizedNumber)(value)
 end
 
 -- RAW, PERCENTAGE or both; NONE leaves the bar without text

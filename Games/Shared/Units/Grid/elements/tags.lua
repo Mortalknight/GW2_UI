@@ -210,6 +210,7 @@ local function Create_Tags()
         local formatFunc = stringtoboolean[short] and GW.ShortValue or GW.isModern and BreakUpLargeNumbers or GW.GetLocalizedNumber
 
         -- retail hands the health out as a secret: blizzards functions format it, no math on it
+        -- TODO: once 12.2 and forever 1.60.2 are live, test a NumericRuleFormatter for our number format, it should take secrets then
         if GW.isModern then
             local percent = string.format("%.0f%%", UnitHealthPercent(unit, true, CurveConstants.ScaleTo100))
             if mode == "PREC" then

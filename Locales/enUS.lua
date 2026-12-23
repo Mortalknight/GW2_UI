@@ -943,7 +943,7 @@ L["Important and dispellable debuffs always render through their own scaled grou
 L["External Defensives"] = true
 L["Calendar"] = true
 L["Auto"] = true
-L[" For Retail: Not used for secret numbers."] = true
+L[" Not used for secret numbers like health, they follow the game language."] = true
 L["%s Achievements cleared"] = true
 L["Abundance"] = true
 L["Add space for Healthglobe"] = true

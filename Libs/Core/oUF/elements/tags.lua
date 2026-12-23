@@ -996,6 +996,13 @@ oUF.Tags = {
 			end
 		end
 	end,
+	UpdateAll = function() -- gw2: redraws all texts after a number format change
+		for fs in next, taggedFontStrings do
+			if(fs:IsVisible()) then
+				fs:UpdateTag()
+			end
+		end
+	end,
 	SetEventUpdateTimer = function(_, timer)
 		if(not timer) then return end
 		if(type(timer) ~= 'number') then return end

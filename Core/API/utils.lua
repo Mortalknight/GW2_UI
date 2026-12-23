@@ -320,6 +320,11 @@ local function BuildPrefixValues()
 end
 GW.BuildPrefixValues = BuildPrefixValues
 
+function GW.UpdateNumberFormat()
+    BuildPrefixValues()
+    GW.oUF.Tags:UpdateAll()
+end
+
 local function ShortValue(value)
     -- retail values can be secret, only Blizzard's formatter may touch them
     if GW.isModern then
@@ -586,9 +591,7 @@ GW.GetLocalizedNumber = GetLocalizedNumber
 -- /dump GetLocalizedNumber2(5600000.345, 3)
 
 local function CommaValue(n)
-    n = RoundDec(n)
-    local left, num, right = string.match(n, "^([^%d]*%d)(%d*)(.-)$")
-    return left .. (num:reverse():gsub("(%d%d%d)", "%1,"):reverse()) .. right
+    return GetLocalizedNumber(RoundDec(n))
 end
 GW.CommaValue = CommaValue
 
