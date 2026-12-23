@@ -26,7 +26,9 @@ local trainAllButton
 
 local function UpdateButton()
     if not trainAllButton then return end
-    trainAllButton:SetShown(GW.settings.general.trainAllButton)
+    -- addons may not buy pet skills there
+    local isPetTrainer = GW.Forever and C_Trainer.GetTrainerType() == Enum.TrainerType.Pet
+    trainAllButton:SetShown(GW.settings.general.trainAllButton and not isPetTrainer)
     trainAllButton:SetEnabled(#GetAffordableServices() > 0)
 end
 GW.UpdateTrainAllButton = UpdateButton
