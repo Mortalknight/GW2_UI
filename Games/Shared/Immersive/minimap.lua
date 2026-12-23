@@ -627,8 +627,7 @@ function GW.HandleAddonCompartmentButton()
             for _, layer in ipairs({"ARTWORK", "HIGHLIGHT"}) do
                 local icon = AddonCompartmentFrame:CreateTexture(nil, layer)
                 icon:SetTexture("Interface/AddOns/GW2_UI/textures/icons/addoncompartment.png")
-                icon:SetSize(26, 26)
-                icon:SetPoint("CENTER")
+                icon:SetAllPoints()
                 if layer == "HIGHLIGHT" then
                     icon:SetBlendMode("ADD")
                     icon:SetAlpha(0.5)
