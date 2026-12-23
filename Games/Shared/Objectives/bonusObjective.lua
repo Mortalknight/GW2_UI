@@ -156,7 +156,7 @@ function GwBonusObjectivesTrackerContainerMixin:UpdateBlocks(questIDs)
 
         if numObjectives > 0 and treatAsInArea then
             if not self.collapsed then
-                local block = self:GetBlock(blockIndex, GW.Enum.ObjectivesNotificationType.Event, true)
+                local block = self:GetBlock(blockIndex, GW.Enum.ObjectivesNotificationType.Event)
                 compassData.title = text
                 -- needed for tooltip
                 block.parentModule = { showWorldQuests = true }

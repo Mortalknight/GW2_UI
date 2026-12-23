@@ -51,7 +51,7 @@ function GwObjectivesRecipeContainerMixin:CreateTrackedBlock(idx, isRecraft, sho
     local recipeSchematic = C_TradeSkillUI.GetRecipeSchematic(recipeID, isRecraft)
 
     self.header:Show()
-    local block = self:GetBlock(shownIndex, GW.Enum.ObjectivesNotificationType.Recipe, false)
+    local block = self:GetBlock(shownIndex, GW.Enum.ObjectivesNotificationType.Recipe)
     if block == nil then
         return shownIndex
     end

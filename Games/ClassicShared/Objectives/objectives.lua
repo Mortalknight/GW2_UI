@@ -360,7 +360,7 @@ function GwQuestLogMixin:UpdateLayout()
                         GW.CombatQueue:Queue("update_tracker_actionbutton_" .. frameName .. block.index, block.UpdateObjectiveActionButton, {block})
                     end
                 else
-                    block = self:GetBlock(counterQuest, colorKey, true)
+                    block = self:GetBlock(counterQuest, colorKey)
                     block.isFrequency = isFrequency
                     block:UpdateBlock(self, quest, signature)
                     block:Show()

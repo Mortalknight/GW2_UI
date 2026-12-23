@@ -114,7 +114,7 @@ function GwObjectivesContainerMixin:ToggleCollapsed()
     end
 end
 
-function GwObjectivesContainerMixin:GetBlock(idx, colorKey, addItemButton)
+function GwObjectivesContainerMixin:GetBlock(idx, colorKey)
     local block = self.blocks and self.blocks[idx]
     if block then
         -- style and colors only change with the compact mode setting or when the block
@@ -166,25 +166,6 @@ function GwObjectivesContainerMixin:GetBlock(idx, colorKey, addItemButton)
 
     newBlock:ApplyLayoutStyle()
     newBlock.gwLayoutGeneration = GW.ObjectivesTrackerState.layoutGeneration
-
-    -- quest item button here
-    if addItemButton then
-        newBlock.actionButton = CreateFrame("Button", nil, GwQuestTracker, "GwQuestItemTemplate")
-        newBlock.actionButton.NormalTexture:SetTexture(nil)
-        newBlock.actionButton.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
-        newBlock.actionButton.Icon = newBlock.actionButton.icon
-        GW.HandleItemButtonCrop(newBlock.actionButton)
-        newBlock.actionButton.HotKey:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Small, "OUTLINE", 10)
-        Mixin(newBlock.actionButton, GwObjectivesItemButtonMixin)
-        newBlock.actionButton:SetAttribute("type1", "item")
-        newBlock.actionButton:SetAttribute("type2", "stop")
-        newBlock.actionButton:RegisterForClicks("AnyUp", "AnyDown")
-        newBlock.actionButton:SetScript("OnLeave", GameTooltip_Hide)
-        newBlock.actionButton:SetScript("OnEnter", newBlock.actionButton.OnEnter)
-        newBlock.actionButton:SetScript("OnShow", newBlock.actionButton.OnShow)
-        newBlock.actionButton:SetScript("OnHide", newBlock.actionButton.OnHide)
-        newBlock.actionButton:SetScript("OnEvent", newBlock.actionButton.OnEvent)
-    end
 
     return newBlock
 end

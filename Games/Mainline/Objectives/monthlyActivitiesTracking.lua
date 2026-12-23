@@ -44,7 +44,7 @@ function GwObjectivesMonthlyActivitiesContainerMixin:UpdateLayout()
         if activityInfo and not activityInfo.completed then
             local activityName = activityInfo.activityName
 			local requirements = activityInfo.requirementsList
-            local block = self:GetBlock(shownIndex, GW.Enum.ObjectivesNotificationType.MonthlyActivity, false)
+            local block = self:GetBlock(shownIndex, GW.Enum.ObjectivesNotificationType.MonthlyActivity)
             if block == nil then
                 return
             end

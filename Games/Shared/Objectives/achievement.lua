@@ -230,7 +230,7 @@ function GwAchievementTrackerContainerMixin:UpdateLayout()
 
         if not wasEarnedByMe then
             self.header:Show()
-            local block = self:GetBlock(shownIndex, GW.Enum.ObjectivesNotificationType.Achievement, false)
+            local block = self:GetBlock(shownIndex, GW.Enum.ObjectivesNotificationType.Achievement)
             block.id = achievementID
             block:UpdateBlock(self)
 

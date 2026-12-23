@@ -20,7 +20,7 @@ function GwWorldQuestTrackerContainerMixin:UpdateLayout()
                 height = 20
             end
 
-            local block = self:GetBlock(counter, GW.Enum.ObjectivesNotificationType.Event, false)
+            local block = self:GetBlock(counter, GW.Enum.ObjectivesNotificationType.Event)
             block.Header:SetText(wqtFrame.Title:GetText())
             wqtFrame.Title:Hide()
             objectiveDetailBlock = block:GetObjectiveBlock(1)

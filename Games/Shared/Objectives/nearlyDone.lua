@@ -103,7 +103,7 @@ function GwObjectivesNearlyDoneContainerMixin:UpdateLayout()
                 self.header:Show()
                 if self.collapsed then break end
 
-                local block = self:GetBlock(shownIndex, GW.Enum.ObjectivesNotificationType.Achievement, false)
+                local block = self:GetBlock(shownIndex, GW.Enum.ObjectivesNotificationType.Achievement)
                 block.id = id
                 block.Header:SetText((select(2, GetAchievementInfo(id))))
                 block:UpdateBlock(done, total)

@@ -504,18 +504,54 @@ function GwObjectivesBlockTemplateMixin:IsQuestAutoTurnInOrAutoAccept(blockQuest
     return false
 end
 
-function GwObjectivesBlockTemplateMixin:UpdateObjectiveActionButton()
-    if not self.actionButton then return end
-    local btn = self.actionButton
+local function InitItemButton(button)
+    button:Hide()
+    button.NormalTexture:SetTexture(nil)
+    button.icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+    button.Icon = button.icon
+    GW.HandleItemButtonCrop(button)
+    button.HotKey:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Small, "OUTLINE", 10)
+    Mixin(button, GwObjectivesItemButtonMixin)
+    button:SetAttribute("type1", "item")
+    button:SetAttribute("type2", "stop")
+    button:RegisterForClicks("AnyUp", "AnyDown")
+    button:SetScript("OnLeave", GameTooltip_Hide)
+    button:SetScript("OnEnter", button.OnEnter)
+    button:SetScript("OnShow", button.OnShow)
+    button:SetScript("OnHide", button.OnHide)
+    button:SetScript("OnEvent", button.OnEvent)
+end
 
+local function ResetItemButton(_, button)
+    button:Hide()
+    button:ClearAllPoints()
+    button:SetScript("OnUpdate", nil)
+    button.itemID, button.questID, button.itemName = nil, nil, nil
+end
+
+-- secure buttons, a block can appear in combat: only the functions below use the pool, they run through the combat queue
+local itemButtonPool
+function GwObjectivesBlockTemplateMixin:AcquireActionButton()
+    itemButtonPool = itemButtonPool or CreateFramePool("Button", GwQuestTracker, "GwQuestItemTemplate", ResetItemButton, false, InitItemButton)
+    self.actionButton = self.actionButton or itemButtonPool:Acquire()
+    return self.actionButton
+end
+
+function GwObjectivesBlockTemplateMixin:ReleaseActionButton()
+    if self.actionButton then
+        itemButtonPool:Release(self.actionButton)
+        self.actionButton = nil
+    end
+end
+
+function GwObjectivesBlockTemplateMixin:UpdateObjectiveActionButton()
     self.hasItem = false
 
     -- the buttons hang on the static tracker, not on the blocks - a collapsed
     -- container or a hidden block has to hide them explicitly
     local container = self:GetParent()
     if (container and container.collapsed) or not self:IsShown() then
-        btn:Hide()
-        btn:SetScript("OnUpdate", nil)
+        self:ReleaseActionButton()
         return
     end
 
@@ -524,6 +560,7 @@ function GwObjectivesBlockTemplateMixin:UpdateObjectiveActionButton()
             local link, item, charges, showWhenComplete = GetQuestLogSpecialItemInfo(self.questLogIndex)
             local isComplete = GW.isModern and (self.questID and GW.QuestCache:Get(self.questID):IsComplete()) or self.isComplete
             if item and (not isComplete or showWhenComplete) then
+                local btn = self:AcquireActionButton()
                 self.hasItem = true
                 btn.questLogIndex = self.questLogIndex
                 btn.charges = charges
@@ -539,38 +576,49 @@ function GwObjectivesBlockTemplateMixin:UpdateObjectiveActionButton()
                 return
             end
         end
-        btn:Hide()
-        btn:SetScript("OnUpdate", nil)
+        self:ReleaseActionButton()
     elseif GW.Classic then
-        if self.sourceItemId and not self.isComplete and btn:SetItem(self) then
+        local btn = self.sourceItemId and not self.isComplete and self:AcquireActionButton()
+        if btn and btn:SetItem(self) then
             btn:SetScript("OnUpdate", btn.OnUpdate)
             btn:Show()
             self.hasItem = true
             self:UpdateObjectiveActionButtonPosition()
         else
-            btn.itemID, btn.questID, btn.itemName = nil, nil, nil
-            btn:Hide()
-            btn:SetScript("OnUpdate", nil)
+            self:ReleaseActionButton()
         end
     end
 end
 
 function GwObjectivesBlockTemplateMixin:UpdateScenarioSpell(spellInfo)
-    local btn = self.actionButton
-    self.hasItem = false
+    spellInfo = spellInfo or {}
+    self.hasItem = spellInfo[1] ~= nil
+    self.spellButtons = self.spellButtons or {}
 
-    if not (GW.Classic or GW.TBC or GW.Wrath)  then
-        if spellInfo and spellInfo[1] then
-            local data = spellInfo[1]
-            btn:SetSpell(data)
-            btn:SetAttribute("type", "spell")
-            btn:SetAttribute("spell", data.spellID)
-            btn:Show()
-            self.hasItem = true
-            return
+    for i, data in ipairs(spellInfo) do
+        local btn = self.spellButtons[i]
+        if not btn then
+            -- the others are children of the first button: they move and hide with it
+            btn = CreateFrame("Button", nil, self.actionButton or GwQuestTracker, "GwQuestItemTemplate")
+            InitItemButton(btn)
+            Mixin(btn, ScenarioSpellButtonMixin)
+            btn:SetScript("OnEnter", btn.OnEnter)
+            btn:SetScript("OnEvent", btn.UpdateCooldown)
+            btn:RegisterEvent("SPELL_UPDATE_COOLDOWN")
+            if i == 1 then
+                self.actionButton = btn
+            else
+                btn:SetPoint("RIGHT", self.spellButtons[i - 1], "LEFT", -5, 0)
+            end
+            self.spellButtons[i] = btn
         end
-        btn:Hide()
-        btn:SetScript("OnUpdate", nil)
+        btn:SetSpell(data)
+        btn:SetAttribute("type1", "spell")
+        btn:SetAttribute("spell", data.spellID)
+        btn:Show()
+    end
+    for i = #spellInfo + 1, #self.spellButtons do
+        self.spellButtons[i]:Hide()
     end
 end
 

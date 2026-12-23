@@ -44,7 +44,7 @@ function GwObjectivesHousingInitiativeContainerMixin:UpdateLayout()
         if taskInfo and not taskInfo.completed then
             local taskName = taskInfo.taskName
 			local requirements = taskInfo.requirementsList
-            local block = self:GetBlock(shownIndex, GW.Enum.ObjectivesNotificationType.HousingInitiative, false)
+            local block = self:GetBlock(shownIndex, GW.Enum.ObjectivesNotificationType.HousingInitiative)
             if block == nil then
                 return
             end

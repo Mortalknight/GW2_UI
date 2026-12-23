@@ -85,8 +85,8 @@ GwQuesttrackerScenarioBlockMixin = {}
 -- can carry our taint: C_Spell.GetSpellCooldown then hands them secret values and
 -- the comparisons in CooldownFrame_Set throw. The duration object route needs no
 -- comparisons at all, so the mixin method is replaced before any button copies
--- it — this covers Blizzards pool buttons and our own action button (which mixes
--- this in on InitModule). Blizzard stores the id as self.spellID (capital D)
+-- it — this covers Blizzards pool buttons and our own spell buttons (created in
+-- UpdateScenarioSpell). Blizzard stores the id as self.spellID (capital D)
 if GW.isModern and ScenarioSpellButtonMixin then
     function ScenarioSpellButtonMixin:UpdateCooldown()
         local durationObject = self.spellID and C_Spell.GetSpellCooldownDuration(self.spellID)
@@ -805,7 +805,7 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
             block:Hide()
         end
 
-        GW.CombatQueue:Queue("update_tracker_scenario_itembutton", block.UpdateObjectiveActionButton, {block})
+        GW.CombatQueue:Queue("update_tracker_scenario_spell", block.UpdateScenarioSpell, {block})
         if block.hasItem then
             block.fromContainerTopHeight = block.height
             GW.CombatQueue:Queue("update_tracker_scenario_itembutton_position", block.UpdateObjectiveActionButtonPosition, {block})
@@ -1474,13 +1474,7 @@ function GwObjectivesScenarioContainerMixin:InitModule()
     end
     self.timerBlock:SetScript("OnEvent", self.timerBlock.TimerBlockOnEvent)
 
-    self.block = self:GetBlock(1, GW.Enum.ObjectivesNotificationType.Scenario, GW.isModern) -- only create an actionbutton for retail here
-    if GW.isModern then
-        -- the mixin carries our secret safe UpdateCooldown (replaced at the top of
-        -- this file), so the button inherits it here
-        Mixin(self.block.actionButton, ScenarioSpellButtonMixin)
-        self.block.actionButton:SetScript("OnEnter", self.block.actionButton.OnEnter)
-    end
+    self.block = self:GetBlock(1, GW.Enum.ObjectivesNotificationType.Scenario)
 
     self.block:ClearAllPoints()
     self.groupInfoBar = GW.CreateGroupInfoBar(self)

@@ -538,10 +538,10 @@ function GwQuestLogMixin:GetOrCreateBlockByQuestId(questID, colorKey)
         if block.questID == questID then
             return block
         elseif block.questID == nil then
-            return self:GetBlock(i, colorKey, true)
+            return self:GetBlock(i, colorKey)
         end
     end
-    return self:GetBlock(#self.blocks + 1, colorKey, true)
+    return self:GetBlock(#self.blocks + 1, colorKey)
 end
 
 function GwQuestLogMixin:GetQuestWatchId(questID)
@@ -652,7 +652,7 @@ function GwQuestLogMixin:UpdateLayout()
                             GW.CombatQueue:Queue("update_tracker_actionbutton_" .. frameName .. block.index, block.UpdateObjectiveActionButton, {block})
                         end
                     else
-                        block = self:GetBlock(counterQuest, colorKey, true)
+                        block = self:GetBlock(counterQuest, colorKey)
                         block.isFrequency = isFrequency
                         block:UpdateBlock(self, q, curQuestId, questLogIndex, signature)
                         block:Show()
@@ -678,7 +678,7 @@ function GwQuestLogMixin:UpdateLayout()
         block.questID = nil
         block.questLogIndex = 0
         block:Hide()
-        GW.CombatQueue:Queue("update_tracker_itembutton_remove" .. i, block.UpdateObjectiveActionButton, {block})
+        GW.CombatQueue:Queue("update_tracker_itembutton_remove" .. frameName .. i, block.UpdateObjectiveActionButton, {block})
     end
 
     if counterQuest == 0 and self.type ~= GW.Enum.ObjectivesBlockType.Quests then

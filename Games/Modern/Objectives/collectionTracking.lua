@@ -106,7 +106,7 @@ local function updateCollectionLayout(self, trackableType, trackableID)
         end
         blockIndex = blockIndex + 1
 
-        local block = self:GetBlock(blockIndex, GW.Enum.ObjectivesNotificationType.Recipe, false)
+        local block = self:GetBlock(blockIndex, GW.Enum.ObjectivesNotificationType.Recipe)
         block:EnsurePoiButtonOwner()
         block.poiButton = nil
         block.trackableID = trackableID
