@@ -110,6 +110,7 @@ L["Only displays the debuffs that you are able to dispel."] = true
 L["Descending"] = true
 L["MoveAnything bag handling disabled."] = true
 L["Join Discord"] = true
+L["Help translate"] = true
 L["Display Portrait Damage"] = true
 L["Display Portrait Damage on this frame"] = "Display portrait damage on this frame."
 L["Down"] = true

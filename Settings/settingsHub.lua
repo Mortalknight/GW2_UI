@@ -1141,6 +1141,7 @@ local function AddLinkButtons(parent, anchor)
     for _, link in ipairs({
         {key = "github", text = "GitHub", url = "https://github.com/Mortalknight/GW2_UI"},
         {key = "discord", text = L["Join Discord"], url = "https://discord.gg/MZZtRWt"},
+        {key = "translate", text = L["Help translate"], url = "https://www.curseforge.com/wow/addons/gw2-ui/localization"},
     }) do
         local button = CreateFrame("Button", nil, parent)
         button:SetSize(22, 22)

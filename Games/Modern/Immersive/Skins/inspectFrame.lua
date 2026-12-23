@@ -221,6 +221,10 @@ local function SkinGuildFrame()
             guild[key]:SetTextColor(GW.Colors.FallbackWhite:GetRGB())
         end
     end
+    hooksecurefunc("InspectGuildFrame_Update", function()
+        local faction = InspectFrame.unit and UnitFactionGroup(InspectFrame.unit)
+        guild.guildLevel:SetTextColor((GW.NotSecretValue(faction) and GW.Colors.FactionColors[faction] or GW.Colors.FallbackWhite):GetRGB())
+    end)
 end
 
 -- camelot additionally ships side mode tabs which go in favor of the bottom row

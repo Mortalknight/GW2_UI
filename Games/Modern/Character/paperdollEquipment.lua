@@ -587,7 +587,7 @@ function PDE.GetStatListFrame(dressingRoom)
 end
 
 -- a tile that is not a character stat (set bonus, mythic+ rating): text glyph instead of an icon
-function PDE.AddSpecialTile(dressingRoom, entries, editMode, key, glyphText, valueText, color, onEnter, data)
+function PDE.AddSpecialTile(dressingRoom, entries, editMode, key, glyphText, valueText, color, onEnter, sets)
     local visible = GW.StatsPicker.IsVisible(key, true)
     if not (visible or editMode) then return end
 
@@ -601,7 +601,7 @@ function PDE.AddSpecialTile(dressingRoom, entries, editMode, key, glyphText, val
     frame.Value:SetTextColor(color.r, color.g, color.b)
     frame.tooltip = nil
     frame.onEnterFunc = onEnter
-    frame.set = data
+    frame.sets = sets
     tinsert(entries, frame)
 end
 
@@ -645,7 +645,7 @@ local function CollectEquippedSets()
                 if name then
                     set = equippedSets[name]
                     if not set then
-                        set = {name = name, worn = tonumber(worn), total = tonumber(total), bonuses = {}, maxItemLevel = 0, maxItemID = 0}
+                        set = {name = name, worn = tonumber(worn), total = tonumber(total), bonuses = {}, maxItemLevel = 0, maxItemID = 0, anyBonusActive = false, allBonusesActive = true}
                         equippedSets[name] = set
                         collectBonuses = true
                     end
@@ -655,26 +655,36 @@ local function CollectEquippedSets()
                     set.maxItemID = max(set.maxItemID, data.id or 0)
                 end
             elseif text and collectBonuses and strmatch(text, MATCH_SET_BONUS) then
-                tinsert(set.bonuses, {text = text, color = line.leftColor, active = not strmatch(text, MATCH_SET_BONUS_GRAY)})
+                local active = not strmatch(text, MATCH_SET_BONUS_GRAY)
+                set.anyBonusActive = set.anyBonusActive or active
+                set.allBonusesActive = set.allBonusesActive and active
+                tinsert(set.bonuses, {text = text, color = line.leftColor})
             end
         end
     end
 end
 
 function PDE.SetBonus_OnEnter(self)
-    local set = self.set
-    if not set then return end
+    if not self.sets then return end
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(format("%s (%d/%d)", set.name, set.worn, set.total), 1, 1, 1)
-    for _, bonus in ipairs(set.bonuses) do
-        local color = bonus.color
-        GameTooltip:AddLine(bonus.text, color and color.r or 1, color and color.g or 1, color and color.b or 1, true)
+    for i, set in ipairs(self.sets) do
+        if i > 1 then
+            GameTooltip:AddLine(" ")
+        end
+        GameTooltip:AddLine(format("%s (%d/%d)", set.name, set.worn, set.total), 1, 1, 1)
+        for _, bonus in ipairs(set.bonuses) do
+            local color = bonus.color
+            GameTooltip:AddLine(bonus.text, color and color.r or 1, color and color.g or 1, color and color.b or 1, true)
+        end
     end
     GameTooltip:Show()
 end
 
--- with several sets worn the newest one wins: highest item level, then item id, then worn pieces
-local function IsNewerSet(set, other)
+-- with several sets worn an active bonus wins, then the newest one: highest item level, then item id, then worn pieces
+local function IsBetterSet(set, other)
+    if set.anyBonusActive ~= other.anyBonusActive then
+        return set.anyBonusActive
+    end
     if set.maxItemLevel ~= other.maxItemLevel then
         return set.maxItemLevel > other.maxItemLevel
     end
@@ -684,32 +694,14 @@ local function IsNewerSet(set, other)
     return set.worn > other.worn
 end
 
-function PDE.GetBestEquippedSet()
-    CollectEquippedSets()
-    local best
-    for _, set in pairs(equippedSets) do
-        if not best or IsNewerSet(set, best) then
-            best = set
-        end
-    end
-    if not best then return end
-
-    local activeBonuses = 0
-    for _, bonus in ipairs(best.bonuses) do
-        if bonus.active then
-            activeBonuses = activeBonuses + 1
-        end
-    end
-    best.allBonusesActive = activeBonuses == #best.bonuses
-    best.anyBonusActive = activeBonuses > 0
-    return best
-end
-
 function PDE.AddSetBonusTile(dressingRoom, entries, editMode)
-    local set = PDE.GetBestEquippedSet()
+    CollectEquippedSets()
+    local sets = GetValuesArray(equippedSets)
+    table.sort(sets, IsBetterSet)
+    local set = sets[1]
     if set then
-        local color = set.allBonusesActive and GREEN_FONT_COLOR or set.anyBonusActive and YELLOW_FONT_COLOR or GRAY_FONT_COLOR
-        PDE.AddSpecialTile(dressingRoom, entries, editMode, "SETBONUS", "Set", set.worn .. "/" .. set.total, color, PDE.SetBonus_OnEnter, set)
+        local color = not set.anyBonusActive and GRAY_FONT_COLOR or set.allBonusesActive and GREEN_FONT_COLOR or YELLOW_FONT_COLOR
+        PDE.AddSpecialTile(dressingRoom, entries, editMode, "SETBONUS", "Set", set.worn .. "/" .. set.total, color, PDE.SetBonus_OnEnter, sets)
     elseif editMode then
         PDE.AddSpecialTile(dressingRoom, entries, editMode, "SETBONUS", "Set", "-", GRAY_FONT_COLOR, PDE.SetBonus_OnEnter)
     end
@@ -784,7 +776,7 @@ local function ResetStatsFrame(_, f)
         f.glyph:Hide()
     end
     f.gwStatVisible = nil
-    f.set = nil
+    f.sets = nil
     f.Value:SetTextColor(1, 1, 1)
     f:SetScript("OnEvent", nil)
     f:UnregisterAllEvents()

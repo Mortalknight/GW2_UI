@@ -301,6 +301,7 @@ L["Which side of the bars the portrait sits on, or whether it is hidden."] = "Au
 L["Invert target frame"] = "Zieleinheit spiegeln"
 L["Item Count"] = "Gegenstandsanzahl"
 L["Join Discord"] = "Discord beitreten"
+L["Help translate"] = "Beim Übersetzen helfen"
 L["Keyword Alert"] = "Schlüsselwörter-Alarm"
 L["Keyword highlight color"] = "Schlüsselwörter Hervorhebungsfarbe"
 L["Keywords"] = "Schlüsselwörter"
