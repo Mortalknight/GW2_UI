@@ -503,6 +503,7 @@ GW.SettingsRows = {
     CreateOrGetOptionWidget = CreateOrGetOptionWidget,
     StashWidget = StashWidget,
     PackOptionsIntoRows = PackOptionsIntoRows,
+    IsOptionVisible = IsOptionVisible,
     GetOptionRowExtent = GetOptionRowExtent,
     GetPackedRowExtent = GetPackedRowExtent,
     NeedsFullRowWidth = NeedsFullRowWidth,

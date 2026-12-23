@@ -331,12 +331,21 @@ local function Search(text, keepScroll)
     local dp, all = CreateDataProvider(), {}
     for _, area in ipairs(areas) do
         for _, section in ipairs(area.shownSections) do
-            local hits = {}
+            local hits, headers = {}, {}
             for _, opt in ipairs(section.opts) do
                 opt.gwSearchText = opt.gwSearchText or strjoin("\n", S.Norm(opt.name), S.Norm(opt.groupHeaderName), S.Norm(opt.desc))
-                if not IsHeader(opt) and opt.optionType ~= "tabs" and opt.gwSearchText:find(q, 1, true) then
-                    tinsert(hits, opt)
+                if IsHeader(opt) then
+                    if opt.optionType == "header" then wipe(headers) end
+                    headers[opt.optionType] = opt.name ~= section.name and opt or nil
+                elseif opt.optionType ~= "tabs" and opt.gwSearchText:find(q, 1, true) then
                     tinsert(all, opt)
+                    if S.IsOptionVisible(opt) then
+                        -- the headers above the hit, once per group
+                        hits[#hits + 1] = headers.header
+                        hits[#hits + 1] = headers.subHeader
+                        wipe(headers)
+                        tinsert(hits, opt)
+                    end
                 end
             end
             if #hits > 0 then
