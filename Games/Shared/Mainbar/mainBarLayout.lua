@@ -18,7 +18,7 @@ local GW = select(2, ...)
 local MULTIBAR_X_PLAYER_AS_TARGET = 316 -- bottom bars move inward when the player frame is centered as target frame
 local MULTIBAR_Y_NO_XPBAR = 114         -- bottom bars move down when the XP bar module is disabled
 local PET_X_PLAYER_AS_TARGET_SHIFT = 54 -- pet bar follows the left bottom bar inward
-local PET_Y_RAISED = 212                -- pet bar sits above MultiBarBottomLeft while that bar is visible or keeps its space
+local PET_Y_ABOVE_BAR = 132             -- plus the bar height: pet bar sits above MultiBarBottomLeft while that bar is visible or keeps its space
 
 -- same triggers, but for the insecure one-shot login positioning of the power bar and
 -- the class power bar (they never move mid-session, so they stay outside the secure
@@ -79,6 +79,7 @@ local RELAYOUT_SNIPPET = [=[
 local function WrapBarRelayout(l, f)
     SecureHandlerWrapScript(f, "OnShow", l, RELAYOUT_SNIPPET)
     SecureHandlerWrapScript(f, "OnHide", l, RELAYOUT_SNIPPET)
+    f:HookScript("OnSizeChanged", function() lm:onstate_None() end)
 end
 
 function lm:RegisterMultiBarLeft(f)
@@ -153,7 +154,7 @@ local onstate_Barlayout = [=[
     local mbY = self:GetAttribute("mbYOfs")
     local petX = self:GetAttribute("petXOfs")
     local petY = self:GetAttribute("petYOfs")
-    local petYRaised = self:GetAttribute("petYRaisedOfs")
+    local petYAboveBar = self:GetAttribute("petYAboveBarOfs")
     -- a bar hidden only for the fight keeps its space
     local mblShown = mbl and (mbl:IsShown() or mbl:GetAttribute("gw_KeepSpace"))
     local mbrShown = mbr and (mbr:IsShown() or mbr:GetAttribute("gw_KeepSpace"))
@@ -162,12 +163,12 @@ local onstate_Barlayout = [=[
         -- offsets count in the scale of the moved frame, but the space is taken by the bar
         local ratio = mbl_mover:GetScale() / petmover:GetScale()
         petmover:ClearAllPoints()
-        petmover:SetPoint("BOTTOMLEFT", uip, "BOTTOM", petX * ratio, (mblShown and petYRaised or petY) * ratio)
+        petmover:SetPoint("BOTTOMLEFT", uip, "BOTTOM", petX * ratio, (mblShown and petYAboveBar + mbl:GetHeight() or petY) * ratio)
     end
 
     -- only set the dbarmover frame to the correct position, based on scaling
     if (newstate == "outcombat" or newstate == "incombat") and dbarmover and bbar and not dbar:GetAttribute("isMoved") and not bbar:GetAttribute("isMoved") and mbr and not mbr:GetAttribute("isMoved") then
-        local y_off = ((mbrShown and 100 or 0) * mbr_mover:GetScale() + 100 * bbarmover:GetScale()) / dbarmover:GetScale()
+        local y_off = ((mbrShown and 20 + mbr:GetHeight() or 0) * mbr_mover:GetScale() + 100 * bbarmover:GetScale()) / dbarmover:GetScale()
         dbarmover:ClearAllPoints()
         dbarmover:SetPoint("BOTTOMRIGHT", mbr, "BOTTOMRIGHT", 0, y_off)
     end
@@ -175,13 +176,13 @@ local onstate_Barlayout = [=[
     --mbrFrame
     if mbr and not mbr:GetAttribute("isMoved") and mbr_mover then
         mbr_mover:ClearAllPoints()
-        mbr_mover:SetPoint("BOTTOMRIGHT", uip, "BOTTOM", mbX, mbY)
+        mbr_mover:SetPoint("BOTTOMRIGHT", uip, "BOTTOM", mbX + (mbr:GetAttribute("gw_ExtraWidth") or 0), mbY)
     end
 
     --mblFrame
     if mbl and not mbl:GetAttribute("isMoved") and mbl_mover then
         mbl_mover:ClearAllPoints()
-        mbl_mover:SetPoint("BOTTOMLEFT", uip, "BOTTOM", -mbX, mbY)
+        mbl_mover:SetPoint("BOTTOMLEFT", uip, "BOTTOM", -mbX - (mbl:GetAttribute("gw_ExtraWidth") or 0), mbY)
     end
 
     if bbar and not bbar:GetAttribute("isMoved") and mbr and not mbr:GetAttribute("isMoved") then
@@ -198,7 +199,7 @@ local onstate_Barlayout = [=[
         end
 
         if buff_action == "high" or buff_action == "low" then
-            local y_off = (buff_action == "high") and 100 * mbr_mover:GetScale() / bbarmover:GetScale() or 0
+            local y_off = (buff_action == "high") and (20 + mbr:GetHeight()) * mbr_mover:GetScale() / bbarmover:GetScale() or 0
             bbarmover:ClearAllPoints()
             bbarmover:SetPoint("BOTTOMRIGHT", mbr, "BOTTOMRIGHT", 0, y_off)
             bbar:Show()
@@ -226,7 +227,7 @@ local function LoadMainbarLayout()
     l:SetAttribute("mbYOfs", GW.settings.hud.xpBar and defaults.actionbars.bars.MultiBarBottomRight.pos.yOfs or MULTIBAR_Y_NO_XPBAR)
     l:SetAttribute("petXOfs", defaults.unitframes.pet.pos.xOfs + (pfat and PET_X_PLAYER_AS_TARGET_SHIFT or 0))
     l:SetAttribute("petYOfs", defaults.unitframes.pet.pos.yOfs)
-    l:SetAttribute("petYRaisedOfs", PET_Y_RAISED)
+    l:SetAttribute("petYAboveBarOfs", PET_Y_ABOVE_BAR)
     l:SetAttribute("_onstate-barlayout", onstate_Barlayout)
     l:SetAttribute("gw_Relayout", format([=[local newstate = self:GetAttribute('state-barlayout')
         if not newstate or newstate == 'none' then newstate = 'outcombat' end

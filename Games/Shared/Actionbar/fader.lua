@@ -216,10 +216,15 @@ function GW.LayoutMultibar(bar)
     local step = settings.size + GW.settings.actionbars.multibarMargin
     local perRow, count = settings.ButtonsPerRow, settings.numButtons
     local rows = math.ceil(count / perRow)
+    local vertical = settings.orientation == "VERTICAL"
+    local columns = vertical and math.ceil(count / rows) or math.min(count, perRow)
 
     for i, btn in ipairs(bar.gw_Buttons) do
-        local row = math.floor((i - 1) / perRow)
-        btn.gwX = (i - 1) % perRow * step
+        local column, row = (i - 1) % perRow, math.floor((i - 1) / perRow)
+        if vertical then
+            column, row = math.floor((i - 1) / rows), (i - 1) % rows
+        end
+        btn.gwX = column * step
         btn.gwY = (settings.invert and rows - 1 - row or row) * step
         btn:ClearAllPoints()
         btn:SetPoint("TOPLEFT", bar, "TOPLEFT", btn.gwX, -btn.gwY)
@@ -238,7 +243,9 @@ function GW.LayoutMultibar(bar)
         end
     end
 
-    bar:SetSize(math.min(count, perRow) * step, rows * step)
+    -- the layout manager moves bars 2 and 3 outward by the columns that would reach over the health globe
+    bar:SetAttribute("gw_ExtraWidth", math.max(0, columns - 6) * step)
+    bar:SetSize(columns * step, rows * step)
     if bar.gwMover then
         bar.gwMover:SetSize(bar:GetSize())
     end

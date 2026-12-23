@@ -331,7 +331,6 @@ L["New update available containing new features."] = "Ein neues Update mit neuen
 L["New update available for download."] = "Ein neues Update steht zum Download bereit."
 L["No Guild"] = "Keine Gilde"
 L["No Sorting"] = "Nicht Sortieren"
-L["Number of columns in the two extra right-hand action bars."] = "Anzahl an Spalten für die zwei extra Aktionsleisten an der rechten Seite."
 L["Number of repeat characters while in combat before the chat editbox is automatically closed, set to zero to disable."] = "Anzahl der wiederholten Zeichen im Kampf, bevor das Chat-Eingabefeld automatisch geschlossen wird. Auf 0 setzen, um diese Option zu deaktivieren."
 L["O"] = true
 L["Only displays the debuffs that you are able to dispel."] = "Zeige nur Schwächungszauber an, die du entfernen kannst."

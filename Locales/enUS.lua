@@ -419,7 +419,6 @@ L["Drag to Resize"] = true
 L["Left click on a moverframe to show extra frame options"] = "Left-click on a frame to show extra frame options."
 L["Extra Frame Options"] = true
 L["Scale"] = true
-L["Number of columns in the two extra right-hand action bars."] = true
 L["Enable the talents, specialization, and spellbook replacement."] = true
 L["Targeted by:"] = true
 L["Show Combo Points on Target"] = true
