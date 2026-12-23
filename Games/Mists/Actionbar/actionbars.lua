@@ -543,16 +543,6 @@ end
 local function updateMultiBar(lm, barName, buttonName, actionPage, state)
     local multibar = _G[barName]
     local settings = GW.settings.actionbars.bars[barName]
-    local used_width = 0
-    local used_height = settings.size
-    local btn_padding = 0
-    local btn_padding_y = 0
-    local btn_this_row = 0
-    local first = 1
-    local last = 12
-    local buttonOrder = {}
-    local buttonsPerRow = settings.ButtonsPerRow or (last - first + 1)
-    local totalRows = math.ceil((last - first + 1) / buttonsPerRow)
 
     multibar:GwKillEditMode()
 
@@ -572,22 +562,7 @@ local function updateMultiBar(lm, barName, buttonName, actionPage, state)
     fmMultibar.originalBarName = barName
     GW.UpdateMultibarVisibility(fmMultibar)
 
-    if settings.invert then
-        for row = totalRows - 1, 0, -1 do
-            for col = 0, buttonsPerRow - 1 do
-                local idx = first + row * buttonsPerRow + col
-                if idx <= last then
-                    buttonOrder[#buttonOrder + 1] = idx
-                end
-            end
-        end
-    else
-        for i = first, last do
-            buttonOrder[#buttonOrder + 1] = i
-        end
-    end
-
-    for _, i in ipairs(buttonOrder) do
+    for i = 1, 12 do
         local btn = _G[buttonName .. i]
         fmMultibar.gw_Buttons[i] = btn
 
@@ -611,10 +586,6 @@ local function updateMultiBar(lm, barName, buttonName, actionPage, state)
             hooksecurefunc(btn, "UpdateUsable", changeVertexColorActionbars)
             hooksecurefunc(btn, "Update", updateActionbarBorders)
 
-            btn:ClearAllPoints()
-            btn:SetPoint("TOPLEFT", fmMultibar, "TOPLEFT", btn_padding, -btn_padding_y)
-            btn.gwX = btn_padding
-            btn.gwY = btn_padding_y
             btn.gw_ChangedColor = false
             hooksecurefunc(btn, "SetPoint", function(_, _, parent)
                 if parent ~= fmMultibar then
@@ -622,17 +593,6 @@ local function updateMultiBar(lm, barName, buttonName, actionPage, state)
                     btn:SetPoint("TOPLEFT", fmMultibar, "TOPLEFT", btn.gwX, -btn.gwY)
                 end
             end)
-
-            btn_padding = btn_padding + settings.size + GW.settings.actionbars.multibarMargin
-            btn_this_row = btn_this_row + 1
-            used_width = btn_padding
-
-            if btn_this_row == settings.ButtonsPerRow then
-                btn_padding_y = btn_padding_y + settings.size + GW.settings.actionbars.multibarMargin
-                btn_this_row = 0
-                btn_padding = 0
-                used_height = btn_padding_y
-            end
 
             if C_ActionBar.IsEquippedAction(btn.action) then
                 local borname = buttonName .. i .. "Border"
@@ -644,7 +604,7 @@ local function updateMultiBar(lm, barName, buttonName, actionPage, state)
     end
 
     fmMultibar:SetScript("OnUpdate", nil)
-    fmMultibar:SetSize(used_width, used_height)
+    GW.LayoutMultibar(fmMultibar)
 
     -- to keep actionbutton style after spec switch
     fmMultibar:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
@@ -726,59 +686,16 @@ local function UpdateMultibarButtons()
                     GW.UpdateHotkey(btn)
                 end
             else
-                local settings = GW.settings.actionbars.bars[fmMultiBar.originalBarName]
-                local used_height = 0
-                local btn_padding = 0
-                local btn_padding_y = 0
-                local btn_this_row = 0
-                local used_width = 0
+                GW.CombatQueue:RunOrQueue("LayoutMultibar" .. y, GW.LayoutMultibar, {fmMultiBar})
 
-                local buttonOrder = {}
-                local buttonsPerRow = settings.ButtonsPerRow or 12
-                local totalRows = math.ceil(12 / buttonsPerRow)
-
-                if settings.invert then
-                    for row = totalRows - 1, 0, -1 do
-                        for col = 0, buttonsPerRow - 1 do
-                            local idx = row * buttonsPerRow + col + 1
-                            if idx <= 12 then
-                                buttonOrder[#buttonOrder + 1] = idx
-                            end
-                        end
-                    end
-                else
-                    for i = 1, 12 do
-                        buttonOrder[#buttonOrder + 1] = i
-                    end
-                end
-
-                for _, i in ipairs(buttonOrder) do
+                for i = 1, 12 do
                     local btn = fmMultiBar.gw_Buttons[i]
-
-                    btn.gwX = btn_padding
-                    btn.gwY = btn_padding_y
-                    btn:ClearAllPoints()
-                    btn:SetPoint("TOPLEFT", fmMultiBar, "TOPLEFT", btn_padding, -btn_padding_y)
-
-                    btn_padding = btn_padding + settings.size + GW.settings.actionbars.multibarMargin
-                    btn_this_row = btn_this_row + 1
-                    used_width = btn_padding
-
-                    if btn_this_row == settings.ButtonsPerRow then
-                        btn_padding_y = btn_padding_y + settings.size + GW.settings.actionbars.multibarMargin
-                        btn_this_row = 0
-                        btn_padding = 0
-                        used_height = used_height + settings.size + GW.settings.actionbars.multibarMargin
-                    end
 
                     btn.gw_ShowMacroName = GW.settings.actionbars.showMacroNames
                     GW.UpdateMacroName(btn)
                     updateActionbarBorders(btn)
                     GW.UpdateHotkey(btn)
                 end
-
-                fmMultiBar.gwMover:SetSize(used_width, used_height)
-                fmMultiBar:SetSize(used_width, used_height)
             end
         end
     end

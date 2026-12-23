@@ -204,11 +204,44 @@ end
 -- drag events from its bars, they get them back, and a stand-in on the bar keeps the empty slot look otherwise
 local emptySlotButtons = {}
 
--- a button above the bars icon count is hidden too, but is no empty slot
+-- a button above the icon count of blizzards or our bar is hidden too, but is no empty slot
 local function UpdateEmptySlot(btn)
     local bar = btn.bar
     local usable = not (bar and bar.numButtonsShowable and btn.index and btn.index > bar.numButtonsShowable)
-    btn.gw_EmptySlot:SetShown(usable and not GW.settings.actionbars.hideEmptySlots and not btn:IsShown())
+    btn.gw_EmptySlot:SetShown(usable and not btn:GetAttribute("statehidden") and not GW.settings.actionbars.hideEmptySlots and not btn:IsShown())
+end
+
+function GW.LayoutMultibar(bar)
+    local settings = GW.settings.actionbars.bars[bar.originalBarName]
+    local step = settings.size + GW.settings.actionbars.multibarMargin
+    local perRow, count = settings.ButtonsPerRow, settings.numButtons
+    local rows = math.ceil(count / perRow)
+
+    for i, btn in ipairs(bar.gw_Buttons) do
+        local row = math.floor((i - 1) / perRow)
+        btn.gwX = (i - 1) % perRow * step
+        btn.gwY = (settings.invert and rows - 1 - row or row) * step
+        btn:ClearAllPoints()
+        btn:SetPoint("TOPLEFT", bar, "TOPLEFT", btn.gwX, -btn.gwY)
+
+        -- blizzard keeps buttons with this attribute hidden, the secure show and hide set it
+        local hidden = i > count
+        if hidden ~= (btn:GetAttribute("statehidden") == true) then
+            if hidden or i <= btn.bar.numButtonsShowable and (btn:HasAction() or btn:GetShowGrid()) then
+                GW.SetSecureShown(btn, not hidden)
+            else
+                GW.SetSecureAttribute(btn, "statehidden", nil)
+            end
+            if btn.gw_EmptySlot then
+                UpdateEmptySlot(btn)
+            end
+        end
+    end
+
+    bar:SetSize(math.min(count, perRow) * step, rows * step)
+    if bar.gwMover then
+        bar.gwMover:SetSize(bar:GetSize())
+    end
 end
 
 function GW.UpdateEmptySlots()
@@ -297,6 +330,7 @@ function GW.ActionBarFadeCheck(self, forceCombat)
             if isDirty and not inLockdown and f ~= self then
                 -- this should only be set after a bar setting change (including initial load)
                 if f.gw_IsGwFrame then
+                    GW.LayoutMultibar(f)
                     -- the visibility driver decides when an enabled bar shows
                     f:SetAttribute("gw_WasShowing", f.gw_IsEnabled == true)
                     if not f.gw_IsEnabled then

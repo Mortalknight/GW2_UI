@@ -1061,7 +1061,7 @@ local function SetItemLevel(button, quality, itemInput, slot, minItemLevel)
             end
 
             -- Fallback: Tooltipscan
-            local slotInfo = GW.GetGearSlotInfo("player", slot, itemLink, false)
+            local slotInfo = GW.GetGearSlotInfo("player", slot, itemLink)
             if slotInfo and slotInfo.iLvl then
                 applyItemLevel(slotInfo.iLvl, color, itemLink)
             else

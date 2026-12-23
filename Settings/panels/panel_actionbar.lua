@@ -90,6 +90,7 @@ local function LoadActionbarPanel()
         extraBars:AddGroupHeader(header)
         extraBars:AddOptionDropdown(SHOW, nil, { getterSetter = key .. "fade", callback = GW.UpdateAllMultibarVisibility, optionsList = {"ALWAYS", "INCOMBAT", "HIDE_IN_COMBAT", "MOUSE_OVER"}, optionNames = {ALWAYS, GARRISON_LANDING_STATUS_MISSION_COMBAT, HUD_EDIT_MODE_SETTING_ACTION_BAR_VISIBLE_SETTING_OUT_OF_COMBAT, L["Only on Mouse Over"]}, dependence = barDependence, groupHeaderName = header, incompatibleAddons = "Actionbars"})
         extraBars:AddOption(L["Hide While Mounted or in a Vehicle"], nil, { getterSetter = key .. "hideMounted", callback = GW.UpdateAllMultibarVisibility, dependence = barDependence, groupHeaderName = header, incompatibleAddons = "Actionbars"})
+        extraBars:AddOptionSlider(HUD_EDIT_MODE_SETTING_ACTION_BAR_NUM_ICONS, nil, { getterSetter = key .. "numButtons", callback = GW.UpdateMultibarButtons, min = 1, max = 12, decimalNumbers = 0, step = 1, dependence = barDependence, groupHeaderName = header, incompatibleAddons = "Actionbars"})
         if hasWidth then
             extraBars:AddOptionDropdown(L["Width"], L["Number of columns in the two extra right-hand action bars."], { getterSetter = key .. "ButtonsPerRow", callback = GW.UpdateMultibarButtons, optionsList = {1, 2, 3, 4, 6, 12}, optionNames = {"1", "2", "3", "4", "6", "12"}, dependence = barDependence, groupHeaderName = header, incompatibleAddons = "Actionbars"})
         end
