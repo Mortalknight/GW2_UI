@@ -103,6 +103,7 @@ local function SkinItemDisplay(display, isDropSlot)
 	end
 
 	GW.HandleIcon(button.Icon, true, GW.BackdropTemplates.ColorableBorderOnly)
+	GW.HandleItemButtonCrop(button)
 	if button.IconBorder then
 		GW.HandleIconBorder(button.IconBorder, button.Icon.backdrop)
 	end
@@ -508,6 +509,7 @@ local function ApplyAuctionHouseSkin()
 	SkinDialog(tokenResults.TokenDisplay)
 	local tokenButton = tokenResults.TokenDisplay.ItemButton
 	GW.HandleIcon(tokenButton.Icon, true, GW.BackdropTemplates.ColorableBorderOnly)
+	GW.HandleItemButtonCrop(tokenButton)
 	tokenButton.Icon.backdrop:SetBackdropBorderColor(GW.Colors.SkinColors.TokenBorder:GetRGB())
 	tokenButton:GetHighlightTexture():Hide()
 	tokenButton.CircleMask:Hide()

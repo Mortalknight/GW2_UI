@@ -3,6 +3,14 @@ local GW = select(2, ...)
 
 GwImmersiveQuestingReqItemsFrameMixin = {}
 
+function GwImmersiveQuestingReqItemsFrameMixin:OnLoad()
+    for i = 1, 6 do
+        local button = self["reqItem" .. i]
+        GW.HandleIcon(button.Icon)
+        GW.HandleItemButtonCrop(button)
+    end
+end
+
 function GwImmersiveQuestingReqItemsFrameMixin:HasRequiredItems()
     local qReq = self.questReq
     return (qReq.money > 0 or #qReq.currency > 0 or #qReq.stuff > 0)

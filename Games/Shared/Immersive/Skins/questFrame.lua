@@ -98,7 +98,7 @@ local function SkinModernQuestParts()
 
     for i = 1, 6 do
         local button = _G["QuestProgressItem" .. i]
-        _G["QuestProgressItem" .. i .. "IconTexture"]:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+        GW.HandleItemButtonCrop(button)
         button:GwStripTextures()
         button:SetFrameLevel(button:GetFrameLevel() + 1)
     end

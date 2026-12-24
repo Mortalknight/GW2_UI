@@ -512,9 +512,7 @@ local function HandleItemButton(button, setInside)
 
     icon:SetTexture(texture)
     icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
-    if button.GetItemButtonIconTexture then
-        GW.HandleItemButtonCrop(button)
-    end
+    GW.HandleItemButtonCrop(button)
     if setInside then
         icon:GwSetInside(button)
     else
@@ -1513,6 +1511,9 @@ local function HandleItemReward(frame, isMap)
         if frame.IconOverlay2 then
             frame.IconOverlay2:SetAlpha(0)
         end
+        if frame.Overlay then
+            frame.Overlay:SetAlpha(0)
+        end
     end
 
     if frame.Count then
@@ -1649,6 +1650,9 @@ local function QuestInfo_Display(template, parentFrame)
     for i, rewardButton in ipairs(fRwd.RewardButtons) do
         TightenRewardSpacing(rewardButton, i == 1)
         GW.HandleItemReward(rewardButton, isMapStyle)
+    end
+    for _, reward in ipairs({fRwd.HonorFrame, fRwd.SkillPointFrame, fRwd.ArtifactXPFrame, fRwd.WarModeBonusFrame, fRwd.TitleFrame}) do
+        GW.HandleItemReward(reward, isMapStyle)
     end
 
     local spellRewards = C_QuestInfoSystem.GetQuestRewardSpells(questID) or {}
