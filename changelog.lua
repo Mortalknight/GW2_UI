@@ -47,6 +47,7 @@ addChange("13.1.0", {
     {GW.Enum.ChangelogType.bug, [=[Group frames: the party pet grid hides right away when it is turned off, not only after a reload]=]},
     {GW.Enum.ChangelogType.bug, [=[Menus: no "action blocked" error when a GW2 UI right-click menu (tracker, bags, data texts, spec switch) is opened in combat; quest details from the tracker menu show that they can not be opened in combat]=]},
     {GW.Enum.ChangelogType.bug, [=[Settings: the search results no longer jump back to the top while scrolling]=]},
+    {GW.Enum.ChangelogType.bug, [=[Menus: the game no longer freezes with a "C stack overflow" error after many opened dropdowns, for example in the settings]=]},
     {GW.Enum.ChangelogType.bug, [=[Chat: the tooltip of a hovered link also shows in combat]=]},
     {GW.Enum.ChangelogType.bug, [=[Move HUD: the pet frame, action bars 2 and 3, buffs, debuffs, power bar and class power keep their own scale after a reload]=]},
     {GW.Enum.ChangelogType.bug, [=[Action bars: flyout menus of the extra bars open towards the middle of the screen again, their arrows have our look]=]},

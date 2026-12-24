@@ -1476,23 +1476,26 @@ local function GetInstanceIcon(mapID)
 end
 GW.GetInstanceIcon = GetInstanceIcon
 
+-- blizzard shares the highlight textures between all menus, a hook on them would stay and add up with every opened menu
+local function StyleDropdownHighlight(button)
+    local onEnter = button.OnEnter
+    button.highlight:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/button_hover.png")
+    button.highlight:SetDrawLayer("BACKGROUND")
+    button.highlight:SetBlendMode("BLEND")
+    button.highlight:SetAlpha(0.5)
+    button.OnEnter = function(...)
+        onEnter(...)
+        button.highlight:SetAlpha(0.5)
+    end
+end
+GW.StyleDropdownHighlight = StyleDropdownHighlight
+
 local function StyleDropdownButton(button, description, isSelected, data, isRadio)
     local path = "Interface/AddOns/GW2_UI/textures/uistuff/"
     isSelected = isSelected or type(description.isSelected) == "function" and description.isSelected
     data = data or description.data
 
-    button.highlight:SetTexture(path .. "button_hover.png")
-    button.highlight:SetDrawLayer("BACKGROUND")
-    button.highlight:SetBlendMode("BLEND")
-    button.highlight:SetAlpha(0.5)
-    if not button.gwHooked then
-        hooksecurefunc(button.highlight, "SetAlpha", function(self, a)
-            if a ~= 0.5 then
-                self:SetAlpha(0.5)
-            end
-        end)
-        button.gwHooked = true
-    end
+    StyleDropdownHighlight(button)
 
     if GW.isModern or not isRadio then
         button.leftTexture1:SetSize(13, 13)
@@ -1603,22 +1606,6 @@ function GW.CreateMenuNewTracker(menuID, button)
     return tracker
 end
 
-local function BlizzardDropdownButtonInitializer(button, description, menu)
-    button.highlight:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/button_hover.png")
-    button.highlight:SetDrawLayer("BACKGROUND")
-    button.highlight:SetBlendMode("BLEND")
-    button.highlight:SetAlpha(0.5)
-    if not button.gwHooked then
-        hooksecurefunc(button.highlight, "SetAlpha", function(self, a)
-            if a ~= 0.5 then
-                self:SetAlpha(0.5)
-            end
-        end)
-        button.gwHooked = true
-    end
-end
-GW.BlizzardDropdownButtonInitializer = BlizzardDropdownButtonInitializer
-
 -- blizzards titles and dividers mark their frame for gamepad navigation, which is blocked for addon code in combat
 local function IsMenuNavigationBlocked()
     return InCombatLockdown() or GW.IsRestrictedCombat()
@@ -1653,7 +1640,7 @@ local function AddMenuSliderDescription(rootDescription, config)
     local title = config.title or ""
     if title ~= "" then
         local button = rootDescription:CreateButton(title)
-        button:AddInitializer(GW.BlizzardDropdownButtonInitializer)
+        button:AddInitializer(GW.StyleDropdownHighlight)
         button.gwSlider = config
     end
 
