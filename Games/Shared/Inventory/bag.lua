@@ -1075,10 +1075,10 @@ local function setupAutoOpenClose(f)
     end)
 
     -- the classic clients open the guild bank without GUILDBANKFRAME_OPENED, its frame tells it on every client
-    EventUtil.ContinueOnAddOnLoaded("Blizzard_GuildBankUI", function()
+    GW.RegisterLoadHook(function()
         GuildBankFrame:HookScript("OnShow", function() Update("guildBank", true) end)
         GuildBankFrame:HookScript("OnHide", function() Update("guildBank", false) end)
-    end)
+    end, "Blizzard_GuildBankUI", GuildBankFrame)
 end
 
 local function LoadBag(helpers)

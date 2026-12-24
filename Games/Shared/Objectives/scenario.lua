@@ -748,13 +748,233 @@ function GwObjectivesScenarioContainerMixin:QueueUpdateLayout(event, ...)
     self.layoutUpdateFrame:SetScript("OnUpdate", ScenarioContainerLayoutRunnerOnUpdate)
 end
 
+local function HideUnusedObjectiveRows(block)
+    for i = block.numObjectives + 1, #block.objectiveBlocks do
+        block.objectiveBlocks[i]:Hide()
+    end
+end
+
+local function LayoutWithoutScenario(container, compassData)
+    local block, timerBlock = container.block, container.timerBlock
+    local name, instanceType, _, difficultyName = GetInstanceInfo()
+    if instanceType == "raid" then
+        compassData.title = name
+        compassData.desc = difficultyName
+        GwObjectivesNotification:SetNotification("scenario", compassData)
+        block.height = block.height + 5
+    else
+        GwObjectivesNotification:SetNotification("scenario", nil)
+        block:Hide()
+    end
+
+    GW.CombatQueue:Queue("update_tracker_scenario_spell", block.UpdateScenarioSpell, {block})
+    if block.hasItem then
+        block.fromContainerTopHeight = block.height
+        GW.CombatQueue:Queue("update_tracker_scenario_itembutton_position", block.UpdateActionButtonPosition, {block})
+    end
+
+    HideUnusedObjectiveRows(block)
+
+    block:SetHeight(block.height)
+    -- bottom margin only when something is actually on screen (raid notification
+    -- block or a still running timer), an empty container stays collapsed
+    if block:IsShown() or timerBlock.timer:IsShown() then
+        container:SetHeight(block.height + GW.GetObjectivesBlockGap())
+    else
+        container:SetHeight(block.height)
+    end
+    container:ClearWidgetSet()
+end
+
+local function SetJailersTowerCompassData(compassData, difficultyName, levelInfo)
+    local floor = ""
+    local widgetInfo = C_UIWidgetManager.GetScenarioHeaderCurrenciesAndBackgroundWidgetVisualizationInfo(3302)
+    if widgetInfo then floor = widgetInfo.headerText or "" end
+
+    if levelInfo and levelInfo.type then
+        local typeString = C_ScenarioInfo.GetJailersTowerTypeString(levelInfo.type)
+        if typeString then
+            compassData.title = difficultyName .. " |cFFFFFFFF " .. floor .. " - " .. typeString .. "|r"
+        else
+            compassData.title = difficultyName .. " |cFFFFFFFF " .. floor .. "|r"
+        end
+    else
+        compassData.title = difficultyName .. " |cFFFFFFFF " .. floor .. "|r"
+    end
+
+    compassData.type = GW.Enum.ObjectivesNotificationType.Torghast
+end
+
+local function UpdateDelveSpells(delvesFrame, spells)
+    local id = 1
+    for _, spellInfo in ipairs(spells) do
+        if spellInfo.shownState ~= Enum.WidgetShownState.Hidden then
+            local spellData = C_Spell.GetSpellInfo(spellInfo.spellID)
+            local spellBlock = delvesFrame.spell[id]
+
+            if spellInfo.spellID == 1307638 then -- Chest icon
+                spellBlock.icon:SetTexture("Interface/AddOns/GW2_UI/textures/icons/chest.png")
+                GW.RequestNemesisCounterUpdate(spellBlock)
+            else
+                spellBlock.icon:SetTexture(spellData.iconID)
+                spellBlock.notification.Text:SetText("")
+                spellBlock.notification:Hide()
+            end
+
+            if not spellBlock.mask then
+                spellBlock.mask = spellBlock:CreateMaskTexture()
+                spellBlock.mask:SetAllPoints(spellBlock.icon)
+                spellBlock.mask:SetTexture("Interface/CHARACTERFRAME/TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+                spellBlock.icon:AddMaskTexture(spellBlock.mask)
+            end
+            spellBlock.icon:SetDesaturated(spellInfo.enabledState == Enum.WidgetEnabledState.Disabled)
+            spellBlock.spellID = spellData.spellID
+            spellBlock:Show()
+            id = id + 1
+        end
+    end
+
+    for i = id, 5 do
+        delvesFrame.spell[i].spellID = nil
+        delvesFrame.spell[i].notification:Hide()
+        delvesFrame.spell[i]:Hide()
+    end
+end
+
+local function UpdateDelvesFrame(block, compassData, widgetInfo, difficultyName, stageDescription)
+    local delvesFrame = block.delvesFrame
+    local tierLevel = widgetInfo.tierText or ""
+    GwObjectivesNotification.iconFrame.tooltipSpellID = widgetInfo.tierTooltipSpellID
+    compassData.title = difficultyName .. " |cFFFFFFFF(" .. tierLevel .. ")|r - " .. widgetInfo.headerText
+    delvesFrame:Show()
+    -- without a stage description the icon row floats in the notifications empty
+    -- lower half (InitModule anchor, +35). WITH one that space holds the description
+    -- text - the row then gets its own slot at the top of the block and pushes the
+    -- objective rows down by its height
+    delvesFrame:ClearAllPoints()
+    if strtrim(stageDescription) ~= "" then
+        delvesFrame:SetPoint("TOPRIGHT", block, "TOPRIGHT", 0, 0)
+        block.gwFirstRowYOffset = CUSTOM_ROW_Y_OFFSET - delvesFrame:GetHeight()
+    else
+        delvesFrame:SetPoint("TOPRIGHT", GwObjectivesNotification, "BOTTOMRIGHT", 0, 35)
+    end
+    delvesFrame.reward:Show()
+    UpdateDelveSpells(delvesFrame, widgetInfo.spells)
+
+    -- handle death
+    if widgetInfo.currencies and #widgetInfo.currencies > 0 and widgetInfo.currencies[1].textEnabledState > 0 then
+        delvesFrame.deathCounter.tooltip = widgetInfo.currencies[1].tooltip
+        delvesFrame.deathCounter.counter:SetText(widgetInfo.currencies[1].text)
+        delvesFrame.deathCounter.icon:SetTexture(widgetInfo.currencies[1].iconFileID)
+        delvesFrame.deathCounter:Show()
+    else
+        delvesFrame.deathCounter:Hide()
+    end
+
+    -- handle rewards
+    if widgetInfo.rewardInfo.shownState ~= Enum.UIWidgetRewardShownState.Hidden then
+        local rewardTooltip = (widgetInfo.rewardInfo.shownState == Enum.UIWidgetRewardShownState.ShownEarned) and widgetInfo.rewardInfo.earnedTooltip or widgetInfo.rewardInfo.unearnedTooltip
+        delvesFrame.reward.tooltip = rewardTooltip
+        delvesFrame.reward.earned:SetShown(widgetInfo.rewardInfo.shownState == Enum.UIWidgetRewardShownState.ShownEarned)
+        delvesFrame.reward.unearned:SetShown(widgetInfo.rewardInfo.shownState == Enum.UIWidgetRewardShownState.ShownUnearned)
+        delvesFrame.reward:Show()
+    else
+        delvesFrame.reward:Hide()
+    end
+
+    compassData.type = GW.Enum.ObjectivesNotificationType.Delve
+end
+
+local function AddTimeRemainingRow(block, criteriaInfo)
+    block:AddObjective(TIME_REMAINING, {isQuest = false, timerShown = true, duration = criteriaInfo.duration, startTime = GetTime() - criteriaInfo.elapsed})
+end
+
+local function AddCriteriaRows(block, numCriteria, isMythicKeystone, objectiveOptions)
+    for _, row in ipairs(block.objectiveBlocks) do
+        GW.SetObjectiveTimeText(row, nil)
+    end
+    for criteriaIndex = 1, numCriteria do
+        local scenarioCriteriaInfo = C_ScenarioInfo.GetCriteriaInfo(criteriaIndex)
+        if scenarioCriteriaInfo then
+            local objectiveType = scenarioCriteriaInfo.isWeightedProgress and "progressbar" or "monster"
+
+            if objectiveType == "progressbar" and not isMythicKeystone then
+                scenarioCriteriaInfo.totalQuantity = 100
+            end
+
+            local mythicKeystoneCurrentValue = 0
+            if isMythicKeystone then
+                mythicKeystoneCurrentValue = tonumber(string.match(scenarioCriteriaInfo.quantityString, "%d+")) or 1
+            end
+            objectiveOptions.finished = IsScenarioCriteriaComplete(scenarioCriteriaInfo)
+            objectiveOptions.objectiveType = objectiveType
+            objectiveOptions.qty = scenarioCriteriaInfo.quantity
+            objectiveOptions.isMythicKeystone = isMythicKeystone
+            block:AddObjective(GW.ParseCriteria(scenarioCriteriaInfo.quantity, scenarioCriteriaInfo.totalQuantity, scenarioCriteriaInfo.description, isMythicKeystone, mythicKeystoneCurrentValue, scenarioCriteriaInfo.isWeightedProgress), objectiveOptions)
+            GW.SetObjectiveTimeText(block.objectiveBlocks[block.numObjectives], GW.GetEncounterTimeText(scenarioCriteriaInfo))
+            if scenarioCriteriaInfo.duration > 0 and scenarioCriteriaInfo.elapsed <= scenarioCriteriaInfo.duration then
+                AddTimeRemainingRow(block, scenarioCriteriaInfo)
+            end
+        end
+    end
+end
+
+local function AddBonusStepRows(block, objectiveOptions)
+    for _, bonusStepIndex in ipairs(C_Scenario.GetBonusSteps() or {}) do
+        local _, _, numCriteriaForStep = C_Scenario.GetStepInfo(bonusStepIndex)
+
+        for criteriaIndex = 1, numCriteriaForStep do
+            local scenarioCriteriaInfo = C_ScenarioInfo.GetCriteriaInfoByStep(bonusStepIndex, criteriaIndex)
+            if scenarioCriteriaInfo then
+                local objectiveType = scenarioCriteriaInfo.isWeightedProgress and "progressbar" or "monster"
+
+                -- timer bar
+                if scenarioCriteriaInfo.duration > 0 and scenarioCriteriaInfo.elapsed <= scenarioCriteriaInfo.duration and not (scenarioCriteriaInfo.failed or scenarioCriteriaInfo.completed) then
+                    AddTimeRemainingRow(block, scenarioCriteriaInfo)
+                else
+                    objectiveOptions.finished = IsScenarioCriteriaComplete(scenarioCriteriaInfo)
+                    objectiveOptions.objectiveType = objectiveType
+                    objectiveOptions.qty = scenarioCriteriaInfo.quantity
+                    objectiveOptions.isMythicKeystone = false
+                    block:AddObjective(GW.ParseCriteria(scenarioCriteriaInfo.quantity, scenarioCriteriaInfo.totalQuantity, scenarioCriteriaInfo.description), objectiveOptions)
+                end
+            end
+        end
+    end
+end
+
+local function AddStatusBarRows(container)
+    local block = container.block
+    local hasVisibleStatusBarWidget = false
+    for _, widgetInfo in ipairs( container.statusBarWidgetManager.widgetInfoForStatusBar or {} ) do
+        if widgetInfo and widgetInfo.shownState ~= Enum.WidgetShownState.Hidden then
+            hasVisibleStatusBarWidget = true
+            local objectiveType = "object"
+            local quantity = widgetInfo.barValue
+
+            -- the values render on the bar itself, the row text is just the label —
+            -- an empty label collapses the row around a centered bar (AddObjective)
+            if widgetInfo.barValueTextType == Enum.StatusBarValueTextType.Percentage then
+                objectiveType = "progressbar"
+                quantity = math.min(1, widgetInfo.barValue / widgetInfo.barMax) * 100
+            end
+            block:AddObjective(widgetInfo.text or "", { finished = false, objectiveType = objectiveType, qty = quantity, totalqty = widgetInfo.barMax, firstObjectivesYValue = block.gwFirstRowYOffset })
+            local objectiveBlock = block.objectiveBlocks[block.numObjectives]
+            UpdateStatusBarPartitions(objectiveBlock.StatusBar, widgetInfo)
+        end
+    end
+    if hasVisibleStatusBarWidget and not container.timerWidgetManager:IsTimerRunning() then
+        container:ClearWidgetSet()
+    end
+end
+
 function GwObjectivesScenarioContainerMixin:UpdateLayout()
     local compassData = {type = GW.Enum.ObjectivesNotificationType.Scenario, title = "Unknown Scenario"}
 
     local block = self.block
     local timerBlock = self.timerBlock
     local _, _, numStages, _, _, _, _, _, _, _, _, _, scenarioID = C_Scenario.GetInfo()
-    local name, instanceType, difficultyID, difficultyName = GetInstanceInfo()
+    local _, _, difficultyID, difficultyName = GetInstanceInfo()
     local isDelveScenario = GW.Retail and difficultyID == 208
 
     local hasNoScenario = numStages == 0 or (GW.Retail and IsOnGroundFloorInJailersTower())
@@ -795,36 +1015,7 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
     end
     block:Show()
     if hasNoScenario then
-        if instanceType == "raid" then
-            compassData.title = name
-            compassData.desc = difficultyName
-            GwObjectivesNotification:SetNotification("scenario", compassData)
-            block.height = block.height + 5
-        else
-            GwObjectivesNotification:SetNotification("scenario", nil)
-            block:Hide()
-        end
-
-        GW.CombatQueue:Queue("update_tracker_scenario_spell", block.UpdateScenarioSpell, {block})
-        if block.hasItem then
-            block.fromContainerTopHeight = block.height
-            GW.CombatQueue:Queue("update_tracker_scenario_itembutton_position", block.UpdateActionButtonPosition, {block})
-        end
-
-        for i = (block.numObjectives or 0) + 1, #block.objectiveBlocks do
-            block.objectiveBlocks[i]:Hide()
-        end
-
-        block:SetHeight(block.height)
-        -- bottom margin only when something is actually on screen (raid notification
-        -- block or a still running timer), an empty container stays collapsed
-        if block:IsShown() or timerBlock.timer:IsShown() then
-            self:SetHeight(block.height + GW.GetObjectivesBlockGap())
-        else
-            self:SetHeight(block.height)
-        end
-        self:ClearWidgetSet()
-
+        LayoutWithoutScenario(self, compassData)
         return
     end
 
@@ -844,99 +1035,13 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
     end
 
     if GW.Retail and IsInJailersTower() then
-        local floor = ""
-        local widgetInfo = C_UIWidgetManager.GetScenarioHeaderCurrenciesAndBackgroundWidgetVisualizationInfo(3302)
-        if widgetInfo then floor = widgetInfo.headerText or "" end
-
-        if self.jailersTowerLevelUpdateInfo and self.jailersTowerLevelUpdateInfo.type then
-            local typeString = C_ScenarioInfo.GetJailersTowerTypeString(self.jailersTowerLevelUpdateInfo.type)
-            if typeString then
-                compassData.title = difficultyName .. " |cFFFFFFFF " .. floor .. " - " .. typeString .. "|r"
-            else
-                compassData.title = difficultyName .. " |cFFFFFFFF " .. floor .. "|r"
-            end
-        else
-            compassData.title = difficultyName .. " |cFFFFFFFF " .. floor .. "|r"
-        end
-
-        compassData.type = GW.Enum.ObjectivesNotificationType.Torghast
+        SetJailersTowerCompassData(compassData, difficultyName, self.jailersTowerLevelUpdateInfo)
     end
 
     -- check for active delves
     local delvesWidgetInfo = isDelveScenario and C_UIWidgetManager.GetScenarioHeaderDelvesWidgetVisualizationInfo(6183)
     if delvesWidgetInfo and delvesWidgetInfo.frameTextureKit == "delves-scenario" then
-        local tierLevel = delvesWidgetInfo.tierText or ""
-        GwObjectivesNotification.iconFrame.tooltipSpellID = delvesWidgetInfo.tierTooltipSpellID
-        compassData.title = difficultyName .. " |cFFFFFFFF(" .. tierLevel .. ")|r - " .. delvesWidgetInfo.headerText
-        block.delvesFrame:Show()
-        -- without a stage description the icon row floats in the notifications empty
-        -- lower half (InitModule anchor, +35). WITH one that space holds the description
-        -- text - the row then gets its own slot at the top of the block and pushes the
-        -- objective rows down by its height
-        block.delvesFrame:ClearAllPoints()
-        if strtrim(stageDescription) ~= "" then
-            block.delvesFrame:SetPoint("TOPRIGHT", block, "TOPRIGHT", 0, 0)
-            block.gwFirstRowYOffset = CUSTOM_ROW_Y_OFFSET - block.delvesFrame:GetHeight()
-        else
-            block.delvesFrame:SetPoint("TOPRIGHT", GwObjectivesNotification, "BOTTOMRIGHT", 0, 35)
-        end
-        block.delvesFrame.reward:Show()
-        local id = 1
-        for _, spellInfo in ipairs(delvesWidgetInfo.spells) do
-            if spellInfo.shownState ~= Enum.WidgetShownState.Hidden then
-                local spellData = C_Spell.GetSpellInfo(spellInfo.spellID)
-                local spellBlock = block.delvesFrame.spell[id]
-
-                if spellInfo.spellID == 1307638 then -- Chest icon
-                    spellBlock.icon:SetTexture("Interface/AddOns/GW2_UI/textures/icons/chest.png")
-                    GW.RequestNemesisCounterUpdate(spellBlock)
-                else
-                    spellBlock.icon:SetTexture(spellData.iconID)
-                    spellBlock.notification.Text:SetText("")
-                    spellBlock.notification:Hide()
-                end
-
-                if not spellBlock.mask then
-                    spellBlock.mask = spellBlock:CreateMaskTexture()
-                    spellBlock.mask:SetAllPoints(spellBlock.icon)
-                    spellBlock.mask:SetTexture("Interface/CHARACTERFRAME/TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-                    spellBlock.icon:AddMaskTexture(spellBlock.mask)
-                end
-                spellBlock.icon:SetDesaturated(spellInfo.enabledState == Enum.WidgetEnabledState.Disabled)
-                spellBlock.spellID = spellData.spellID
-                spellBlock:Show()
-                id = id + 1
-            end
-        end
-
-        for i = id, 5 do
-            block.delvesFrame.spell[i].spellID = nil
-            block.delvesFrame.spell[i].notification:Hide()
-            block.delvesFrame.spell[i]:Hide()
-        end
-
-        -- handle death
-        if delvesWidgetInfo.currencies and #delvesWidgetInfo.currencies > 0 and delvesWidgetInfo.currencies[1].textEnabledState > 0 then
-            block.delvesFrame.deathCounter.tooltip = delvesWidgetInfo.currencies[1].tooltip
-            block.delvesFrame.deathCounter.counter:SetText(delvesWidgetInfo.currencies[1].text)
-            block.delvesFrame.deathCounter.icon:SetTexture(delvesWidgetInfo.currencies[1].iconFileID)
-            block.delvesFrame.deathCounter:Show()
-        else
-            block.delvesFrame.deathCounter:Hide()
-        end
-
-        -- handle rewards
-        if delvesWidgetInfo.rewardInfo.shownState ~= Enum.UIWidgetRewardShownState.Hidden then
-            local rewardTooltip = (delvesWidgetInfo.rewardInfo.shownState == Enum.UIWidgetRewardShownState.ShownEarned) and delvesWidgetInfo.rewardInfo.earnedTooltip or delvesWidgetInfo.rewardInfo.unearnedTooltip
-            block.delvesFrame.reward.tooltip = rewardTooltip
-            block.delvesFrame.reward.earned:SetShown(delvesWidgetInfo.rewardInfo.shownState == Enum.UIWidgetRewardShownState.ShownEarned)
-            block.delvesFrame.reward.unearned:SetShown(delvesWidgetInfo.rewardInfo.shownState == Enum.UIWidgetRewardShownState.ShownUnearned)
-            block.delvesFrame.reward:Show()
-        else
-            block.delvesFrame.reward:Hide()
-        end
-
-        compassData.type = GW.Enum.ObjectivesNotificationType.Delve
+        UpdateDelvesFrame(block, compassData, delvesWidgetInfo, difficultyName, stageDescription)
     end
 
     block:SetBlockColorByKey(compassData.type)
@@ -973,86 +1078,13 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
     AddScenarioMawBuffsObjective(block)
     AddScenarioSpellRowsObjective(block, self)
 
-    for _, row in ipairs(block.objectiveBlocks) do
-        GW.SetObjectiveTimeText(row, nil)
-    end
-    for criteriaIndex = 1, numCriteria do
-        local scenarioCriteriaInfo = C_ScenarioInfo.GetCriteriaInfo(criteriaIndex)
-        if scenarioCriteriaInfo then
-            local objectiveType = scenarioCriteriaInfo.isWeightedProgress and "progressbar" or "monster"
-
-            if objectiveType == "progressbar" and not isMythicKeystone then
-                scenarioCriteriaInfo.totalQuantity = 100
-            end
-
-            local mythicKeystoneCurrentValue = 0
-            if isMythicKeystone then
-                mythicKeystoneCurrentValue = tonumber(string.match(scenarioCriteriaInfo.quantityString, "%d+")) or 1
-            end
-            objectiveOptions.finished = IsScenarioCriteriaComplete(scenarioCriteriaInfo)
-            objectiveOptions.objectiveType = objectiveType
-            objectiveOptions.qty = scenarioCriteriaInfo.quantity
-            objectiveOptions.isMythicKeystone = isMythicKeystone
-            block:AddObjective(GW.ParseCriteria(scenarioCriteriaInfo.quantity, scenarioCriteriaInfo.totalQuantity, scenarioCriteriaInfo.description, isMythicKeystone, mythicKeystoneCurrentValue, scenarioCriteriaInfo.isWeightedProgress), objectiveOptions)
-            GW.SetObjectiveTimeText(block.objectiveBlocks[block.numObjectives], GW.GetEncounterTimeText(scenarioCriteriaInfo))
-            if scenarioCriteriaInfo.duration > 0 and scenarioCriteriaInfo.elapsed <= scenarioCriteriaInfo.duration then
-                block:AddObjective(TIME_REMAINING, {isQuest = false, qty = nil, totalqty = nil, timerShown = true, duration = scenarioCriteriaInfo.duration, startTime = GetTime() - scenarioCriteriaInfo.elapsed})
-            end
-        end
-    end
+    AddCriteriaRows(block, numCriteria, isMythicKeystone, objectiveOptions)
     -- add special widgets here
     GW.addEmberCourtData(self)
 
-    local bonusSteps = C_Scenario.GetBonusSteps() or {}
-    for _, v in ipairs(bonusSteps) do
-        local bonusStepIndex = v
-        local _, _, numCriteriaForStep = C_Scenario.GetStepInfo(bonusStepIndex)
-
-        for criteriaIndex = 1, numCriteriaForStep do
-            local scenarioCriteriaInfo = C_ScenarioInfo.GetCriteriaInfoByStep(bonusStepIndex, criteriaIndex)
-            if scenarioCriteriaInfo then
-                local objectiveType = scenarioCriteriaInfo.isWeightedProgress and "progressbar" or "monster"
-
-                -- timer bar
-                if scenarioCriteriaInfo.duration > 0 and scenarioCriteriaInfo.elapsed <= scenarioCriteriaInfo.duration and not (scenarioCriteriaInfo.failed or scenarioCriteriaInfo.completed) then
-                    block:AddObjective(TIME_REMAINING, {isQuest = false, qty = nil, totalqty = nil, timerShown = true, duration = scenarioCriteriaInfo.duration, startTime = GetTime() - scenarioCriteriaInfo.elapsed})
-                else
-                    objectiveOptions.finished = IsScenarioCriteriaComplete(scenarioCriteriaInfo)
-                    objectiveOptions.objectiveType = objectiveType
-                    objectiveOptions.qty = scenarioCriteriaInfo.quantity
-                    objectiveOptions.isMythicKeystone = false
-                    block:AddObjective(GW.ParseCriteria(scenarioCriteriaInfo.quantity, scenarioCriteriaInfo.totalQuantity, scenarioCriteriaInfo.description), objectiveOptions)
-                end
-            end
-        end
-    end
-
-    --check for additonal statusbar
-    local hasVisibleStatusBarWidget = false
-    for _, widgetInfo in ipairs( self.statusBarWidgetManager.widgetInfoForStatusBar or {} ) do
-        if widgetInfo and widgetInfo.shownState ~= Enum.WidgetShownState.Hidden then
-            hasVisibleStatusBarWidget = true
-            local objectiveType = "object"
-            local quantity = widgetInfo.barValue
-
-            -- the values render on the bar itself, the row text is just the label —
-            -- an empty label collapses the row around a centered bar (AddObjective)
-            if widgetInfo.barValueTextType == Enum.StatusBarValueTextType.Percentage then
-                objectiveType = "progressbar"
-                quantity = math.min(1, widgetInfo.barValue / widgetInfo.barMax) * 100
-            end
-            block:AddObjective(widgetInfo.text or "", { finished = false, objectiveType = objectiveType, qty = quantity, totalqty = widgetInfo.barMax, firstObjectivesYValue = block.gwFirstRowYOffset })
-            local objectiveBlock = block.objectiveBlocks[block.numObjectives]
-            UpdateStatusBarPartitions(objectiveBlock.StatusBar, widgetInfo)
-        end
-    end
-    if hasVisibleStatusBarWidget and not self.timerWidgetManager:IsTimerRunning() then
-        self:ClearWidgetSet()
-    end
-
-    for i = (block.numObjectives or 0) + 1, #block.objectiveBlocks do
-        block.objectiveBlocks[i]:Hide()
-    end
+    AddBonusStepRows(block, objectiveOptions)
+    AddStatusBarRows(self)
+    HideUnusedObjectiveRows(block)
 
     -- the origin of the first row, which no row books itself (includes the delve
     -- icon rows height when it occupies its own slot at the block top)

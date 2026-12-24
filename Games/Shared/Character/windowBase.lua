@@ -706,10 +706,6 @@ function GW.SetCharacterWindowOpenAttribute(button, target, keytoggle)
     ]=]):format(keytoggle == false and "false" or "true", target))
 end
 
-function GW.SetCharacterWindowBackAttribute(button, target, keytoggle)
-    GW.SetCharacterWindowOpenAttribute(button, target or "paperdoll", keytoggle)
-end
-
 local function CreateAddonMenuButton(options)
     if options.createdButton then
         return options.createdButton

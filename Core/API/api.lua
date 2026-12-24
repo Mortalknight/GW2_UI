@@ -222,10 +222,6 @@ function GW.IsRestrictedAuras()
     return GW.IsRestrictedChallengeMode() or GW.IsRestrictedEncounter() or GW.IsRestrictedCombat() or GW.IsRestrictedPvPMatch()
 end
 
-function GW.IsRestrictedInstance()
-    return GW.IsRestrictedChallengeMode() or GW.IsRestrictedEncounter()
-end
-
 function GW.IsRestrictedPvPMatch()
     return C_CVar.GetCVarBool("addonPvPMatchRestrictionsForced") or GW.CheckRestrictionState("PvPMatch") > 1
 end
@@ -240,10 +236,6 @@ end
 
 function GW.IsRestrictedChallengeMode()
     return C_CVar.GetCVarBool("addonChallengeModeRestrictionsForced") or GW.CheckRestrictionState("ChallengeMode") > 1
-end
-
-function GW.IsRestrictedMap()
-    return C_CVar.GetCVarBool("addonMapRestrictionsForced") or GW.CheckRestrictionState("Map") > 1
 end
 
 function GW.IsChatRestricted()

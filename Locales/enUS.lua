@@ -500,7 +500,6 @@ L["Saved Raid(s)"] = true
 L["Saved Dungeon(s)"] = true
 L["Daily Reset"] = "Daily Reset:"
 L["Weekly Reset"] = "Weekly Reset:"
-L["Conduits"] = true
 L["Maximum lines of 'Copy Chat Frame'"] = "Maximum Lines of 'Copy Chat Frame'"
 L["Set the maximum number of lines displayed in the Copy Chat Frame"] = "Set the maximum number of lines displayed in the 'Copy Chat Frame'."
 L["The following addon(s) are loaded, which can cause conflicts. By default, this setting is disabled."] = true

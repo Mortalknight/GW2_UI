@@ -257,11 +257,6 @@ local function updateStats(self)
     -- 301 is the box size from the xml, it grows when the edit mode shows every stat
     GW.StatsPicker.Layout(self.stats, entries, 35, 301)
 end
-GW.UpdateCharacterStats = function()
-    if GwDressingRoom then
-        updateStats(GwDressingRoom)
-    end
-end
 
 local function stats_QueuedUpdate(self)
     self:SetScript("OnUpdate", nil)

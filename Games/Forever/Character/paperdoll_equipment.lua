@@ -176,11 +176,6 @@ local function updateStats(self)
     PDE.AddDurabilityTile(self, entries)
     GW.StatsPicker.Layout(self.stats, entries, 35)
 end
-GW.UpdateCharacterStats = function()
-    if GwDressingRoom then
-        updateStats(GwDressingRoom)
-    end
-end
 
 local function stats_QueuedUpdate(self)
     self:SetScript("OnUpdate", nil)

@@ -1458,13 +1458,6 @@ function GW.SkinLargeSideTabs(frame, tabs, icons)
     end
 end
 
-local function LockBlackButtonColor(button, r, g, b)
-    if r ~= 0 or g ~= 0 or b ~= 0 then
-        button:SetTextColor(GW.Colors.Fallback:GetRGB())
-    end
-end
-GW.LockBlackButtonColor = LockBlackButtonColor
-
 local function LockWhiteButtonColor(button, r, g, b)
     if r ~= 1 or g ~= 1 or b ~= 1 then
         button:SetTextColor(GW.Colors.FallbackWhite:GetRGB())

@@ -6,9 +6,11 @@
     <Script file ="Actionbar\Binding.lua"/>
     <Include file ="Inventory\lootframe.xml"/>
     <Script file ="Inventory\lootframe.lua"/>
+    <Script file ="Inventory\sortData.lua"/>
     <Script file ="Inventory\sort.lua"/>
     <Include file ="Mainbar\mirrortimer.xml"/>
     <Script file ="Mainbar\mirrortimer.lua"/>
+    <Script file ="Immersive\Skins\worldmapWindow.lua"/>
     <Script file ="Immersive\Skins\worldmap.lua"/>
     <Script file ="Objectives\objectives.lua"/>
 </Ui>

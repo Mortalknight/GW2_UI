@@ -231,17 +231,6 @@ local function IsIn(val, ...)
 end
 GW.IsIn = IsIn
 
-local function CountTable(T)
-    local c = 0
-    if T ~= nil and type(T) == "table" then
-        for _ in pairs(T) do
-            c = c + 1
-        end
-    end
-    return c
-end
-GW.CountTable = CountTable
-
 local function HookActionBarStateChanges()
     if GW.ActionBarStateChangesHooked then
         return
@@ -253,13 +242,6 @@ local function HookActionBarStateChanges()
     GW.ActionBarStateChangesHooked = true
 end
 GW.HookActionBarStateChanges = HookActionBarStateChanges
-
-local function Clamp(v, min, max)
-    if v < min then return min end
-    if v > max then return max end
-    return v
-end
-GW.Clamp = Clamp
 
 local function FitTextToWidth(text, maxWidth, minScale)
     text:SetTextScale(1)
@@ -341,13 +323,6 @@ local function ShortValue(value)
 end
 GW.ShortValue = ShortValue
 
-local function SetPointsRestricted(frame)
-    if frame and not pcall(frame.GetPoint, frame) then
-        return true
-    end
-end
-GW.SetPointsRestricted = SetPointsRestricted
-
 -- hideEmptyUnits drops the zero silver and copper, like blizzards price tags
 local function FormatMoneyForChat(amount, hideEmptyUnits)
     local str, coppercolor, silvercolor, goldcolor = "", "|cffb16022", "|cffaaaaaa", "|cffddbc44"
@@ -372,19 +347,6 @@ local function FormatMoneyForChat(amount, hideEmptyUnits)
     return str
 end
 GW.FormatMoneyForChat = FormatMoneyForChat
-
-local function GetDefaultClassColor(class)
-    local color
-    if GW.settings.general.blizzardClassColors then
-        color = RAID_CLASS_COLORS[class]
-    else
-        color = GW.privateDefaults.profile.Gw2ClassColor[class]
-    end
-    if type(color) ~= "table" then return end
-
-    return color
-end
-GW.GetDefaultClassColor = GetDefaultClassColor
 
 -- Returns a ColorMixin, never a color string: both sources hold mixins, so callers use
 -- :GetRGB() for widgets and :WrapTextInColorCode() for text. Nothing is written back into the
@@ -657,14 +619,6 @@ local function MoveTowards( current,  target,  maxDelta)
     return current + signum(target - current) * maxDelta;
 end
 GW.MoveTowards = MoveTowards
-local function Length(T)
-    local count = 0
-    for _ in pairs(T) do
-        count = count + 1
-    end
-    return count
-end
-GW.Length = Length
 
 do
     -- the parts are reused between calls, callers asking for the table must not keep it
@@ -686,20 +640,6 @@ do
     GW.splitString = splitString
 end
 
-local function FindInList(list, str, i, del)
-    local dl = "([^%s" .. (del or ",;") .. ")]?)"
-    local st = dl .. "(%s*)(" .. str .. ")(%s*)" .. dl
-    i = i or 1
-    while i do
-        local s, e, a, b, m, c, d = list:find(st, i)
-        if s and a == "" and d == "" then
-            return s + #b, e - #c, m
-        end
-        i = e and e + 1
-    end
-end
-GW.FindInList = FindInList
-
 -- String upper and lower that are noops for locales without letter case
 local function StrUpper(str, i, j)
     if not str or IsIn(GW.mylocal, "koKR", "zhCN", "zhTW") then
@@ -718,11 +658,6 @@ local function StrLower(str, i, j)
     end
 end
 GW.StrLower = StrLower
-
-local function StartsWith(str, str2)
-    return type(str) == "string" and str:sub(1, str2:len()) == str2
-end
-GW.StartsWith = StartsWith
 
 local function IsFrameModified(f_name)
     if not MovAny then
@@ -777,34 +712,9 @@ local function securePetAndOverride(f, stateType)
     )
     if stateType == "petbattle" then
         RegisterStateDriver(f, "petoverride", "[petbattle] hide; show")
-    elseif stateType == "override" then
-        RegisterStateDriver(f, "petoverride", "[overridebar] hide; [vehicleui] hide; show")
     else
         RegisterStateDriver(f, "petoverride", "[overridebar] hide; [vehicleui] hide; [petbattle] hide; [possessbar,@vehicle,exists] hide; show")
     end
-    return true
-end
-
-local function secureHideDurinPetAndMountedgMounted(f)
-    if InCombatLockdown() then
-        return false
-    end
-    f:SetAttribute("gw_WasShowing", f:IsShown())
-    f:SetAttribute(
-        "_onstate-petoverride",
-        [=[
-        if newstate == "show" then
-            if self:GetAttribute("gw_WasShowing") then
-                self:Show()
-            end
-        elseif newstate == "hide" then
-            self:SetAttribute("gw_WasShowing", self:IsShown())
-            self:Hide()
-        end
-    ]=]
-    )
-
-    RegisterStateDriver(f, "petoverride", "[bonusbar:5] hide; [overridebar] hide; [vehicleui] hide; [petbattle] hide; [possessbar,@vehicle,exists] hide; show")
     return true
 end
 
@@ -823,7 +733,7 @@ local function normPetAndOverride(f, stateType)
         OverrideActionBar:HookScript("OnShow", f_OnShow)
         OverrideActionBar:HookScript("OnHide", f_OnHide)
     end
-    if stateType ~= "override" and PetBattleFrame then
+    if PetBattleFrame then
         PetBattleFrame:HookScript("OnShow", f_OnShow)
         PetBattleFrame:HookScript("OnHide", f_OnHide)
     end
@@ -840,16 +750,6 @@ local function MixinHideDuringPet(f)
     end
 end
 GW.MixinHideDuringPet = MixinHideDuringPet
-
-local function MixinHideDuringOverride(f)
-    if not f then return end
-    if f:IsProtected() then
-        return securePetAndOverride(f, "override")
-    else
-        return normPetAndOverride(f, "override")
-    end
-end
-GW.MixinHideDuringOverride = MixinHideDuringOverride
 
 GW.HonorIconTexCoords = {0.03125, 0.59375, 0.03125, 0.59375}
 function GW.IsClassicHonorIcon(icon)
@@ -894,15 +794,6 @@ local function MixinHideDuringPetAndOverride(f)
     end
 end
 GW.MixinHideDuringPetAndOverride = MixinHideDuringPetAndOverride
-local function MixinHideDuringPetAndMountedOverride(f)
-    if not f then return end
-    if f:IsProtected() then
-        return secureHideDurinPetAndMountedgMounted(f)
-    else
-        return normPetAndOverride(f)
-    end
-end
-GW.MixinHideDuringPetAndMountedOverride = MixinHideDuringPetAndMountedOverride
 
 local function frame_OnEnter(self)
     GameTooltip:SetOwner(self, self.tooltipDir, 0, self.tooltipYoff)
@@ -1174,32 +1065,6 @@ local function ColorGradient(perc, ...)
 end
 GW.ColorGradient = ColorGradient
 
-local function TextGradient(text, ...)
-    local msg, total = "", strlenutf8(text)
-    local idx, num = 0, select("#", ...) / 3
-
-    for i = 1, total do
-        local x = string.utf8sub(text, i, i)
-        if strmatch(x, "%s") then
-            msg = msg .. x
-            idx = idx + 1
-        else
-            local segment, relperc = math.modf((idx / total) * num)
-            local r1, g1, b1, r2, g2, b2 = select((segment * 3) + 1, ...)
-
-            if not r2 then
-                msg = msg .. GW.RGBToHex(r1, g1, b1, nil, x .. '|r')
-            else
-                msg = msg .. GW.RGBToHex(r1 + (r2 - r1) * relperc, g1 + (g2 - g1) * relperc, b1 + (b2 - b1) * relperc, nil, x ..'|r')
-                idx = idx + 1
-            end
-        end
-    end
-
-    return msg
-end
-GW.TextGradient = TextGradient
-
 local Fn = function (...) return not GW.Matches(...) end
 
 local function Tmp(...)
@@ -1295,11 +1160,6 @@ local function Join(del, ...)
     return s
 end
 GW.Join = Join
-
-local function EscapeString(s)
-    return gsub(s, "([%(%)%.%%%+%-%*%?%[%^%$])", "%%%1")
-end
-GW.EscapeString = EscapeString
 
 do
     local cuttedIconTemplate = "|T%s:%d:%d:0:0:64:64:5:59:5:59|t"
