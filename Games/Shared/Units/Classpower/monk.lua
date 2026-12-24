@@ -93,6 +93,27 @@ local function powerStagger(self, event, ...)
     end
 end
 
+local function setChi(f)
+    CP.SetClassPowerAnchor(f, f.gwMover, "TOPLEFT")
+    f:SetHeight(32)
+    f:SetWidth(256)
+    f.background:SetHeight(32)
+    f.background:SetWidth(320)
+    f.background:SetTexture("Interface/AddOns/GW2_UI/textures/altpower/chi.png")
+    f.background:SetTexCoord(0, 1, 0.5, 1)
+    f.flare:SetTexture("Interface/AddOns/GW2_UI/textures/altpower/chi-flare.png")
+    f.fill:SetHeight(32)
+    f.fill:SetWidth(256)
+    f.fill:SetTexture("Interface/AddOns/GW2_UI/textures/altpower/chi.png")
+
+    f:SetScript("OnEvent", powerChi)
+    powerChi(f, "CLASS_POWER_INIT")
+    f:RegisterUnitEvent("UNIT_MAXPOWER", "player")
+    f:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
+
+    return true
+end
+
 local function setMonk(f)
     if GW.Retail then
         if GW.myspec == 1 then -- brewmaster
@@ -116,44 +137,10 @@ local function setMonk(f)
 
             return true
         elseif GW.myspec == 3 then -- ww
-            CP.SetClassPowerAnchor(f, f.gwMover, "TOPLEFT")
-            f:SetHeight(32)
-            f:SetWidth(256)
-            f.background:SetHeight(32)
-            f.background:SetWidth(320)
-            f.background:SetTexture("Interface/AddOns/GW2_UI/textures/altpower/chi.png")
-            f.background:SetTexCoord(0, 1, 0.5, 1)
-            f.flare:SetTexture("Interface/AddOns/GW2_UI/textures/altpower/chi-flare.png")
-            f.fill:SetHeight(32)
-            f.fill:SetWidth(256)
-            f.fill:SetTexture("Interface/AddOns/GW2_UI/textures/altpower/chi.png")
-
-            f:SetScript("OnEvent", powerChi)
-            powerChi(f, "CLASS_POWER_INIT")
-            f:RegisterUnitEvent("UNIT_MAXPOWER", "player")
-            f:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
-
-            return true
+            return setChi(f)
         end
     elseif GW.Mists then
-        CP.SetClassPowerAnchor(f, f.gwMover, "TOPLEFT")
-        f:SetHeight(32)
-        f:SetWidth(256)
-        f.background:SetHeight(32)
-        f.background:SetWidth(320)
-        f.background:SetTexture("Interface/AddOns/GW2_UI/textures/altpower/chi.png")
-        f.background:SetTexCoord(0, 1, 0.5, 1)
-        f.flare:SetTexture("Interface/AddOns/GW2_UI/textures/altpower/chi-flare.png")
-        f.fill:SetHeight(32)
-        f.fill:SetWidth(256)
-        f.fill:SetTexture("Interface/AddOns/GW2_UI/textures/altpower/chi.png")
-
-        f:SetScript("OnEvent", powerChi)
-        powerChi(f, "CLASS_POWER_INIT")
-        f:RegisterUnitEvent("UNIT_MAXPOWER", "player")
-        f:RegisterUnitEvent("UNIT_POWER_FREQUENT", "player")
-
-        return true
+        return setChi(f)
     end
 
     return false

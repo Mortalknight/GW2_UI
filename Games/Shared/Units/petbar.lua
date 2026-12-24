@@ -393,26 +393,7 @@ function GwPlayerPetFrameMixin:ToggleAuraPosition()
 end
 
 function GwPlayerPetFrameMixin:ToggleFaderOptions()
-    local frameFaderSettings = GW.settings.unitframes.pet.fader
-    if frameFaderSettings.hover or frameFaderSettings.combat or frameFaderSettings.casting or frameFaderSettings.dynamicflight or frameFaderSettings.health or frameFaderSettings.vehicle or frameFaderSettings.playertarget or frameFaderSettings.unittarget then
-        GW.FrameFadeEnable(self)
-        self.Fader:SetOption("Hover", frameFaderSettings.hover)
-        self.Fader:SetOption("Combat", frameFaderSettings.combat)
-        self.Fader:SetOption("Casting", frameFaderSettings.casting)
-        self.Fader:SetOption("DynamicFlight", frameFaderSettings.dynamicflight)
-        self.Fader:SetOption("Smooth", (frameFaderSettings.smooth > 0 and frameFaderSettings.smooth) or nil)
-        self.Fader:SetOption("MinAlpha", frameFaderSettings.minAlpha)
-        self.Fader:SetOption("MaxAlpha", frameFaderSettings.maxAlpha)
-        self.Fader:SetOption("Health", frameFaderSettings.health)
-        self.Fader:SetOption("Vehicle", frameFaderSettings.vehicle)
-        self.Fader:SetOption("UnitTarget", frameFaderSettings.unittarget)
-        self.Fader:SetOption("PlayerTarget", frameFaderSettings.playertarget)
-
-        self.Fader:ClearTimers()
-        self.Fader.configTimer = C_Timer.NewTimer(0.25, function() self.Fader:ForceUpdate() end)
-    elseif self.Fader then
-        GW.FrameFadeDisable(self)
-    end
+    GW.ApplyFrameFader(self, GW.settings.unitframes.pet.fader)
 end
 
 function GwPlayerPetFrameMixin:ToggleCombatFeedback()

@@ -10,6 +10,22 @@ local function sortFunc(a, b)
     return a[1] < b[1]
 end
 
+local function AddLockouts(title, lockouts)
+    if #lockouts == 0 then return end
+    GameTooltip:AddLine(" ")
+    GameTooltip:AddLine(title)
+
+    sort(lockouts, sortFunc)
+
+    for _, lockout in ipairs(lockouts) do
+        local _, difficulty, buttonImg, info = unpack(lockout)
+        local name, _, reset, _, _, extended, _, _, _, _, numEncounters, encounterKilled = unpack(info)
+        local color = extended and lockoutColorExtended or lockoutColorNormal
+        local progress = (numEncounters or 0) > 0 and (encounterKilled or 0) > 0 and format(", %s/%s", encounterKilled, numEncounters) or ""
+        GameTooltip:AddDoubleLine(format("%s%s |cffaaaaaa(%s%s)", buttonImg, name, difficulty, progress), SecondsToTime(reset, true, nil, 3), 1, 1, 1, color.r, color.g, color.b)
+    end
+end
+
 local function Time_OnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOP", 0, 5)
     GameTooltip:ClearLines()
@@ -41,49 +57,8 @@ local function Time_OnEnter(self)
         end
     end
 
-    if next(lockedInstances.raids) then
-        if GameTooltip:NumLines() > 0 then
-            GameTooltip:AddLine(" ")
-        end
-        GameTooltip:AddLine(L["Saved Raid(s)"])
-
-        sort(lockedInstances.raids, sortFunc)
-
-        for i = 1, #lockedInstances.raids do
-            local difficulty = lockedInstances.raids[i][2]
-            local buttonImg = lockedInstances.raids[i][3]
-            local name, _, reset, _, _, extended, _, _, _, _, numEncounters, encounterKilled = unpack(lockedInstances.raids[i][4])
-
-            local lockoutColor = extended and lockoutColorExtended or lockoutColorNormal
-            if numEncounters and numEncounters > 0 and (encounterKilled and encounterKilled > 0) then
-                GameTooltip:AddDoubleLine(format("%s%s |cffaaaaaa(%s, %s/%s)", buttonImg, name, difficulty, encounterKilled, numEncounters), SecondsToTime(reset, true, nil, 3), 1, 1, 1, lockoutColor.r, lockoutColor.g, lockoutColor.b)
-            else
-                GameTooltip:AddDoubleLine(format("%s%s |cffaaaaaa(%s)", buttonImg, name, difficulty), SecondsToTime(reset, true, nil, 3), 1, 1, 1, lockoutColor.r, lockoutColor.g, lockoutColor.b)
-            end
-        end
-    end
-
-    if next(lockedInstances.dungeons) then
-        if GameTooltip:NumLines() > 0 then
-            GameTooltip:AddLine(" ")
-        end
-        GameTooltip:AddLine(L["Saved Dungeon(s)"])
-
-        sort(lockedInstances.dungeons, sortFunc)
-
-        for i = 1,#lockedInstances.dungeons do
-            local difficulty = lockedInstances.dungeons[i][2]
-            local buttonImg = lockedInstances.dungeons[i][3]
-            local name, _, reset, _, _, extended, _, _, _, _, numEncounters, encounterKilled = unpack(lockedInstances.dungeons[i][4])
-
-            local lockoutColor = extended and lockoutColorExtended or lockoutColorNormal
-            if numEncounters and numEncounters > 0 and (encounterKilled and encounterKilled > 0) then
-                GameTooltip:AddDoubleLine(format("%s%s |cffaaaaaa(%s, %s/%s)", buttonImg, name, difficulty, encounterKilled, numEncounters), SecondsToTime(reset, true, nil, 3), 1, 1, 1, lockoutColor.r, lockoutColor.g, lockoutColor.b)
-            else
-                GameTooltip:AddDoubleLine(format("%s%s |cffaaaaaa(%s)", buttonImg, name, difficulty), SecondsToTime(reset, true, nil, 3), 1, 1, 1, lockoutColor.r, lockoutColor.g, lockoutColor.b)
-            end
-        end
-    end
+    AddLockouts(L["Saved Raid(s)"], lockedInstances.raids)
+    AddLockouts(L["Saved Dungeon(s)"], lockedInstances.dungeons)
 
     if not GW.Classic then
         local addedLine = false

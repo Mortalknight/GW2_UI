@@ -279,7 +279,7 @@ local options = {
         end,
         events = {"UNIT_TARGET","PLAYER_TARGET_CHANGED","PLAYER_FOCUS_CHANGED"},
         disable = function(self)
-            if self.TargetHooked == 1 then
+            if self.TargetHooked == 1 and not self.UnitTarget and not self.PlayerTarget then
                 self.TargetHooked = 0 -- off state
             end
         end
@@ -369,6 +369,16 @@ local function CountOption(element, state, oldState)
     end
 end
 
+local function IsEventInUse(element, event)
+    for name, option in pairs(options) do
+        local isActive = element[name] or name == "Target" and (element.UnitTarget or element.PlayerTarget)
+        if isActive and option.events and tContains(option.events, event) then
+            return true
+        end
+    end
+    return false
+end
+
 local function SetOption(element, opt, state)
     local option = ((opt == "UnitTarget" or opt == "PlayerTarget") and "Target") or opt
     local oldState = element[opt]
@@ -383,7 +393,9 @@ local function SetOption(element, opt, state)
         else
             if options[option].events and next(options[option].events) then
                 for _, event in ipairs(options[option].events) do
-                    element:UnregisterEvent(event)
+                    if not IsEventInUse(element, event) then
+                        element:UnregisterEvent(event)
+                    end
                 end
             end
 
@@ -494,5 +506,31 @@ local function Disable(self)
         self.Fader.enabled = false
     end
 end
-GW.FrameFadeEnable = Enable
-GW.FrameFadeDisable = Disable
+
+local FADER_CONDITIONS = {"Hover", "Combat", "Casting", "DynamicFlight", "Health", "Vehicle", "UnitTarget", "PlayerTarget"}
+
+-- ...: names of frames that fade along with this one
+function GW.ApplyFrameFader(frame, settings, ...)
+    local isActive = false
+    for _, condition in ipairs(FADER_CONDITIONS) do
+        isActive = isActive or settings[condition:lower()]
+    end
+
+    if isActive then
+        Enable(frame)
+        for _, condition in ipairs(FADER_CONDITIONS) do
+            frame.Fader:SetOption(condition, settings[condition:lower()])
+        end
+        frame.Fader:SetOption("Smooth", settings.smooth > 0 and settings.smooth or nil)
+        frame.Fader:SetOption("MinAlpha", settings.minAlpha)
+        frame.Fader:SetOption("MaxAlpha", settings.maxAlpha)
+        for _, frameName in ipairs({...}) do
+            frame.Fader:AddCorrespondingFrames(frameName)
+        end
+
+        frame.Fader:ClearTimers()
+        frame.Fader.configTimer = C_Timer.NewTimer(0.25, function() frame.Fader:ForceUpdate() end)
+    else
+        Disable(frame)
+    end
+end

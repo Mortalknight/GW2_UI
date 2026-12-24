@@ -1476,70 +1476,15 @@ local function GetInstanceIcon(mapID)
 end
 GW.GetInstanceIcon = GetInstanceIcon
 
-local function BlizzardDropdownRadioButtonInitializer(button, description, menu, isSelected, data)
-    if not isSelected and description.isSelected and type(description.isSelected) == "function" then
-        isSelected = description.isSelected
-    end
-    if not data and description.data then
-        data = description.data
-    end
-    button.highlight:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/button_hover.png")
-    button.highlight:SetDrawLayer("BACKGROUND")
-    button.highlight:SetBlendMode("BLEND")
-    button.highlight:SetAlpha(0.5)
-    if GW.isModern then
-        button.leftTexture1:SetSize(13, 13)
-        button.leftTexture1:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/radio-unselected.png")
-        button.leftTexture1:SetPoint("LEFT", 0, 0)
-        if button.leftTexture2 then
-            button.leftTexture2:SetSize(13, 13)
-            button.leftTexture2:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/radio-selected.png")
-            button.leftTexture2:SetPoint("CENTER", button.leftTexture1, "CENTER", 0, 0)
-        end
-    else
-        if isSelected(data) then
-            button.leftTexture1:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/checkboxchecked.png")
-        else
-            button.leftTexture1:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/checkbox.png")
-        end
-    end
-    if not button.gwHooked then
-        hooksecurefunc(button.highlight, "SetAlpha", function(self, a)
-            if a ~= 0.5 then
-                self:SetAlpha(0.5)
-            end
-        end)
-        button.gwHooked = true
-    end
-end
-GW.BlizzardDropdownRadioButtonInitializer = BlizzardDropdownRadioButtonInitializer
+local function StyleDropdownButton(button, description, isSelected, data, isRadio)
+    local path = "Interface/AddOns/GW2_UI/textures/uistuff/"
+    isSelected = isSelected or type(description.isSelected) == "function" and description.isSelected
+    data = data or description.data
 
-local function BlizzardDropdownCheckButtonInitializer(button, description, menu, isSelected, data)
-    if not isSelected and description.isSelected and type(description.isSelected) == "function" then
-        isSelected = description.isSelected
-    end
-    if not data and description.data then
-        data = description.data
-    end
-    button.highlight:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/button_hover.png")
+    button.highlight:SetTexture(path .. "button_hover.png")
     button.highlight:SetDrawLayer("BACKGROUND")
     button.highlight:SetBlendMode("BLEND")
     button.highlight:SetAlpha(0.5)
-    button.leftTexture1:SetSize(13, 13)
-    if GW.isModern or not isSelected then
-        button.leftTexture1:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/checkbox.png")
-        if button.leftTexture2 then
-            button.leftTexture2:SetSize(13, 13)
-            button.leftTexture2:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/checkboxchecked.png")
-            button.leftTexture2:SetPoint("CENTER", button.leftTexture1, "CENTER", 0, 0)
-        end
-    else
-        if isSelected(data) then
-            button.leftTexture1:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/checkboxchecked.png")
-        else
-            button.leftTexture1:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/checkbox.png")
-        end
-    end
     if not button.gwHooked then
         hooksecurefunc(button.highlight, "SetAlpha", function(self, a)
             if a ~= 0.5 then
@@ -1548,8 +1493,33 @@ local function BlizzardDropdownCheckButtonInitializer(button, description, menu,
         end)
         button.gwHooked = true
     end
+
+    if GW.isModern or not isRadio then
+        button.leftTexture1:SetSize(13, 13)
+    end
+    if isSelected and not GW.isModern then
+        button.leftTexture1:SetTexture(path .. (isSelected(data) and "checkboxchecked.png" or "checkbox.png"))
+        return
+    end
+
+    button.leftTexture1:SetTexture(path .. (isRadio and "radio-unselected.png" or "checkbox.png"))
+    if isRadio then
+        button.leftTexture1:SetPoint("LEFT", 0, 0)
+    end
+    if button.leftTexture2 then
+        button.leftTexture2:SetSize(13, 13)
+        button.leftTexture2:SetTexture(path .. (isRadio and "radio-selected.png" or "checkboxchecked.png"))
+        button.leftTexture2:SetPoint("CENTER", button.leftTexture1, "CENTER", 0, 0)
+    end
 end
-GW.BlizzardDropdownCheckButtonInitializer = BlizzardDropdownCheckButtonInitializer
+
+function GW.BlizzardDropdownRadioButtonInitializer(button, description, _, isSelected, data)
+    StyleDropdownButton(button, description, isSelected, data, true)
+end
+
+function GW.BlizzardDropdownCheckButtonInitializer(button, description, _, isSelected, data)
+    StyleDropdownButton(button, description, isSelected, data)
+end
 
 -- the entries of our cog menus carry the new sign like the settings until their menu was opened; a menu
 -- that was never opened counts all its entries as seen, but for the ones new in this version

@@ -173,125 +173,76 @@ end
 local function GetChangelogLines(query, refresh)
     query = NormalizeSearchQuery(query)
     local lines = query ~= "" and ConvertChangeLogSearchTable(query) or ConvertChangeLogTableToOneTable()
-    local visibleEntryIndex = 0
-    for index, line in ipairs(lines) do
-        line.index = index
-        line.type = "changelog"
+    local entryIndex = 0
+    for _, line in ipairs(lines) do
         line.refresh = refresh
         if line.kind == "entry" then
-            visibleEntryIndex = visibleEntryIndex + 1
-            line.zebraIndex = visibleEntryIndex
-        else
-            line.zebraIndex = nil
+            entryIndex = entryIndex + 1
+            line.isStriped = entryIndex % 2 == 1
         end
     end
     return lines
 end
 
-local function SetTitleTextAnchors(button, xOffset, yOffset)
-    button.title.text:ClearAllPoints()
-    button.title.text:SetPoint("TOPLEFT", button.title, "TOPLEFT", xOffset, yOffset)
-    button.title.text:SetPoint("TOPRIGHT", button.title, "TOPRIGHT", -6, yOffset)
+local function InitEntry(button, elementData)
+    local text = button.content.text
+    text:SetText(elementData.text)
+    getChangeLogIcon(button.content.icon, elementData.changeType)
+    if elementData.changeType == GW.Enum.ChangelogType.bug then
+        text:SetTextColor(1, 0.75, 0.75, 1)
+    elseif elementData.changeType == GW.Enum.ChangelogType.feature then
+        text:SetTextColor(0.78, 0.96, 0.78, 1)
+    else
+        text:SetTextColor(1, 0.93, 0.73, 1)
+    end
+    button.content.background:SetAlpha(elementData.isStriped and 1 or 0)
+
+    elementData.neededHeight = math.max(34, text:GetStringHeight() + 16)
+    button:SetHeight(elementData.neededHeight)
+    button:SetScript("OnClick", nil)
+end
+
+local function InitHeader(button, elementData)
+    local isVersion = elementData.kind == "version"
+    local collapsed = isVersion and CHANGELOG_COLLAPSED_VERSIONS or CHANGELOG_COLLAPSED_GROUPS
+    local key = isVersion and elementData.version or GetGroupCollapseKey(elementData.version, elementData.changeType)
+    local x, y = isVersion and 5 or 10, isVersion and -5 or -1
+    local text = button.title.text
+
+    text:ClearAllPoints()
+    text:SetPoint("TOPLEFT", x, y)
+    text:SetPoint("TOPRIGHT", -6, y)
+    text:SetText((collapsed[key] and "[+] " or "[-] ") .. elementData.text .. (isVersion and "  |cffbfbfbf" .. elementData.summaryText .. "|r" or ""))
+    if isVersion then
+        text:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    else
+        text:SetTextColor(1, 0.93, 0.73, 1)
+    end
+
+    button:SetHeight(isVersion and 36 or 28)
+    button:SetScript("OnClick", function()
+        collapsed[key] = not collapsed[key]
+        elementData.refresh()
+    end)
 end
 
 local function InitButton(button, elementData)
     if not button.gwSkinned then
         button.title.text:SetFont(DAMAGE_TEXT_FONT, 14)
-        button.title.text:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
         button.title.text:SetJustifyV("TOP")
-        button.title.icon = button.title:CreateTexture(nil, "BORDER")
-        button.title.icon:SetSize(16, 16)
-        button.title.icon:Hide()
-
         button.content.text:SetFont(UNIT_NAME_FONT, 12)
-        button.content.text:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-        button.content.text:SetJustifyV("MIDDLE")
         GW.AddListItemChildHoverTexture(button)
 
         button.gwSkinned = true
     end
 
-    button:SetScript("OnClick", nil)
-    SetTitleTextAnchors(button, 5, -5)
-    button.title.icon:Hide()
-    button.title.text:SetJustifyV("TOP")
-    button.title.text:SetFont(DAMAGE_TEXT_FONT, 14)
-
-    -- Reset shared row layout defaults (changelog template) before applying type-specific layout.
-    button.content.icon:Show()
-    button.content.icon:ClearAllPoints()
-    button.content.icon:SetPoint("TOPLEFT", button.content, "TOPLEFT", 10, -10)
-    button.content.icon:SetSize(16, 16)
-    button.content.text:ClearAllPoints()
-    button.content.text:SetPoint("TOPLEFT", button.content, "TOPLEFT", 46, -10)
-    button.content.text:SetJustifyH("LEFT")
-    button.content.text:SetJustifyV("TOP")
-    button.content.text:SetFont(UNIT_NAME_FONT, 12)
-    button.content.text:SetTextColor(181 / 255, 160 / 255, 128 / 255)
-
-    if elementData.type == "changelog" and elementData.kind == "version" then
-        local versionCollapsed = CHANGELOG_COLLAPSED_VERSIONS[elementData.version] == true
-        button.content:Hide()
-        button.title.text:SetText((versionCollapsed and "[+] " or "[-] ") .. (elementData.text or "") .. "  |cffbfbfbf" .. (elementData.summaryText or "") .. "|r")
-        button.title.text:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-        button.title:Show()
-        elementData.isHeader = true
-        button:SetScript("OnClick", function()
-            CHANGELOG_COLLAPSED_VERSIONS[elementData.version] = not CHANGELOG_COLLAPSED_VERSIONS[elementData.version]
-            elementData.refresh()
-        end)
-    elseif elementData.type == "changelog" and elementData.kind == "typeHeader" then
-        local groupKey = GetGroupCollapseKey(elementData.version, elementData.changeType)
-        local groupCollapsed = CHANGELOG_COLLAPSED_GROUPS[groupKey] == true
-        SetTitleTextAnchors(button, 10, -1)
-        button.content:Hide()
-        button.title.text:SetText((groupCollapsed and "[+] " or "[-] ") .. elementData.text)
-        button.title.text:SetTextColor(1, 0.93, 0.73, 1)
-        button.title:Show()
-        elementData.isHeader = true
-        button:SetScript("OnClick", function()
-            CHANGELOG_COLLAPSED_GROUPS[groupKey] = not CHANGELOG_COLLAPSED_GROUPS[groupKey]
-            elementData.refresh()
-        end)
+    elementData.isHeader = elementData.kind ~= "entry"
+    button.title:SetShown(elementData.isHeader)
+    button.content:SetShown(not elementData.isHeader)
+    if elementData.isHeader then
+        InitHeader(button, elementData)
     else
-        if elementData.type == "changelog" then
-            button.content.text:SetText(elementData.text or "")
-            getChangeLogIcon(button.content.icon, elementData.changeType)
-            if elementData.changeType == GW.Enum.ChangelogType.bug then
-                button.content.text:SetTextColor(1, 0.75, 0.75, 1)
-            elseif elementData.changeType == GW.Enum.ChangelogType.feature then
-                button.content.text:SetTextColor(0.78, 0.96, 0.78, 1)
-            else
-                button.content.text:SetTextColor(1, 0.93, 0.73, 1)
-            end
-        end
-
-        button.title:Hide()
-        button.content:Show()
-        elementData.isHeader = false
-    end
-
-    if elementData.type == "changelog" and elementData.kind == "typeHeader" then
-        elementData.neededHeight = 28
-    else
-        elementData.neededHeight = elementData.isHeader and 36 or math.max(34, button.content.text:GetStringHeight() + 16)
-    end
-
-    button:SetHeight(elementData.neededHeight)
-
-    -- set zebra color by idx or watch status
-    if elementData.type == "changelog" and elementData.kind == "entry" then
-        if (elementData.zebraIndex % 2) == 1 then
-            button.content.background:SetVertexColor(1, 1, 1, 1)
-        else
-            button.content.background:SetVertexColor(0, 0, 0, 0)
-        end
-    elseif elementData.type == "changelog" and (elementData.kind == "version" or elementData.kind == "typeHeader") then
-        button.content.background:SetVertexColor(0, 0, 0, 0)
-    elseif (elementData.index % 2) == 1 then
-        button.content.background:SetVertexColor(1, 1, 1, 1)
-    else
-        button.content.background:SetVertexColor(0, 0, 0, 0)
+        InitEntry(button, elementData)
     end
 end
 

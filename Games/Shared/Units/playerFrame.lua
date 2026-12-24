@@ -66,24 +66,7 @@ end
 function GwPlayerUnitFrameMixin:ToggleSettings()
     self.backgroundOverlay:SetShown(GW.settings.unitframes.player.altBackground)
 
-    -- statusbar texture
-    local textureKey =  GW.settings.unitframes.player.healthBarTexture
-    if textureKey == GW.DEFAULT_UNITFRAME_STATUSBAR_TEXTURE then
-        self.antiHeal:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/antiheal.png")
-        self.health:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/statusbar.png")
-        self.absorbbg:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/absorb.png")
-        self.healPrediction:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png")
-
-        self.absorbbg:SetStatusBarColor(1, 1, 1, 0.66)
-    else
-        local texture = GW.Libs.LSM:Fetch("statusbar", textureKey)
-        self.antiHeal:SetStatusBarTexture(texture)
-        self.health:SetStatusBarTexture(texture)
-        self.absorbbg:SetStatusBarTexture(texture)
-        self.healPrediction:SetStatusBarTexture(texture)
-
-        self.absorbbg:SetStatusBarColor(248/255, 232/255, 159/255, 0.66)
-    end
+    GW.SetHealthBarTextures(self, GW.settings.unitframes.player.healthBarTexture)
 
     self.classColor = GW.settings.unitframes.player.classColor
     self.showAbsorbBar = GW.settings.unitframes.player.showAbsorbBar
@@ -98,28 +81,7 @@ function GwPlayerUnitFrameMixin:ToggleSettings()
     self:ApplyBarLayout()
     self:ApplyTextTags()
 
-    local frameFaderSettings = GW.settings.unitframes.player.fader
-    if frameFaderSettings.hover or frameFaderSettings.combat or frameFaderSettings.casting or frameFaderSettings.dynamicflight or frameFaderSettings.health or frameFaderSettings.vehicle or frameFaderSettings.playertarget then
-        GW.FrameFadeEnable(self)
-        self.Fader:SetOption("Hover", frameFaderSettings.hover)
-        self.Fader:SetOption("Combat", frameFaderSettings.combat)
-        self.Fader:SetOption("Casting", frameFaderSettings.casting)
-        self.Fader:SetOption("DynamicFlight", frameFaderSettings.dynamicflight)
-        self.Fader:SetOption("Smooth", (frameFaderSettings.smooth > 0 and frameFaderSettings.smooth) or nil)
-        self.Fader:SetOption("MinAlpha", frameFaderSettings.minAlpha)
-        self.Fader:SetOption("MaxAlpha", frameFaderSettings.maxAlpha)
-        self.Fader:SetOption("Health", frameFaderSettings.health)
-        self.Fader:SetOption("Vehicle", frameFaderSettings.vehicle)
-        self.Fader:SetOption("PlayerTarget", frameFaderSettings.playertarget)
-        self.Fader:AddCorrespondingFrames("GW2EnergyTicker")
-        self.Fader:AddCorrespondingFrames("GwPlayerPowerBar")
-        self.Fader:AddCorrespondingFrames("GwPlayerClassPower")
-
-        self.Fader:ClearTimers()
-        self.Fader.configTimer = C_Timer.NewTimer(0.25, function() self.Fader:ForceUpdate() end)
-    elseif self.Fader then
-        GW.FrameFadeDisable(self)
-    end
+    GW.ApplyFrameFader(self, GW.settings.unitframes.player.fader, "GW2EnergyTicker", "GwPlayerPowerBar", "GwPlayerClassPower")
 
     self:UpdateHealthBar()
     self.powerbar:UpdatePowerData()

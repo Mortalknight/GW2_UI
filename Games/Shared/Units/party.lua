@@ -475,23 +475,7 @@ function GwPartyFrameMixin:OnReadyCheckFinished()
 end
 
 local function SetPartyBarTextures(frame)
-    local textureKey = GW.settings.unitframes.party.healthBarTexture
-    if textureKey == GW.DEFAULT_UNITFRAME_STATUSBAR_TEXTURE then
-        frame.antiHeal:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/antiheal.png")
-        frame.health:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/statusbar.png")
-        frame.absorbbg:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/bartextures/absorb.png")
-        frame.healPrediction:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png")
-
-        frame.absorbbg:SetStatusBarColor(1, 1, 1, 0.66)
-    else
-        local texture = GW.Libs.LSM:Fetch("statusbar", textureKey)
-        frame.antiHeal:SetStatusBarTexture(texture)
-        frame.health:SetStatusBarTexture(texture)
-        frame.absorbbg:SetStatusBarTexture(texture)
-        frame.healPrediction:SetStatusBarTexture(texture)
-
-        frame.absorbbg:SetStatusBarColor(248/255, 232/255, 159/255, 0.66)
-    end
+    GW.SetHealthBarTextures(frame, GW.settings.unitframes.party.healthBarTexture)
     frame.healPrediction:SetStatusBarColor(0.58431, 0.9372, 0.2980, 0.60)
 end
 

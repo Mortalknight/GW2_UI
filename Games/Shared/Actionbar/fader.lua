@@ -332,11 +332,7 @@ function GW.ActionBarFadeCheck(self, forceCombat)
         testFlyout = SpellFlyout:GetParent():GetParent()
     end
 
-    local inCombat = UnitAffectingCombat("player")
-    if forceCombat then
-        inCombat = true
-    end
-
+    local inCombat = forceCombat or UnitAffectingCombat("player")
     local inLockdown = InCombatLockdown()
     local isDirty = self.gw_DirtySetting
 
@@ -365,32 +361,14 @@ function GW.ActionBarFadeCheck(self, forceCombat)
 
                 self.gw_DirtySetting = false
             else
-                local inFocus = true
-                if fadeOption == "MOUSE_OVER" or fadeOption == "INCOMBAT" then
-                    if f:IsMouseOver() then
-                        inFocus = true
-                    else
-                        inFocus = false
-                    end
-                end
-                local isFlyout = false
-                if testFlyout and testFlyout == f then
-                    isFlyout = true
-                end
-                local curAlpha = f:GetAlpha()
-                local busy = (f.gw_FadeIn:IsPlaying() or f.gw_FadeOut:IsPlaying())
-                local forceHide = false
-                if not f.gw_IsEnabled or (fadeOption == "HIDE_IN_COMBAT" and inCombat) or (f == self and IsMainBarHiddenWhileMounted()) then
-                    forceHide = true
-                end
-                if f:IsShown() and not forceHide and ((inFocus and (fadeOption == "MOUSE_OVER" or fadeOption == "INCOMBAT") and not inCombat) or (inFocus or (inCombat and fadeOption == "INCOMBAT")) or isFlyout or fadeOption == "ALWAYS" or fadeOption == "HIDE_IN_COMBAT") then
-                    -- should be showing
-                    if not busy and curAlpha < 1.0 then
+                local onlyOnMouseOver = fadeOption == "MOUSE_OVER" or fadeOption == "INCOMBAT"
+                local forceHide = not f.gw_IsEnabled or (fadeOption == "HIDE_IN_COMBAT" and inCombat) or (f == self and IsMainBarHiddenWhileMounted())
+                local shouldShow = f:IsShown() and not forceHide
+                    and (not onlyOnMouseOver or f:IsMouseOver() or (fadeOption == "INCOMBAT" and inCombat) or f == testFlyout)
+                if not f.gw_FadeIn:IsPlaying() and not f.gw_FadeOut:IsPlaying() then
+                    if shouldShow and f:GetAlpha() < 1 then
                         actionBarFrameShow(f)
-                    end
-                else
-                    -- should not be showing
-                    if not busy and curAlpha > 0.0 then
+                    elseif not shouldShow and f:GetAlpha() > 0 then
                         actionBarFrameHide(f, not f:IsShown())
                     end
                 end

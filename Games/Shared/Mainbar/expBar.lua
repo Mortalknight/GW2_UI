@@ -383,6 +383,17 @@ local function LayoutBars(self, showExp, showSecondary, showRepu)
     end
 end
 
+local function AnimateBar(bar, candy, animation, value, duration)
+    candy:SetValue(value)
+    GW.AddToAnimation(animation, bar[animation], value, GetTime(), duration, function(p)
+        local width = bar:GetWidth() * p
+        bar.Spark:SetWidth(math.max(8, math.min(9, width)))
+        bar:SetValue(p)
+        bar.Spark:SetPoint("LEFT", width - 8, 0)
+    end)
+    bar[animation] = value
+end
+
 local function UpdateData(self)
     local animationSpeed = 15
     local maxPlayerLevel = GetMaxLevel()
@@ -444,14 +455,7 @@ local function UpdateData(self)
     end
 
     if showAzerite then
-        self.AzeritBarCandy:SetValue(valPrecAzerite)
-        GW.AddToAnimation("AzeritBarAnimation", self.AzeritBar.AzeritBarAnimation, valPrecAzerite, GetTime(), animationSpeed,
-            function(p)
-                self.AzeritBar.Spark:SetWidth(math.max(8, math.min(9, self.AzeritBar:GetWidth() * p)))
-                self.AzeritBar:SetValue(p)
-                self.AzeritBar.Spark:SetPoint("LEFT", self.AzeritBar:GetWidth() * p - 8, 0)
-            end)
-        self.AzeritBar.AzeritBarAnimation = valPrecAzerite
+        AnimateBar(self.AzeritBar, self.AzeritBarCandy, "AzeritBarAnimation", valPrecAzerite, animationSpeed)
 
         if maxPlayerLevel == GW.mylevel then
             level = azeritLevel
@@ -515,31 +519,11 @@ local function UpdateData(self)
     end
 
     if showPet then
-        self.PetBarCandy:SetValue(valPrecPet)
-        GW.AddToAnimation(
-            "petBarAnimation",
-            self.PetBar.petBarAnimation,
-            valPrecPet,
-            GetTime(),
-            animationSpeed,
-            function(p)
-                self.PetBar.Spark:SetWidth(math.max(8, math.min(9, self.PetBar:GetWidth() * p)))
-                self.PetBar:SetValue(p)
-                self.PetBar.Spark:SetPoint("LEFT", self.PetBar:GetWidth() * p - 8, 0)
-            end
-        )
-        self.PetBar.petBarAnimation = valPrecPet
+        AnimateBar(self.PetBar, self.PetBarCandy, "petBarAnimation", valPrecPet, animationSpeed)
     end
 
     if showRepu then
-        animationSpeed = 15
-        self.RepuBarCandy:SetValue(valPrecRepu)
-        GW.AddToAnimation("repuBarAnimation", self.RepuBar.repuBarAnimation, valPrecRepu, GetTime(), animationSpeed, function(p)
-            self.RepuBar.Spark:SetWidth(math.max(8, math.min(9, self.RepuBar:GetWidth() * p)))
-            self.RepuBar:SetValue(p)
-            self.RepuBar.Spark:SetPoint("LEFT", self.RepuBar:GetWidth() * p - 8, 0)
-        end)
-        self.RepuBar.repuBarAnimation = valPrecRepu
+        AnimateBar(self.RepuBar, self.RepuBarCandy, "repuBarAnimation", valPrecRepu, 15)
     end
 
     local showSecondary = GW.Retail and showAzerite or showPet

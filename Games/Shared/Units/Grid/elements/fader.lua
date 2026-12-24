@@ -23,7 +23,6 @@ local function Update_Faderframe(frame, profile)
         frame.Fader:SetOption("Smooth", (frameFaderSettings.smooth > 0 and frameFaderSettings.smooth) or nil)
         frame.Fader:SetOption("MinAlpha", frameFaderSettings.minAlpha)
         frame.Fader:SetOption("MaxAlpha", frameFaderSettings.maxAlpha)
-        frame.Fader:SetOption("Health", frameFaderSettings.health)
         frame.Fader:SetOption("Vehicle", frameFaderSettings.vehicle)
         frame.Fader:SetOption("PlayerTarget", frameFaderSettings.playertarget)
 

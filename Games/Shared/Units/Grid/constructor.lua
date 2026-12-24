@@ -218,28 +218,20 @@ local headerGroupBy = {
     end,
 }
 
+-- oUF styles a header child from the secure initialConfigFunction and marks it with its style; a child that never
+-- got there (the forever beta cannot run secure snippets) has none of our elements and must be skipped
+local function UpdateGridChildren(header)
+    for i = 1, header.numGroups do
+        for _, child in ipairs(header.groups[i] and {header.groups[i]:GetChildren()} or {}) do
+            if child.style then
+                header.updateFunc(child)
+            end
+        end
+    end
+end
+
 local function UpdateFramesAndHeader(profile, onlyHeaderUpdate, updateHeaderAndFrames)
     if GW.disableGridUpdate then return end
-
-    -- Update this settings on a spec switch
-    if not settingsEventFrame.isSetup then
-        settingsEventFrame:SetScript("OnEvent", function(_, event)
-            if event == "PLAYER_REGEN_ENABLED" then
-                if pendingProfiles.ALL then
-                    UpdateFramesAndHeader("ALL", false, true)
-                else
-                    for pendingProfile, _ in pairs(pendingProfiles) do
-                        UpdateFramesAndHeader(pendingProfile, false, true)
-                    end
-                end
-
-                wipe(pendingProfiles)
-                settingsEventFrame:UnregisterEvent(event)
-            end
-        end)
-
-        settingsEventFrame.isSetup = true
-    end
 
     local updateFrames = not onlyHeaderUpdate or updateHeaderAndFrames
     local updateHeaders = onlyHeaderUpdate or updateHeaderAndFrames
@@ -255,16 +247,7 @@ local function UpdateFramesAndHeader(profile, onlyHeaderUpdate, updateHeaderAndF
                 GW.UpdateGridHeader(headerProfile)
                 freshHeaders[headerProfile] = true
                 if not updateFrames then
-                    for i = 1, header.numGroups do
-                        local group = header.groups[i]
-                        if group then
-                            for _, child in ipairs({ group:GetChildren() }) do
-                                if child.style then
-                                    header.updateFunc(child)
-                                end
-                            end
-                        end
-                    end
+                    UpdateGridChildren(header)
                 end
             end
         end
@@ -276,20 +259,7 @@ local function UpdateFramesAndHeader(profile, onlyHeaderUpdate, updateHeaderAndF
         end
         for headerProfile, header in pairs(headers) do
             if profile == "ALL" or headerProfile == profile then
-                for i = 1, header.numGroups do
-                    local group = header.groups[i]
-                    if group then
-                        for _, child in ipairs({ group:GetChildren() }) do
-                            -- oUF styles a header child from the secure initialConfigFunction
-                            -- and marks it with its style; a child that never got there
-                            -- (the forever beta cannot run secure snippets) has none of
-                            -- our elements and must be skipped
-                            if child.style then
-                                header.updateFunc(child)
-                            end
-                        end
-                    end
-                end
+                UpdateGridChildren(header)
             end
         end
     end
@@ -314,6 +284,19 @@ local function UpdateFramesAndHeader(profile, onlyHeaderUpdate, updateHeaderAndF
     end
 end
 GW.UpdateGridSettings = UpdateFramesAndHeader
+
+settingsEventFrame:SetScript("OnEvent", function(self, event)
+    if pendingProfiles.ALL then
+        UpdateFramesAndHeader("ALL", false, true)
+    else
+        for profile in pairs(pendingProfiles) do
+            UpdateFramesAndHeader(profile, false, true)
+        end
+    end
+
+    wipe(pendingProfiles)
+    self:UnregisterEvent(event)
+end)
 
 local function CreateRaisedText(raised)
 	local text = raised:CreateFontString(nil, "OVERLAY")
