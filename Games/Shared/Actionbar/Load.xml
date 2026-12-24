@@ -1,7 +1,9 @@
 <Ui xmlns="http://www.blizzard.com/wow/ui/">
+    <Include file ="actionbars.xml"/>
     <Script file ="buttonText.lua"/>
     <Script file ="fader.lua"/>
     <Script file ="flyout.lua"/>
     <Script file ="totemSelection.lua"/>
     <Script file ="possessBar.lua"/>
+    <Script file ="actionbars.lua"/>
 </Ui>
