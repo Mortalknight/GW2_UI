@@ -303,6 +303,7 @@ local function setActionButtonStyle(buttonName, noBackDrop, isStanceButton, isPe
     btn.CheckedTexture:SetSize(btnWidth, btnWidth)
 
     GW.UpdateMacroName(btn)
+    GW.SkinFlyoutArrow(btn)
 
     if btn.gwBackdrop == nil and (noBackDrop == nil or noBackDrop == false) then
         local backDrop = CreateFrame("Frame", nil, btn, "GwActionButtonBackdropTmpl")

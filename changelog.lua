@@ -49,6 +49,7 @@ addChange("13.1.0", {
     {GW.Enum.ChangelogType.bug, [=[Settings: the search results no longer jump back to the top while scrolling]=]},
     {GW.Enum.ChangelogType.bug, [=[Chat: the tooltip of a hovered link also shows in combat]=]},
     {GW.Enum.ChangelogType.bug, [=[Move HUD: the pet frame, action bars 2 and 3, buffs, debuffs, power bar and class power keep their own scale after a reload]=]},
+    {GW.Enum.ChangelogType.bug, [=[Action bars: flyout menus of the extra bars open towards the middle of the screen again, their arrows have our look]=]},
     {GW.Enum.ChangelogType.bug, [=[Krowi's Achievement Filter: event reminders with a flare no longer cause a Lua error]=]},
     {GW.Enum.ChangelogType.bug, [=[Characters: a new character with the name of a deleted one no longer takes over its saved data, like the upcoming spells and the gold of the old character]=]},
     {GW.Enum.ChangelogType.bug, [=[Trainer (Forever): the train all button is hidden at pet trainers, Blizzard blocks it there]=]},

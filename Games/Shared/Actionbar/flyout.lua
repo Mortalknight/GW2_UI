@@ -1,6 +1,33 @@
 ---@class GW2
 local GW = select(2, ...)
 
+local LEFT, RIGHT, TOP, BOTTOM = 6 / 32, 26 / 32, 7 / 32, 23 / 32
+local ARROW_COORDS = {
+    [0] = {LEFT, TOP, LEFT, BOTTOM, RIGHT, TOP, RIGHT, BOTTOM},
+    [90] = {LEFT, BOTTOM, RIGHT, BOTTOM, LEFT, TOP, RIGHT, TOP},
+    [180] = {RIGHT, BOTTOM, RIGHT, TOP, LEFT, BOTTOM, LEFT, TOP},
+    [270] = {RIGHT, TOP, LEFT, TOP, RIGHT, BOTTOM, LEFT, BOTTOM},
+}
+
+local function UpdateFlyoutArrow(self)
+    local rotation = self:GetArrowRotation()
+    self.Arrow:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/" .. (self:IsDown() and "arrowup_down.png" or "arrowup_up.png"))
+    self.Arrow:SetTexCoord(unpack(ARROW_COORDS[rotation]))
+    if rotation % 180 == 0 then
+        self.Arrow:SetSize(14, 11)
+    else
+        self.Arrow:SetSize(11, 14)
+    end
+end
+
+function GW.SkinFlyoutArrow(button)
+    if not button.Arrow or button.gwFlyoutArrowSkinned then return end
+    button.gwFlyoutArrowSkinned = true
+    hooksecurefunc(button, "UpdateArrowTexture", UpdateFlyoutArrow)
+    hooksecurefunc(button, "UpdateArrowRotation", UpdateFlyoutArrow)
+    UpdateFlyoutArrow(button)
+end
+
 function GW.ChangeFlyoutStyle(self)
     self.Background.End:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/ui-tooltip-background.png")
     self.Background.HorizontalMiddle:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/ui-tooltip-background.png")
@@ -32,7 +59,7 @@ function GW.FlyoutDirection(actionbar)
 
     for i = 1, 12 do
         local button = actionbar.gw_Buttons[i]
-        if button.FlyoutArrowContainer then
+        if button.Arrow then
             --Change arrow direction depending on what bar the button is on
             local point = GW.GetScreenQuadrant(actionbar)
             if point ~= "UNKNOWN" then
