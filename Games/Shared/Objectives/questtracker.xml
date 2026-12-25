@@ -635,82 +635,10 @@
             <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT"></Anchor>
         </Anchors>
         <Frames>
-            <Frame parentKey="affixeFrame" hidden="true">
-                <Size x="280" y="1"></Size>
-                <Anchors>
-                    <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="0" y="-5"></Anchor>
-                </Anchors>
-                <Frames>
-                    <Frame parentArray="affixes">
-                        <Size x="38" y="38"></Size>
-                        <Anchors>
-                            <Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="0" y="0"></Anchor>
-                        </Anchors>
-                        <Layers>
-                            <layer>
-                                <Texture parentKey="icon" file="Interface/AddOns/GW2_UI/textures/icons/icon-boss.png">
-                                    <Size x="38" y="38"></Size>
-                                    <Anchors>
-                                        <Anchor point="CENTER" relativePoint="CENTER" x="0" y="0"></Anchor>
-                                    </Anchors>
-                                </Texture>
-                            </layer>
-                        </Layers>
-                    </Frame>
-                    <Frame parentArray="affixes">
-                        <Size x="38" y="38"></Size>
-                        <Anchors>
-                            <Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="75" y="0"></Anchor>
-                        </Anchors>
-                        <Layers>
-                            <layer>
-                                <Texture parentKey="icon" file="Interface/AddOns/GW2_UI/textures/icons/icon-boss.png">
-                                    <Size x="38" y="38"></Size>
-                                    <Anchors>
-                                        <Anchor point="CENTER" relativePoint="CENTER" x="0" y="0"></Anchor>
-                                    </Anchors>
-                                </Texture>
-                            </layer>
-                        </Layers>
-                    </Frame>
-                    <Frame parentArray="affixes">
-                        <Size x="38" y="38"></Size>
-                        <Anchors>
-                            <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="-90" y="0"></Anchor>
-                        </Anchors>
-                        <Layers>
-                            <layer>
-                                <Texture parentKey="icon" file="Interface/AddOns/GW2_UI/textures/icons/icon-boss.png">
-                                    <Size x="38" y="38"></Size>
-                                    <Anchors>
-                                        <Anchor point="CENTER" relativePoint="CENTER" x="0" y="0"></Anchor>
-                                    </Anchors>
-                                </Texture>
-                            </layer>
-                        </Layers>
-                    </Frame>
-                    <Frame parentArray="affixes">
-                        <Size x="38" y="38"></Size>
-                        <Anchors>
-                            <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="-10" y="0"></Anchor>
-                        </Anchors>
-                        <Layers>
-                            <layer>
-                                <Texture parentKey="icon" file="Interface/AddOns/GW2_UI/textures/icons/icon-boss.png">
-                                    <Size x="38" y="38"></Size>
-                                    <Anchors>
-                                        <Anchor point="CENTER" relativePoint="CENTER" x="0" y="0"></Anchor>
-                                    </Anchors>
-                                </Texture>
-                            </layer>
-                        </Layers>
-                    </Frame>
-                </Frames>
-            </Frame>
             <StatusBar parentKey="timer" hidden="true" defaultValue="1" minValue="0" maxValue="1">
                 <Size x="280" y="10"></Size>
                 <Anchors>
-                    <Anchor point="TOPLEFT" relativeKey="$parent.affixeFrame" relativePoint="BOTTOMLEFT" x="-10" y="-15"></Anchor>
+                    <Anchor point="TOPLEFT" x="10" y="-31"></Anchor>
                 </Anchors>
                 <BarTexture file="Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png"/>
                 <Layers>
@@ -754,62 +682,8 @@
                             <TexCoords left="1" right="0" top="0" bottom="1" />
                         </Texture>
                     </Layer>
-                    <Layer level="ARTWORK">
-                        <FontString parentKey="timerString" text="0:00" justifyH="RIGHT">
-                            <Size x="100" y="24"></Size>
-                            <Anchors>
-                                <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="0" y="22"></Anchor>
-                            </Anchors>
-                        </FontString>
-                        <FontString parentKey="timerlabel" text="TIME_REMAINING" justifyH="LEFT">
-                            <Size x="300" y="24"></Size>
-                            <Anchors>
-                                <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="20" y="22"></Anchor>
-                            </Anchors>
-                        </FontString>
-                    </Layer>
                 </Layers>
             </StatusBar>
-            <Frame hidden="true" parentKey="score">
-                <Size x="280" y="10"></Size>
-                <Anchors>
-                    <Anchor point="TOPLEFT" relativeKey="$parent.timer" relativePoint="BOTTOMLEFT" x="0" y="0"></Anchor>
-                </Anchors>
-                <Layers>
-                    <Layer>
-                        <FontString parentKey="scoreString" text="0" justifyH="RIGHT">
-                            <Size x="100" y="24"></Size>
-                            <Anchors>
-                                <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="0" y="22"></Anchor>
-                            </Anchors>
-                        </FontString>
-                    </Layer>
-                </Layers>
-            </Frame>
-            <Frame hidden="true" frameLevel="5" toplevel="true" parentKey="chestoverlay">
-                <Size x="1" y="20"></Size>
-                <Anchors>
-                    <Anchor point="BOTTOM" relativePoint="BOTTOM" x="0" y="-20" />
-                </Anchors>
-                <Layers>
-                    <Layer>
-                        <Texture parentKey="chest2" file="Interface/AddOns/GW2_UI/textures/hud/xpbarbg.png">
-                            <Size x="2" y="23"></Size>
-                        </Texture>
-                        <Texture parentKey="chest3" file="Interface/AddOns/GW2_UI/textures/hud/xpbarbg.png">
-                            <Size x="2" y="23"></Size>
-                        </Texture>
-                    </Layer>
-                    <Layer level="ARTWORK">
-                        <FontString parentKey="timerStringChest2" text="0:00" justifyH="RIGHT">
-                            <Size x="100" y="24"></Size>
-                        </FontString>
-                        <FontString parentKey="timerStringChest3" text="0:00" justifyH="RIGHT">
-                            <Size x="100" y="24"></Size>
-                        </FontString>
-                    </Layer>
-                </Layers>
-            </Frame>
         </Frames>
     </Frame>
 

@@ -20,8 +20,8 @@ local function LoadSlashCommands()
             GW.Notice(L["  /gw2 error          -> Show the GW2 error log"])
             GW.Notice(L["  /gw2 test error     -> Raise a test error to check the error log"])
             GW.Notice(L["  /gw2 test lootroll  -> Show test loot roll bars"])
-            if GW.Retail or GW.Mists then
-                GW.Notice(L["  /gw2 test mythicplus -> Toggle a test Mythic+ timer in the quest tracker"])
+            if GW.isModern or GW.Mists then
+                GW.Notice(L["  /gw2 test mythicplus -> Cycle through the test Mythic+ timers in the quest tracker"])
             end
             if not (GW.Classic or GW.TBC) then
                 GW.Notice(L["  /gw2 test bossframes -> Toggle test boss frames in the quest tracker"])
@@ -74,7 +74,7 @@ local function LoadSlashCommands()
             GW.TestErrorHandler()
         elseif msg == "test lootroll" then
             GW.TestLootRolls()
-        elseif msg == "test mythicplus" and (GW.Retail or GW.Mists) then
+        elseif msg == "test mythicplus" and (GW.isModern or GW.Mists) then
             if GW.TestMythicPlusTimer then GW.TestMythicPlusTimer() end
         elseif msg == "test bossframes" and not (GW.Classic or GW.TBC) then
             if GW.ToggleBossFramesTest then GW.ToggleBossFramesTest() end

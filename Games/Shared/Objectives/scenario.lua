@@ -466,8 +466,8 @@ local CUSTOM_ROW_Y_OFFSET = -5
 -- aligns the secure item button with the first row of the scenario block
 local SCENARIO_ITEM_BUTTON_TOP_OFFSET = 20
 
--- the chest times of the timer only fill the left side, the group info bar moves up into that row
-local GROUP_INFO_BAR_OVERLAP = 12
+-- the challenge times under the timer bar only fill the left side, the group info bar shares their row
+local GROUP_INFO_BAR_OVERLAP = 20
 
 -- a long stage description reaches a bit below the notification
 local DELVE_ROW_GAP = 5
@@ -778,7 +778,7 @@ function GwObjectivesScenarioContainerMixin:LayoutRows()
     block:SetHeight(block.height)
 
     local height = StackRow(self, timerBlock, 0, 0)
-    height = StackRow(self, self.groupInfoBar, height, timerBlock:IsShown() and -GROUP_INFO_BAR_OVERLAP or 0)
+    height = StackRow(self, self.groupInfoBar, height, timerBlock:IsShown() and timerBlock.gwChallengeMode and -GROUP_INFO_BAR_OVERLAP or 0)
     height = StackRow(self, block.delvesFrame, height, DELVE_ROW_GAP)
     block.fromContainerTopHeight = height + SCENARIO_ITEM_BUTTON_TOP_OFFSET
     height = StackRow(self, block, height, 0)
@@ -1082,40 +1082,23 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
 end
 
 function GwQuesttrackerScenarioBlockMixin:UpdateHeight()
-    local height = self.score:IsShown() and 80 or self.gwChallengeMode and 50 or 40
-    self:SetHeight(height + (self.affixeFrame:IsShown() and 40 or 0))
+    self:SetHeight(self.gwChallengeMode and 62 or 46)
 end
 
 function GwQuesttrackerScenarioBlockMixin:UpdateAffixes(fakeIds)
-    if not GW.Retail then return end
-    local _, affixes = C_ChallengeMode.GetActiveKeystoneInfo()
-    affixes = fakeIds and #fakeIds > 0 and fakeIds or affixes or {}
-
-    for idx, v in ipairs(affixes) do
-        local affix = self.affixeFrame.affixes[idx]
-        local _, _, filedataid = C_ChallengeMode.GetAffixInfo(v)
-        if filedataid then
-            affix.icon:SetTexture(filedataid)
-            if not affix.mask then
-                affix.mask = affix:CreateMaskTexture()
-                affix.mask:SetAllPoints(affix.icon)
-                affix.mask:SetTexture("Interface/CHARACTERFRAME/TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-                affix.icon:AddMaskTexture(affix.mask)
-            end
-        end
-        affix.affixID = v
-        affix:Show()
-        self.affixeFrame:Show()
-        self.affixeFrame:SetHeight(40) -- needed for anchor points
+    local _, activeAffixes
+    if GW.Retail then
+        _, activeAffixes = C_ChallengeMode.GetActiveKeystoneInfo()
     end
-
-    if not affixes or (#affixes == 0) then
-        for _, v in ipairs(self.affixeFrame.affixes) do
-            v.affixID = nil
-            v.icon:SetTexture("Interface/AddOns/GW2_UI/textures/icons/icon-boss.png")
+    local affixes = fakeIds or activeAffixes or {}
+    for idx, affix in ipairs(self.challenge.affixes) do
+        affix.affixID = affixes[idx]
+        affix:SetShown(affix.affixID ~= nil)
+        if affix.affixID then
+            local _, _, icon = C_ChallengeMode.GetAffixInfo(affix.affixID)
+            affix.icon:SetTexture(icon or "Interface/AddOns/GW2_UI/textures/icons/icon-boss.png")
+            affix:SetPoint("BOTTOMRIGHT", self.timer, "TOPRIGHT", (idx - #affixes) * 24, 5)
         end
-        self.affixeFrame:Hide()
-        self.affixeFrame:SetHeight(1) -- needed for anchor points
     end
 end
 
@@ -1126,8 +1109,8 @@ end
 
 function GwQuesttrackerScenarioBlockMixin:TimerStop()
     self:SetScript("OnUpdate", nil)
-    self.timer:Hide()
-    self.chestoverlay:Hide()
+    self.challenge:Hide()
+    self.timerString:SetTextColor(GW.Colors.FallbackWhite:GetRGB())
     self.gwChallengeMode = false
     self.needToShowTimer = false
     self.container.groupInfoBar:SetDeaths(nil)
@@ -1142,6 +1125,7 @@ local function GetChallengeModeMapID()
     end
 end
 
+-- the time limit followed by the limits for +2 and +3, on mists silver and gold
 local function GetChallengeModeTimeData(mapID)
     if not mapID then
         return
@@ -1149,22 +1133,46 @@ local function GetChallengeModeTimeData(mapID)
 
     if GW.Retail then
         local _, _, timeLimit = C_ChallengeMode.GetMapUIInfo(mapID)
-        if not timeLimit or timeLimit <= 0 then
-            return
-        end
-        return timeLimit, timeLimit * TIME_FOR_2, timeLimit * TIME_FOR_3
+        return timeLimit and {timeLimit, timeLimit * TIME_FOR_2, timeLimit * TIME_FOR_3}
     end
-
-    local times = C_ChallengeMode.GetChallengeModeMapTimes(mapID)
-    if not times or not times[1] or times[1] <= 0 then
-        return
-    end
-    return times[1], times[2], times[3]
+    return C_ChallengeMode.GetChallengeModeMapTimes(mapID)
 end
 
-local function SetupChallengeModeTimer(self, getElapsedTime, timeLimit, time2, time3)
-    self.chestoverlay:Show()
-    self.timer:SetMinMaxValues(0, timeLimit)
+local function UpdateChallengeTimer(self, elapsedTime, times)
+    local remaining = times[1] - elapsedTime
+    self.timer:SetValue(math.max(0, remaining))
+    self.timerString:SetText(remaining > 0 and SecondsToClock(remaining) or "+" .. SecondsToClock(-remaining))
+    self.timerString:SetTextColor((remaining > 0 and GW.Colors.FallbackWhite or GW.Colors.SkinColors.Negative):GetRGB())
+
+    for i, tier in ipairs(self.challenge.tiers) do
+        local tierRemaining = times[i] - elapsedTime
+        local isOpen = tierRemaining > 0
+        tier.missed:SetShown(not isOpen)
+        if tier.text then
+            tier.text:SetText(isOpen and tier.label .. " " .. SecondsToClock(tierRemaining) or tier.label)
+            tier.text:SetTextColor((isOpen and GW.Colors.FallbackWhite or GW.Colors.SkinColors.Disabled):GetRGB())
+        end
+    end
+end
+
+local function SetupChallengeModeTimer(self, getElapsedTime, times)
+    local timer, challenge = self.timer, self.challenge
+    local timeLimit = times[1]
+    timer:SetMinMaxValues(0, timeLimit)
+    for i, tier in ipairs(challenge.tiers) do
+        local left = timer:GetWidth() * (1 - times[i] / timeLimit)
+        local right = timer:GetWidth() * (times[i + 1] and i < #challenge.tiers and times[i + 1] / timeLimit or 0)
+        tier.missed:SetPoint("TOPLEFT", timer, "TOPLEFT", left, 0)
+        tier.missed:SetPoint("BOTTOMRIGHT", timer, "BOTTOMRIGHT", -right, 0)
+        if tier.text then
+            tier.divider:SetPoint("CENTER", timer, "LEFT", left, 0)
+            tier.text:SetPoint("LEFT", timer, "BOTTOMLEFT", left, -11)
+        end
+    end
+    challenge.limit:SetText("/ " .. SecondsToClock(timeLimit))
+    challenge:Show()
+
+    UpdateChallengeTimer(self, getElapsedTime(), times)
     self.cmTimerThrottle = 0
     self:SetScript("OnUpdate", function(_, elapsed)
         -- M+ timer text has second resolution; throttle to ~10x/s instead of every frame
@@ -1174,36 +1182,10 @@ local function SetupChallengeModeTimer(self, getElapsedTime, timeLimit, time2, t
             return
         end
         self.cmTimerThrottle = 0
-
-        local elapsedTime = getElapsedTime()
-        self.timer:SetValue(math.max(0, timeLimit - elapsedTime))
-        self.chestoverlay.chest2:SetShown(elapsedTime < time2)
-        self.chestoverlay.chest3:SetShown(elapsedTime < time3)
-
-        if elapsedTime < timeLimit then
-            self.timerString:SetText(SecondsToClock(timeLimit - elapsedTime))
-            self.timerString:SetTextColor(1, 1, 1)
-        else
-            self.timerString:SetText(SecondsToClock(0))
-            self.timerString:SetTextColor(255, 0, 0)
-        end
-
-        if elapsedTime < time3 then
-            self.chestoverlay.timerStringChest3:SetText(SecondsToClock(time3 - elapsedTime))
-            self.chestoverlay.timerStringChest2:SetText(SecondsToClock(time2 - elapsedTime))
-            self.chestoverlay.timerStringChest3:Show()
-            self.chestoverlay.timerStringChest2:Show()
-        elseif elapsedTime < time2 then
-            self.chestoverlay.timerStringChest2:SetText(SecondsToClock(time2 - elapsedTime))
-            self.chestoverlay.timerStringChest2:Show()
-            self.chestoverlay.timerStringChest3:Hide()
-        else
-            self.chestoverlay.timerStringChest2:Hide()
-            self.chestoverlay.timerStringChest3:Hide()
-        end
+        UpdateChallengeTimer(self, getElapsedTime(), times)
     end)
 
-    self.timer:Show()
+    timer:Show()
     self.needToShowTimer = true
     self:UpdateAffixes()
     self:UpdateDeathCounter()
@@ -1212,6 +1194,7 @@ local function SetupChallengeModeTimer(self, getElapsedTime, timeLimit, time2, t
 end
 
 local function SetupProvingGroundTimer(self, timerID, duration)
+    self:TimerStop()
     self.timer:SetMinMaxValues(0, duration)
     self.pgTimerThrottle = 0
     self:SetScript("OnUpdate", function(_, elapsed)
@@ -1238,10 +1221,9 @@ function GwQuesttrackerScenarioBlockMixin:TimerUpdate(...)
         local timerID = select(i, ...)
         local _, _, wtype = GetWorldElapsedTime(timerID)
         if wtype == Enum.WorldElapsedTimerTypes.ChallengeMode then
-            local mapID = GetChallengeModeMapID()
-            local timeLimit, time2, time3 = GetChallengeModeTimeData(mapID)
-            if timeLimit and time2 and time3 then
-                SetupChallengeModeTimer(self, function() return select(2, GetWorldElapsedTime(timerID)) end, timeLimit, time2, time3)
+            local times = GetChallengeModeTimeData(GetChallengeModeMapID())
+            if times and times[3] and times[1] > 0 then
+                SetupChallengeModeTimer(self, function() return select(2, GetWorldElapsedTime(timerID)) end, times)
                 return
             end
         elseif wtype == Enum.WorldElapsedTimerTypes.ProvingGround then
@@ -1253,19 +1235,8 @@ function GwQuesttrackerScenarioBlockMixin:TimerUpdate(...)
         end
     end
 
-    self.chestoverlay:Hide()
-    self.gwChallengeMode = false
-    self.container.groupInfoBar:SetDeaths(nil)
-    self:SetScript("OnUpdate", nil)
-    self.needToShowTimer = false
-    self.score:Hide()
-
-    for _, v in ipairs(self.affixeFrame.affixes) do
-        v.affixID = nil
-        v.icon:SetTexture("Interface/AddOns/GW2_UI/textures/icons/icon-boss.png")
-    end
-    self.affixeFrame:Hide()
-    self.affixeFrame:SetHeight(1) -- needed for anchor points
+    self:TimerStop()
+    self.scoreString:SetText("")
 end
 
 function GwQuesttrackerScenarioBlockMixin:TimerBlockOnEvent(event, ...)
@@ -1279,8 +1250,7 @@ function GwQuesttrackerScenarioBlockMixin:TimerBlockOnEvent(event, ...)
         self:TimerStop()
     elseif event == "PROVING_GROUNDS_SCORE_UPDATE" then
         local score = ...
-        self.score.scoreString:SetText(score)
-        self.score:Show()
+        self.scoreString:SetText(PROVING_GROUNDS_SCORE .. " " .. score)
     elseif event == "CHALLENGE_MODE_START" or event == "CHALLENGE_MODE_COMPLETED" or event == "CHALLENGE_MODE_MAPS_UPDATE" or event == "ZONE_CHANGED" then
         self:TimerUpdate(GetWorldElapsedTimers())
     elseif event == "CHALLENGE_MODE_DEATH_COUNT_UPDATED" then
@@ -1333,6 +1303,61 @@ local function UIWidgetTemplateTooltipFrameOnEnter(self)
             EmbeddedItemTooltip:SetShown(header ~= nil)
         end
     end
+end
+
+local function CreateTimerText(parent, textSizeType, textSizeAddition)
+    local text = parent:CreateFontString(nil, "ARTWORK")
+    text:GwSetFontTemplate(UNIT_NAME_FONT, textSizeType, "SHADOW", textSizeAddition)
+    text:SetTextColor(GW.Colors.FallbackWhite:GetRGB())
+    return text
+end
+
+local function Affix_OnEnter(self)
+    local name, description = C_ChallengeMode.GetAffixInfo(self.affixID)
+    if not name then return end
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(name, 1, 1, 1, 1, true)
+    GameTooltip:AddLine(description, nil, nil, nil, true)
+    GameTooltip:Show()
+end
+
+-- everything only a mythic+ key or a challenge mode shows on the timer bar
+local function CreateChallengeOverlay(timer)
+    local challenge = CreateFrame("Frame", nil, timer)
+    challenge:SetAllPoints()
+    challenge:Hide()
+    challenge.limit = CreateTimerText(challenge, GW.Enum.TextSizeType.Small)
+    challenge.limit:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+
+    challenge.tiers = {}
+    for i = 1, 3 do
+        local tier = {missed = challenge:CreateTexture(nil, "BACKGROUND")}
+        tier.missed:SetColorTexture(GW.Colors.SkinColors.DisabledBorder:GetRGB())
+        if i > 1 then
+            tier.divider = challenge:CreateTexture(nil, "ARTWORK")
+            tier.divider:SetColorTexture(GW.Colors.Fallback:GetRGB())
+            tier.divider:SetSize(3, timer:GetHeight())
+            tier.label = GW.Mists and _G["CHALLENGE_MODE_MEDAL" .. i] or "+" .. i
+            tier.text = CreateTimerText(challenge, GW.Enum.TextSizeType.Small, -2)
+        end
+        challenge.tiers[i] = tier
+    end
+
+    challenge.affixes = {}
+    for i = 1, 4 do
+        local affix = CreateFrame("Frame", nil, challenge)
+        affix:SetSize(20, 20)
+        affix.icon = affix:CreateTexture(nil, "ARTWORK")
+        affix.icon:SetAllPoints()
+        local mask = affix:CreateMaskTexture()
+        mask:SetAllPoints(affix.icon)
+        mask:SetTexture("Interface/CHARACTERFRAME/TempPortraitAlphaMask", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        affix.icon:AddMaskTexture(mask)
+        affix:SetScript("OnEnter", Affix_OnEnter)
+        affix:SetScript("OnLeave", GameTooltip_Hide)
+        challenge.affixes[i] = affix
+    end
+    return challenge
 end
 
 function GwObjectivesScenarioContainerMixin:InitModule()
@@ -1411,45 +1436,12 @@ function GwObjectivesScenarioContainerMixin:InitModule()
     self.timerBlock = CreateFrame("Button", "GwQuestTrackerTimer", self, "GwQuesttrackerScenarioBlock")
     self.timerBlock.container = self
     self.timerBlock.needToShowTimer = false
-    self.timerBlock.timerlabel = self.timerBlock.timer.timerlabel
-    self.timerBlock.timerString = self.timerBlock.timer.timerString
-
-    self.timerBlock.timerlabel:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
-    self.timerBlock.timerlabel:SetTextColor(1, 1, 1)
-    self.timerBlock.timerString:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
-    self.timerBlock.timerString:SetTextColor(1, 1, 1)
-
-    self.timerBlock.chestoverlay.timerStringChest2:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW", -2)
-    self.timerBlock.chestoverlay.timerStringChest2:SetTextColor(1, 1, 1)
-    self.timerBlock.chestoverlay.timerStringChest3:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW", -2)
-    self.timerBlock.chestoverlay.timerStringChest3:SetTextColor(1, 1, 1)
-
-    self.timerBlock.chestoverlay.chest2:ClearAllPoints()
-    self.timerBlock.chestoverlay.chest3:ClearAllPoints()
-    self.timerBlock.chestoverlay.timerStringChest2:ClearAllPoints()
-    self.timerBlock.chestoverlay.timerStringChest3:ClearAllPoints()
-    self.timerBlock.chestoverlay.chest2:SetPoint("LEFT", self.timerBlock.timer, "LEFT", self.timerBlock.timer:GetWidth() * (1 - TIME_FOR_2) - 1, -6)
-    self.timerBlock.chestoverlay.chest3:SetPoint("LEFT", self.timerBlock.timer, "LEFT", self.timerBlock.timer:GetWidth() * (1 - TIME_FOR_3) - 1, -6)
-    self.timerBlock.chestoverlay.timerStringChest2:SetPoint("RIGHT", self.timerBlock.chestoverlay.chest2, "LEFT", -2, -6)
-    self.timerBlock.chestoverlay.timerStringChest3:SetPoint("RIGHT", self.timerBlock.chestoverlay.chest3, "LEFT", -2, -6)
-
-    self.timerBlock.score.scoreString:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-
-    for _, v in ipairs(self.timerBlock.affixeFrame.affixes) do
-        v:SetScript("OnEnter", function(affixBlock)
-            if affixBlock.affixID then
-                GameTooltip:SetOwner(affixBlock, "ANCHOR_BOTTOMLEFT", 0, 50)
-                GameTooltip:ClearLines()
-                local name, description = C_ChallengeMode.GetAffixInfo(affixBlock.affixID)
-                GameTooltip:SetOwner(affixBlock, "ANCHOR_RIGHT")
-                GameTooltip:SetText(name, 1, 1, 1, 1, true)
-                GameTooltip:AddLine(description, nil, nil, nil, true)
-                GameTooltip:Show()
-            end
-        end)
-        v:SetScript("OnLeave", GameTooltip_Hide)
-    end
-
+    self.timerBlock.timerString = CreateTimerText(self.timerBlock.timer, GW.Enum.TextSizeType.BigHeader, 4)
+    self.timerBlock.timerString:SetPoint("BOTTOMLEFT", self.timerBlock.timer, "TOPLEFT", 0, 3)
+    self.timerBlock.scoreString = CreateTimerText(self.timerBlock.timer, GW.Enum.TextSizeType.Normal)
+    self.timerBlock.scoreString:SetPoint("BOTTOMRIGHT", self.timerBlock.timer, "TOPRIGHT", 0, 5)
+    self.timerBlock.challenge = CreateChallengeOverlay(self.timerBlock.timer)
+    self.timerBlock.challenge.limit:SetPoint("BOTTOMLEFT", self.timerBlock.timerString, "BOTTOMRIGHT", 5, 3)
 
     self.timerBlock:SetParent(self)
 
@@ -1504,22 +1496,22 @@ function GwObjectivesScenarioContainerMixin:InitModule()
     self.timerBlock:TimerBlockOnEvent()
 end
 
--- /gw2 test mythicplus: a 30 minute key with three affixes and three deaths, the next call ends it
+-- /gw2 test mythicplus: a 30 minute key with all times open, then +3 missed, then over time, the next call ends it
 local TEST_AFFIXES = {9, 10, 152}
+local TEST_ELAPSED = {678, 1170, 1790}
 function GW.TestMythicPlusTimer()
     local timerBlock = GwQuestTrackerTimer
     if not timerBlock then return end
-    if timerBlock.gwTest then
-        timerBlock.gwTest = nil
+    local step = (timerBlock.gwTest or 0) + 1
+    if not TEST_ELAPSED[step] then
         timerBlock:TimerBlockOnEvent()
         return
     end
 
-    timerBlock.gwTest = true
-    local startTime = GetTime()
-    local timeLimit = 1800
-    SetupChallengeModeTimer(timerBlock, function() return GetTime() - startTime end, timeLimit, timeLimit * TIME_FOR_2, timeLimit * TIME_FOR_3)
-    timerBlock:UpdateAffixes(TEST_AFFIXES)
+    timerBlock.gwTest = step
+    local startTime = GetTime() - TEST_ELAPSED[step]
+    SetupChallengeModeTimer(timerBlock, function() return GetTime() - startTime end, {1800, 1800 * TIME_FOR_2, 1800 * TIME_FOR_3})
+    timerBlock:UpdateAffixes(GW.isModern and TEST_AFFIXES)
     timerBlock.container.groupInfoBar:SetDeaths(3, 15)
     timerBlock.container.groupInfoBar:SetTest(true)
     timerBlock.container:QueueUpdateLayout()

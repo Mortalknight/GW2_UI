@@ -157,7 +157,9 @@ end
 
 local function CreateLust(bar)
     local lustSpellID = GW.myfaction == "Alliance" and 32182 or 2825
-    local lust = CreateGroup(bar, C_Spell.GetSpellTexture(lustSpellID))
+    local texture = C_Spell.GetSpellTexture(lustSpellID)
+    if not texture then return end -- forever has no bloodlust
+    local lust = CreateGroup(bar, texture)
     lust.spellID = lustSpellID
     lust:SetScript("OnEnter", Lust_OnEnter)
     lust:SetScript("OnLeave", GameTooltip_Hide)
@@ -269,10 +271,10 @@ function GW.CreateGroupInfoBar(container)
     if GW.CreateAuraTrackerContainer and C_Spell.GetSpellChargeDuration then
         bar.brez = CreateBattleRes(bar)
         bar.lust = CreateLust(bar)
-        tinsert(bar.items, bar.brez)
-        tinsert(bar.items, bar.lust)
-        tinsert(bar.groupItems, bar.brez)
-        tinsert(bar.groupItems, bar.lust)
+        for _, item in ipairs({bar.brez, bar.lust}) do
+            tinsert(bar.items, item)
+            tinsert(bar.groupItems, item)
+        end
     end
 
     bar:SetScript("OnEvent", bar.OnEvent)
