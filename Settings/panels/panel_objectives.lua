@@ -101,7 +101,7 @@ local function LoadObjectivesPanel()
     p:AddOption(L["Show Objective Tracker progress bars"], L["If disabled, progress bars will not be shown for various objective tracker items such as quests, achievements, etc."], {getterSetter = "objectives.statusBars", callback = UpdateObjectiveTrackerStatusBarSettings, dependence = {["objectives.enabled"] = true}})
     p:AddOption(L["Slim Progress Bars"], L["Shows thin progress bars in the Objective Tracker. Mythic+ bars and the status bars of scenarios keep their size."], {getterSetter = "objectives.slimBars", callback = GW.RefreshObjectivesTrackerLayout, dependence = {["objectives.enabled"] = true, ["objectives.statusBars"] = true}})
 
-    p:AddOption(L["Show Quest XP in Quest Tracker"], nil, {getterSetter = "objectives.showXp", callback = GW.RefreshObjectivesTrackerLayout, dependence = {["objectives.enabled"] = true}, hidden = GW.Retail})
+    p:AddOption(L["Show Quest XP in Quest Tracker"], nil, {getterSetter = "objectives.showXp", callback = GW.RefreshObjectivesTrackerLayout, dependence = {["objectives.enabled"] = true}})
     p:AddOptionDropdown(L["Quest Tracker Sorting"], nil, { getterSetter = "objectives.sorting", callback = GW.RefreshObjectivesTrackerLayout, optionsList = {"DEFAULT", "LEVEL", "LEVEL_DESC", "ZONE"}, optionNames = {DEFAULT, L["Level (ascending)"], L["Level (descending)"], ZONE}, dependence = {["objectives.enabled"] = true}, hidden = GW.Retail})
 
     local moduleOrderOptions, moduleOrderOptionNames = GetObjectiveTrackerModuleOrderOptions()

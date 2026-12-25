@@ -99,6 +99,31 @@
                         <BarTexture file="Interface/AddOns/GW2_UI/textures/hud/xpbarcandy.png" />
                         <BarColor r="0.5" b="0.5" g="0" a="0.5"></BarColor>
                     </StatusBar>
+                    <StatusBar parentKey="QuestXP" defaultValue="0" frameLevel="4" minValue="0" maxValue="1">
+                        <Anchors>
+                            <Anchor point="TOPLEFT" relativeKey="$parent.Rested" />
+                        </Anchors>
+                        <Layers>
+                            <Layer level="ARTWORK">
+                                <Texture parentKey="behindRested" hidden="true" file="Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png" />
+                            </Layer>
+                            <Layer level="OVERLAY">
+                                <Texture parentKey="glow" hidden="true" file="Interface/AddOns/GW2_UI/textures/uistuff/rowglow.png" alphaMode="ADD">
+                                    <Anchors>
+                                        <Anchor point="TOPLEFT" />
+                                        <Anchor point="BOTTOMRIGHT" relativeKey="$parent.$parent.Rested" />
+                                    </Anchors>
+                                    <TexCoords left="1" right="0" top="0" bottom="1" />
+                                </Texture>
+                            </Layer>
+                        </Layers>
+                        <Animations>
+                            <AnimationGroup parentKey="pulse" looping="BOUNCE">
+                                <Alpha childKey="glow" fromAlpha="0.3" toAlpha="1" duration="1.2" smoothing="IN_OUT" order="1" />
+                            </AnimationGroup>
+                        </Animations>
+                        <BarTexture file="Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png" />
+                    </StatusBar>
                 </Frames>
             </StatusBar>
             <StatusBar name="$parentRepuBarCandy" parentKey="RepuBarCandy" defaultValue="1" frameLevel="2" minValue="0" maxValue="1">

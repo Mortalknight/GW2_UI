@@ -200,6 +200,7 @@ GW.Colors.ObjectivesTypeColors = {
 GW.Colors.StatusBarColors = {
     Xp = CreateColor(0.83, 0.57, 0),
     Rested = CreateColor(0.5, 0, 0.5), -- set in experiencebar.xml, here for the tooltip
+    QuestXp = CreateColor(1, 0.84, 0.47),
     PetXpBattle = CreateColor(0.58, 0, 0.55),
     PetXp = CreateColor(240 / 255, 240 / 255, 155 / 255),
     Honor = CreateColor(1, 0.2, 0.2),

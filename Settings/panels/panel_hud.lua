@@ -49,6 +49,7 @@ local function LoadHudPanel()
     -- EXPERIENCE BAR
     xpBar:AddOption(ENABLE, L["Shows the experience and reputation bar at the bottom of the screen."], {getterSetter = "hud.xpBar", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true, groupHeaderName = XPBAR_LABEL})
     xpBar:AddOption(L["Hide when not in use"], L["Hides the experience bar while it has nothing to show, like at max level without a tracked reputation. The space stays free."], {getterSetter = "hud.xpBarHideUnused", callback = function() if GW.UpdateExpBar then GW.UpdateExpBar() end end, dependence = {["hud.xpBar"] = true}, groupHeaderName = XPBAR_LABEL})
+    xpBar:AddOption(L["Completed Quests"], L["Shows how much experience your completed quests give and whether turning them in is enough for the next level."], {getterSetter = "hud.xpBarQuests", callback = function() if GW.UpdateExpBar then GW.UpdateExpBar() end end, dependence = {["hud.xpBar"] = true}, groupHeaderName = XPBAR_LABEL})
 
     -- MICRO BAR
     microBar:AddOption(ENABLE, L["Use the GW2 UI micro menu."], {getterSetter = "micromenu.enabled", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true, gamepadReplaced = true})

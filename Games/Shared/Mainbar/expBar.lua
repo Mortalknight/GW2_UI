@@ -61,6 +61,90 @@ local function SetStatusBarHover(bar, enable)
     end
 end
 
+-- the classic quest log lists no quests of collapsed zones, those keep their last known xp
+local completedQuestXP = {}
+local function GetCompletedQuestXP()
+    for i = 1, (GW.isModern and C_QuestLog or _G).GetNumQuestLogEntries() do
+        local questID, isComplete, hasNoObjectives, requiredMoney
+        if GW.isModern then
+            local info = C_QuestLog.GetInfo(i)
+            if info and not info.isHeader and not info.isTask and not info.isHidden then
+                questID = info.questID
+                isComplete = C_QuestLog.IsComplete(questID)
+                hasNoObjectives = C_QuestLog.GetNumQuestObjectives(questID) == 0 and not info.startEvent and not C_QuestLog.IsFailed(questID)
+                requiredMoney = C_QuestLog.GetRequiredMoney(questID)
+            end
+        else
+            local _, _, _, isHeader, _, complete, _, id, startEvent = GetQuestLogTitle(i)
+            if not isHeader then
+                questID = id
+                isComplete = complete == 1
+                hasNoObjectives = GetNumQuestLeaderBoards(i) == 0 and not startEvent and not complete
+                requiredMoney = GetQuestLogRequiredMoney(i)
+            end
+        end
+        -- quests without objectives only have to be turned in, the tracker treats them the same
+        if questID then
+            isComplete = isComplete or (hasNoObjectives and GetMoney() >= requiredMoney)
+            completedQuestXP[questID] = isComplete and GW.GetQuestRewardXP(questID, true) or nil
+        end
+    end
+
+    local total, count = 0, 0
+    for questID, xp in pairs(completedQuestXP) do
+        if C_QuestLog.IsOnQuest(questID) then
+            total, count = total + xp, count + 1
+        else
+            completedQuestXP[questID] = nil
+        end
+    end
+    return total, count
+end
+
+local function UpdateQuestXP(self)
+    local bar = self.ExpBar.QuestXP
+    self.questXP, self.questCount = 0, 0
+    if self.xpLeft and GW.settings.hud.xpBarQuests then
+        self.questXP, self.questCount = GetCompletedQuestXP()
+    end
+    self.questXPIsEnough = self.questXP > 0 and self.questXP >= self.xpLeft
+
+    -- the rested xp takes the lower half, the full height continues behind it
+    local rested = GetXPExhaustion() or 0
+    bar:SetPoint("BOTTOMRIGHT", self.ExpBar.Rested, rested > 0 and "RIGHT" or "BOTTOMRIGHT")
+    bar.behindRested:SetShown(rested > 0 and rested < math.min(self.questXP, self.xpLeft or 0))
+    bar:SetValue(self.questXPIsEnough and 1 or self.questXP > 0 and self.questXP / self.xpLeft or 0)
+    bar.glow:SetShown(self.questXPIsEnough)
+    bar.pulse:SetPlaying(self.questXPIsEnough)
+    if self.xpLeft then
+        self.NextLevel:SetTextColor((self.questXPIsEnough and STATUSBAR_COLORS.QuestXp or GW.Colors.FallbackWhite):GetRGB())
+    end
+end
+
+-- since the login or the last reload
+local session = {gained = 0}
+local MIN_SESSION_TIME = 300
+
+local function AddLevelingLines(self)
+    if not self.xpLeft then return end
+
+    if self.questXP > 0 then
+        GameTooltip:AddLine(BarSwatch(STATUSBAR_COLORS.QuestXp) .. L["Completed Quests (%d): %s"]:format(self.questCount, FormatNumber(self.questXP)) ..
+            " |cffa6a6a6 (" .. math.floor(self.questXP / session.max * 100) .. "%)|r", 1, 1, 1)
+        if self.questXPIsEnough then
+            GameTooltip:AddLine(L["Turning them in is enough for level %d"]:format(GW.mylevel + 1), GW.Colors.SkinColors.Positive:GetRGB())
+        end
+    end
+
+    local duration = GetTime() - session.start
+    if session.gained > 0 and duration >= MIN_SESSION_TIME then
+        local xpPerSecond = session.gained / duration
+        GameTooltip:AddLine(" ")
+        GameTooltip:AddLine(L["XP per hour: %s"]:format(FormatNumber(math.floor(xpPerSecond * 3600))), 1, 1, 1)
+        GameTooltip:AddLine(L["Level %d in about %s"]:format(GW.mylevel + 1, SecondsToTime(math.max(self.xpLeft / xpPerSecond, 60), true)), 1, 1, 1)
+    end
+end
+
 local function xpbar_OnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_CURSOR")
     GameTooltip:ClearLines()
@@ -72,6 +156,7 @@ local function xpbar_OnEnter(self)
     for _, line in ipairs(self.tooltip) do
         GameTooltip:AddLine(line, 1, 1, 1)
     end
+    AddLevelingLines(self)
 
     if self.RepuBar:IsShown() and GwPaperReputation then
         GameTooltip:AddLine(" ")
@@ -142,6 +227,15 @@ local function UpdateXPValues(self)
     local valCurrent = UnitXP("player")
     local valMax = UnitXPMax("player")
     local valPrec = (valMax > 0) and (valCurrent / valMax) or 0
+    self.xpLeft = valMax - valCurrent
+    if session.start then
+        local isNewLevel = valCurrent < session.xp or valMax ~= session.max
+        session.gained = session.gained + valCurrent - session.xp + (isNewLevel and session.max or 0)
+    else
+        session.start = GetTime()
+    end
+    session.xp, session.max = valCurrent, valMax
+
     local rested = GetXPExhaustion() or 0
     local restedPrec = 0
     if rested > 0 then
@@ -406,6 +500,7 @@ local function UpdateData(self)
     local valPrecRepu, valPrecAzerite, azeritLevel, valPrecPet
 
     wipe(self.tooltip)
+    self.xpLeft = nil
 
     if not (GW.Classic or GW.TBC or GW.Wrath) and C_PetBattles.IsInBattle() then
         local i = C_PetBattles.GetActivePet(Enum.BattlePetOwner.Ally)
@@ -543,6 +638,7 @@ local function UpdateData(self)
 
     self.NextLevel:SetText(nextLevel)
     self.CurrentLevel:SetText(restingIconString .. level)
+    UpdateQuestXP(self)
     self.expBarShouldShow = showExp
     self.secondaryBarShouldShow = showSecondary
     self.repuBarShouldShow = showRepu
@@ -570,6 +666,13 @@ local function xpbar_OnEvent(self, event, ...)
                 queueTimer = C_Timer.NewTimer(0.1, function() queueUpdate(self) end)
             end
         end
+        return
+    elseif event == "QUEST_LOG_UPDATE" then
+        -- not the whole bar, that would cut its animation short
+        self.questTimer = self.questTimer or C_Timer.NewTimer(0.5, function()
+            self.questTimer = nil
+            UpdateQuestXP(self)
+        end)
         return
     elseif event == "HOUSE_LEVEL_FAVOR_UPDATED" then
         local info = ...
@@ -646,7 +749,8 @@ local function updateBarSize(self)
     for _, v in ipairs(self.barOverlay.barSep) do
         local rm = (m * i) + 90
         v:ClearAllPoints()
-        v:SetPoint("LEFT", self, "LEFT", rm, 0)
+        v:SetPoint("TOPLEFT", self, "TOPLEFT", rm, -2)
+        v:SetPoint("BOTTOMLEFT", self, "BOTTOMLEFT", rm, 1)
         i = i + 1
     end
 
@@ -744,6 +848,14 @@ local function LoadXPBar()
     experiencebar.NextLevel:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
     experiencebar.CurrentLevel:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
 
+    local questXP, restedTexture = experiencebar.ExpBar.QuestXP, experiencebar.ExpBar.Rested:GetStatusBarTexture()
+    questXP:SetStatusBarColor(STATUSBAR_COLORS.QuestXp:GetRGB())
+    questXP.glow:SetVertexColor(STATUSBAR_COLORS.QuestXp:GetRGB())
+    questXP.behindRested:SetVertexColor(STATUSBAR_COLORS.QuestXp:GetRGB())
+    questXP.behindRested:SetPoint("TOPLEFT", restedTexture, "RIGHT")
+    questXP.behindRested:SetPoint("BOTTOMLEFT", restedTexture, "BOTTOMRIGHT")
+    questXP.behindRested:SetPoint("TOPRIGHT", questXP:GetStatusBarTexture(), "BOTTOMRIGHT")
+
     updateBarSize(experiencebar)
     experiencebar:SetScript("OnSizeChanged", updateBarSize)
 
@@ -756,6 +868,7 @@ local function LoadXPBar()
     experiencebar:RegisterEvent("PLAYER_LEVEL_UP")
     experiencebar:RegisterEvent("DISABLE_XP_GAIN")
     experiencebar:RegisterEvent("ENABLE_XP_GAIN")
+    experiencebar:RegisterEvent("QUEST_LOG_UPDATE")
 
     if GW.Retail then
         experiencebar:RegisterEvent("PET_BATTLE_CLOSE")

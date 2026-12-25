@@ -334,8 +334,8 @@ function GW.ShowQuestDetails(questID)
     QuestMapFrame_OpenToQuestDetails(questID)
 end
 
-function GW.GetQuestRewardXP(questID)
-    if not GW.settings.objectives.showXp or GW.mylevel >= GetMaxPlayerLevel() then return end
+function GW.GetQuestRewardXP(questID, ignoreSetting)
+    if not (ignoreSetting or GW.settings.objectives.showXp) or GW.mylevel >= GetMaxPlayerLevel() then return end
     local xp
     if GW.isModern then
         xp = GetQuestLogRewardXP(questID)
