@@ -136,7 +136,7 @@ local function AddLevelingLines(self)
         end
     end
 
-    local duration = GetTime() - session.start
+    local duration = math.ceil((GetTime() - session.start) / 30) * 30
     if session.gained > 0 and duration >= MIN_SESSION_TIME then
         local xpPerSecond = session.gained / duration
         GameTooltip:AddLine(" ")
