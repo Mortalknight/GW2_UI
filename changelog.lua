@@ -16,6 +16,7 @@ AddChange(string addonVersion, table changeList)
 addChange("13.1.1", {
     {GW.Enum.ChangelogType.feature, [=[Quest tracker: slim progress bars, percent values stand next to the objective; can be turned off in the settings]=]},
     {GW.Enum.ChangelogType.change, [=[Quest tracker: new Mythic+ timer with a large time, small affixes, a bar with sections for +1, +2 and +3, and the time over the limit]=]},
+    {GW.Enum.ChangelogType.change, [=[Quest tracker: quest titles and objectives have a stronger shadow and are easier to read on bright backgrounds]=]},
     {GW.Enum.ChangelogType.change, [=[Quest tracker: the delve icons always have their own row and no longer overlap the description]=]},
     {GW.Enum.ChangelogType.bug, [=[Quest tracker: the quest item button no longer reaches into the next quest]=]},
     {GW.Enum.ChangelogType.bug, [=[Quest tracker: a scenario timer no longer overlaps the sections below it]=]},

@@ -303,7 +303,6 @@
                     <Anchors>
                         <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT"></Anchor>
                     </Anchors>
-                    <Shadow x="1" y="-1"/>
                 </FontString>
                 <FontString parentKey="Difficulty" text="" justifyH="RIGHT">
                     <Size x="150" y="30"></Size>
@@ -316,7 +315,6 @@
                     <Anchors>
                         <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" y="-25"></Anchor>
                     </Anchors>
-                    <Shadow x="1" y="-1"/>
                 </FontString>
             </Layer>
         </Layers>
@@ -526,7 +524,6 @@
                     <Anchors>
                         <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="-10" y="-5"></Anchor>
                     </Anchors>
-                    <Shadow x="-1" y="1"/>
                 </FontString>
             </Layer>
         </Layers>
@@ -592,7 +589,6 @@
                             <Anchors>
                                 <Anchor point="CENTER" relativePoint="CENTER" x="0" y="0"></Anchor>
                             </Anchors>
-                            <Shadow x="-1" y="1"/>
                         </FontString>
                     </Layer>
                 </Layers>
@@ -616,7 +612,6 @@
                                 <Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="17" y="0"/>
                                 <Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="0" y="0"/>
                             </Anchors>
-                            <Shadow x="-1" y="1"/>
                         </FontString>
                     </Layer>
                 </Layers>

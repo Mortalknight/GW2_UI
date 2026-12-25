@@ -211,8 +211,8 @@ function GwObjectivesBlockTemplateMixin:ApplyLayoutStyle()
     local compact = GW.IsObjectivesTrackerCompactMode()
     local headerHeight = compact and 20 or 30
 
-    self.Header:GwSetFontTemplate(DAMAGE_TEXT_FONT, compact and GW.Enum.TextSizeType.Small or GW.Enum.TextSizeType.Normal)
-    self.SubHeader:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+    self.Header:GwSetFontTemplate(DAMAGE_TEXT_FONT, compact and GW.Enum.TextSizeType.Small or GW.Enum.TextSizeType.Normal, "SHADOW")
+    self.SubHeader:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
     self.Header:SetHeight(headerHeight)
     self.SubHeader:SetHeight(headerHeight)
     self.Difficulty:SetHeight(headerHeight)

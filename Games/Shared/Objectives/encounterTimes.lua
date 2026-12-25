@@ -275,7 +275,7 @@ function GW.SetObjectiveTimeText(row, text)
     if not row.gwTimeText then
         if not text then return end
         row.gwTimeText = row:CreateFontString(nil, "OVERLAY")
-        row.gwTimeText:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+        row.gwTimeText:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
         row.gwTimeText:SetJustifyH("RIGHT")
         row.gwTimeText:SetPoint("TOPRIGHT", row.ObjectiveText, "TOPRIGHT", 0, 0)
     end

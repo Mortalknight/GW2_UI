@@ -79,14 +79,16 @@ function GwQuestTrackerObjectiveMixin:SetSlimBar(slim)
             text:SetWidth(bar:GetWidth() - progress:GetStringWidth() - 8)
         end
     end
+    local borderScale = slim and PixelUtil.GetPixelToUIUnitFactor() / bar:GetEffectiveScale() or 1
+    for _, border in ipairs(bar.borders) do
+        border:SetScale(borderScale)
+        border:SetAlpha(slim and 0.7 or 1)
+    end
     if slim == (bar.notHide or false) then return end
 
     bar.notHide = slim
     bar:SetHeight(slim and 4 or 10)
     bar.Spark:SetHeight(bar:GetHeight())
-    for _, border in ipairs(bar.borders) do
-        border:SetShown(not slim)
-    end
     progress:ClearAllPoints()
     if slim then
         progress:SetPoint("TOPLEFT", text, "TOPLEFT", 0, -1)
@@ -123,9 +125,9 @@ function GwQuestTrackerObjectiveMixin:AddTimer(duration, startTime)
 end
 
 function GwQuestTrackerObjectiveMixin:ApplyLayoutStyle()
-    self.ObjectiveText:GwSetFontTemplate(UNIT_NAME_FONT, GW.IsObjectivesTrackerCompactMode() and GW.Enum.TextSizeType.Small or GW.Enum.TextSizeType.Normal)
-    self.StatusBar.progress:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-    self.TimerBar.Label:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+    self.ObjectiveText:GwSetFontTemplate(UNIT_NAME_FONT, GW.IsObjectivesTrackerCompactMode() and GW.Enum.TextSizeType.Small or GW.Enum.TextSizeType.Normal, "SHADOW")
+    self.StatusBar.progress:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
+    self.TimerBar.Label:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
     self.ObjectiveText:ClearAllPoints()
     self.ObjectiveText:SetPoint("TOPLEFT", self, "TOPLEFT", 10, -GW.GetObjectivesRowTextOffset())
     -- both bars stack below the text in both modes; the row height in AddObjective is
