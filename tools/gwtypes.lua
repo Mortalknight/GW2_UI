@@ -1,0 +1,31 @@
+---@meta
+
+-- the methods Core/API/toolkit.lua adds to every frame, only read by the language server
+---@class Region
+---@field GwKill fun(self: any, ...: any): any
+---@field GwStripTextures fun(self: any, ...: any): any
+---@field GwAddHover fun(self: any, ...: any): any
+---@field GwSkinCheckButton fun(self: any, ...: any): any
+---@field GwSkinSliderFrame fun(self: any, ...: any): any
+---@field GwCreateBackdrop fun(self: any, ...: any): any
+---@field GwSkinButton fun(self: any, ...: any): any
+---@field GwSkinNegativeButton fun(self: any, ...: any): any
+---@field GwSkinPassiveButton fun(self: any, ...: any): any
+---@field GwSkinTab fun(self: any, ...: any): any
+---@field GwSkinScrollFrame fun(self: any, ...: any): any
+---@field GwSkinScrollBar fun(self: any, ...: any): any
+---@field GwHandleMaxMinFrame fun(self: any, ...: any): any
+---@field GwSetOutside fun(self: any, ...: any): any
+---@field GwSetInside fun(self: any, ...: any): any
+---@field GwStyleButton fun(self: any, ...: any): any
+---@field GwKillEditMode fun(self: any, ...: any): any
+---@field GwHandleDropDownBox fun(self: any, ...: any): any
+---@field GwSetFontTemplate fun(self: any, ...: any): any
+---@field GwLockTextColor fun(self: any, ...: any): any
+---@field GwOffsetFrameLevel fun(self: any, ...: any): any
+---@field GwNudgePoint fun(self: any, ...: any): any
+---@field GwSetFrameTemplate fun(self: any, ...: any): any
+---@field gwHeader any
+---@field gwMover any
+---@field backdrop any
+---@field tex any

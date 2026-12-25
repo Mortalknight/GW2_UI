@@ -6,3 +6,4 @@ ignore:
   - README.md
   - _MACOSX
   - .previews
+  - .wowluarc.json

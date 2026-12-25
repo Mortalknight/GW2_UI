@@ -330,7 +330,7 @@ local function UpdateHonorTab(self, updateAll)
     slot.Header:SetPoint("TOP", self, "TOP", - slot.Rank:GetWidth() / 2 + 20, -83)
 end
 
-function LoadHonorTab(self)
+local function LoadHonorTab(self)
     self.buttons = {}
     for i = 1, 6 do
         local slot = CreateFrame("Frame", "GwPaperHonorDetails" .. i, self, "GwHonorInfoRow")

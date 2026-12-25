@@ -59,7 +59,7 @@ local function sellJunk()
 end
 
 local function NewAutoSellTicker(duration, callback, iterations)
-    local ticker = setmetatable({}, TickerMetatable)
+    local ticker = {}
     ticker._remainingIterations = iterations
     ticker._callback = function()
         if not ticker._cancelled then

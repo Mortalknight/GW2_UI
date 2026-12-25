@@ -258,7 +258,7 @@ function BattlegroundHudMixin:GetPoints(widget)
     local flagScore = self.activeBg and self.activeBg.textScores and self.activeBg.textScores[widgetID]
     if flagScore then
         local info = C_UIWidgetManager.GetIconAndTextWidgetVisualizationInfo(widgetID)
-        local score, goal = info and info.text and info.text:match("(%d+)/%s*(%d+)")
+        local score, goal = (info and info.text or ""):match("(%d+)/%s*(%d+)")
         if not score then return false end
         self[flagScore]:SetText(score)
         self[flagScore .. "Progress"]:SetProgress(tonumber(score), tonumber(goal))

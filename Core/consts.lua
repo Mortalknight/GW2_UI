@@ -86,7 +86,7 @@ if C_StringUtil and C_StringUtil.CreateNumericRuleFormatter then
             threshold = 0, -- seconds
             format = "%ds",
             step = 1,
-            rounding = Enum.NumericRuleFormatRounding.Floor,
+            rounding = Enum.NumericRuleFormatRounding.Down,
         },
         {
             threshold = 60, -- minute

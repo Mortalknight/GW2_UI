@@ -953,7 +953,7 @@ local function skinAchievementComparison(self,isPlayer)
     self.completedBackground:SetVertexColor(1,1,1,0.7)
 
     if isPlayer then
-        parent.fBackground = parent:CreateTexture(nil, "BACKGROUND", nil, o)
+        parent.fBackground = parent:CreateTexture(nil, "BACKGROUND", nil, 0)
         parent.fBackground:ClearAllPoints()
         parent.fBackground:SetPoint("TOPLEFT")
         parent.fBackground:SetPoint("BOTTOMRIGHT")
@@ -1195,9 +1195,8 @@ local function skinAchevement()
 
 
     --create dummy frame
-    local dropdownDummyFrame = CreateFrame("Frame", AchievementFrame)
+    local dropdownDummyFrame = CreateFrame("Frame", nil, AchievementFrame)
     GW.AchievementFrameFilterDropDownDummy = dropdownDummyFrame -- make that frame "global" for Krowi
-    dropdownDummyFrame:SetParent(AchievementFrame)
     dropdownDummyFrame:SetSize(filterDropdown:GetSize())
     dropdownDummyFrame:SetAlpha(0.3)
 

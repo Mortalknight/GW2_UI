@@ -367,7 +367,7 @@ local function bank_OnShow(self)
     rescanBankContainers(self)
 
     if GW.settings.bags.bank.autoSortOnOpen then
-        GW_SortBankBags()
+        GW.SortBankBags()
     end
 end
 
@@ -631,7 +631,7 @@ local function LoadBank(helpers)
         function(self)
             PlaySound(SOUNDKIT.UI_BAG_SORTING_01)
             if self:GetParent().ItemFrame:IsShown() then
-                GW_SortBankBags()
+                GW.SortBankBags()
             end
         end
     )

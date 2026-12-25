@@ -844,7 +844,7 @@ local function bag_OnShow(self)
 
     if GW.settings.bags.autoSortOnOpen then
         -- the sort button's path, minus its click sound
-        if GW_SortBags then GW_SortBags() else C_Container.SortBags() end
+        if GW.SortBags then GW.SortBags() else C_Container.SortBags() end
     end
 end
 
@@ -1244,8 +1244,8 @@ local function LoadBag(helpers)
         "OnClick",
         function()
             PlaySound(SOUNDKIT.UI_BAG_SORTING_01)
-            if GW_SortBags then
-                GW_SortBags()
+            if GW.SortBags then
+                GW.SortBags()
             else
                 C_Container.SortBags()
             end

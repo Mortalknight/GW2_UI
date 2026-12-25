@@ -225,9 +225,9 @@ local function UpdatePageStrings(inspectItem, slotInfo, slotId)
     end
 end
 
-local function TryGearAgain(i, deepScan, inspectItem)
+local function TryGearAgain(i, inspectItem)
     C_Timer.After(0.05, function()
-        local slotInfo = GW.GetGearSlotInfo("player", i, nil, deepScan)
+        local slotInfo = GW.GetGearSlotInfo("player", i, nil)
         if slotInfo ~= "tooSoon" then
             UpdatePageStrings(inspectItem, slotInfo, i)
         end
@@ -242,9 +242,9 @@ do
             if inspectItem then
                 inspectItem.enchantText:SetText("")
 
-                local slotInfo = GW.GetGearSlotInfo("player", tbl.slotId, nil, true)
+                local slotInfo = GW.GetGearSlotInfo("player", tbl.slotId, nil)
                 if slotInfo == "tooSoon" then
-                    TryGearAgain(tbl.slotId, true, inspectItem)
+                    TryGearAgain(tbl.slotId, inspectItem)
                 else
                     UpdatePageStrings(inspectItem, slotInfo, tbl.slotId)
                 end

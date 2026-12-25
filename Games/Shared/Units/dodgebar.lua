@@ -563,7 +563,7 @@ function GwDodgeBarMixin:ToggleSkyridingBar()
             self.skyridingBar.border.normal:SetTexture("Interface/AddOns/GW2_UI/textures/dodgebar/border-normal-small.png")
             self.skyridingBar.arcfill.fill:SetTexture("Interface/AddOns/GW2_UI/textures/dodgebar/fill-small.png")
             self.skyridingBar.arcfill.fillFractions:SetTexture("Interface/AddOns/GW2_UI/textures/dodgebar/fill-small.png")
-            self.skyridingBar.arcfill.fill:SetVertexColor(1, 1, 1, 1.)
+            self.skyridingBar.arcfill.fill:SetVertexColor(1, 1, 1, 1)
             self.skyridingBar.arcfill.fillFractions:SetVertexColor(1, 1, 1, 1)
         else
             self.skyridingBar.arcfill.maskr_normal:SetTexture("Interface/AddOns/GW2_UI/textures/dodgebar/mask-normal.png")

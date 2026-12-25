@@ -75,7 +75,7 @@ local function Time_OnEnter(self)
                     if GameTooltip:NumLines() > 0 then
                         GameTooltip:AddLine(" ")
                     end
-                    GameTooltip:AddLine(WORLD_BOSSES_TEXT)
+                    GameTooltip:AddLine(RAID_INFO_WORLD_BOSS)
                     addedLine = true
                 end
                 GameTooltip:AddDoubleLine(name, SecondsToTime(reset, true, nil, 3), 1, 1, 1, 0.8, 0.8, 0.8)

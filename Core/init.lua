@@ -196,6 +196,7 @@ do
     local CanCompareUnitTokens = C_Secrets and C_Secrets.CanCompareUnitTokens
     local ShouldAurasBeSecret = C_Secrets and C_Secrets.ShouldAurasBeSecret
 
+    ---@secret-guard value is-secret
     function GW.IsSecretValue(value)
         return issecretvalue and issecretvalue(value)
     end
@@ -204,6 +205,7 @@ do
         return (ShouldAurasBeSecret and ShouldAurasBeSecret()) or false
     end
 
+    ---@secret-guard value accessible
     function GW.NotSecretValue(value)
         return not GW.IsSecretValue(value)
     end

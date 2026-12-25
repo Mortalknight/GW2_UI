@@ -1,83 +1,11 @@
 ---@class GW2
 local GW = select(2, ...)
-local _G, _M = getfenv(0), {}
-setfenv(1, setmetatable(_M, {__index=_G}))
 
 local scanTooltip = GW.ScanTooltip
 
-BAG_CONTAINERS = {0, 1, 2, 3, 4}
-BANK_BAG_CONTAINERS = {-1, 5, 6, 7, 8, 9, 10, 11}
+local containers, model, itemStacks, itemClasses, itemSortKeys, stop
 
-function _G.GW_SortBags()
-    CONTAINERS = {unpack(BAG_CONTAINERS)}
-    for i = #CONTAINERS, 1, -1 do
-        if C_Container.GetBagSlotFlag(CONTAINERS[i], LE_BAG_FILTER_FLAG_IGNORE_CLEANUP) then
-            tremove(CONTAINERS, i)
-        end
-    end
-    Start()
-end
-
-function _G.GW_SortBankBags()
-    CONTAINERS = {unpack(BANK_BAG_CONTAINERS)}
-    for i = #CONTAINERS, 1, -1 do
-        if C_Container.GetBagSlotFlag(CONTAINERS[i], LE_BAG_FILTER_FLAG_IGNORE_CLEANUP) then
-            tremove(CONTAINERS, i)
-        end
-    end
-    Start()
-end
-
-local model, itemStacks, itemClasses, itemSortKeys, stop
-
-do
-    local f = CreateFrame"Frame"
-
-    local process = coroutine.create(function() end);
-
-    local suspended
-
-    function Start()
-        process = coroutine.create(function()
-            stop = GetTime() + 10
-            while not Initialize() do
-                if GetTime() > stop then return end
-                coroutine.yield()
-            end
-            while true do
-                suspended = false
-                if InCombatLockdown() or GetTime() > stop then
-                    return
-                end
-                local complete = Sort()
-                if complete then
-                    return
-                end
-                Stack()
-                if not suspended then
-                    coroutine.yield()
-                end
-            end
-        end)
-        f:Show()
-    end
-
-    f:SetScript("OnUpdate", function(_, arg1)
-        if coroutine.status(process) == "suspended" then
-            suspended = true
-            -- resume swallows errors, the error log should show them
-            local ok, err = coroutine.resume(process)
-            if not ok then
-                geterrorhandler()(err)
-            end
-        end
-        if coroutine.status(process) == "dead" then
-            f:Hide()
-        end
-    end)
-end
-
-function LT(a, b)
+local function LT(a, b)
     local i = 1
     while true do
         if a[i] and b[i] and a[i] ~= b[i] then
@@ -91,7 +19,7 @@ function LT(a, b)
     end
 end
 
-function Move(src, dst)
+local function Move(src, dst)
     local srcContainerInfo = C_Container.GetContainerItemInfo(src.container, src.position)
  	local dstContainerInfo = C_Container.GetContainerItemInfo(dst.container, dst.position)
 
@@ -118,12 +46,12 @@ function Move(src, dst)
     end
 end
 
+local itemCharges
 do
     local patterns = {}
     for i = 1, 10 do
         local text = gsub(format(ITEM_SPELL_CHARGES, i), "(-?%d+)(.-)|4([^;]-);", function(numberString, gap, numberForms)
-            local singular, dual, plural
-            _, _, singular, dual, plural = strfind(numberForms, "(.+):(.+):(.+)");
+            local _, _, singular, dual, plural = strfind(numberForms, "(.+):(.+):(.+)");
             if not singular then
                 _, _, singular, plural = strfind(numberForms, "(.+):(.+)")
             end
@@ -146,7 +74,18 @@ do
     end
 end
 
-function TooltipInfo(container, position)
+local function SetScanTooltip(container, position)
+    scanTooltip:SetOwner(UIParent, "ANCHOR_NONE")
+    scanTooltip:ClearLines()
+
+    if container == BANK_CONTAINER then
+        scanTooltip:SetInventoryItem("player", BankButtonIDToInvSlotID(position))
+    else
+        scanTooltip:SetBagItem(container, position)
+    end
+end
+
+local function TooltipInfo(container, position)
     SetScanTooltip(container, position)
 
     local charges, conjured
@@ -164,18 +103,7 @@ function TooltipInfo(container, position)
     return charges or 1, conjured
 end
 
-function SetScanTooltip(container, position)
-    scanTooltip:SetOwner(UIParent, "ANCHOR_NONE")
-    scanTooltip:ClearLines()
-
-    if container == BANK_CONTAINER then
-        scanTooltip:SetInventoryItem("player", BankButtonIDToInvSlotID(position))
-    else
-        scanTooltip:SetBagItem(container, position)
-    end
-end
-
-function Sort()
+local function Sort()
     local complete, moved
     repeat
         complete, moved = true, false
@@ -210,7 +138,7 @@ function Sort()
     return complete
 end
 
-function Stack()
+local function Stack()
     for _, src in ipairs(model) do
         if src.item and src.count < itemStacks[src.item] and src.item ~= src.targetItem then
             for _, dst in ipairs(model) do
@@ -224,86 +152,7 @@ function Stack()
     end
 end
 
-do
-    local counts
-
-    local function insert(t, v)
-        if GW.settings.bags.bag.reverseItemSort then
-            tinsert(t, v)
-        else
-            tinsert(t, 1, v)
-        end
-    end
-
-    local function assign(slot, item)
-        if counts[item] > 0 then
-            local count
-            if GW.settings.bags.bag.reverseItemSort and mod(counts[item], itemStacks[item]) ~= 0 then
-                count = mod(counts[item], itemStacks[item])
-            else
-                count = min(counts[item], itemStacks[item])
-            end
-            slot.targetItem = item
-            slot.targetCount = count
-            counts[item] = counts[item] - count
-            return true
-        end
-    end
-
-    function Initialize()
-        model, counts, itemStacks, itemClasses, itemSortKeys = {}, {}, {}, {}, {}
-
-        for _, container in ipairs(CONTAINERS) do
-            local class = ContainerClass(container)
-            for position = 1, C_Container.GetContainerNumSlots(container) do
-                local slot = {container=container, position=position, class=class}
-                local item = Item(container, position)
-                -- item data still loading after login, try again next frame
-                if item == false then
-                    return false
-                end
-                if item then
-                    local containerInfo = C_Container.GetContainerItemInfo(container, position)
- 					if containerInfo and containerInfo.isLocked then
-                        return false
-                    end
-                    slot.item = item
-                    slot.count = containerInfo.stackCount
- 					counts[item] = (counts[item] or 0) + containerInfo.stackCount
-                end
-                insert(model, slot)
-            end
-        end
-
-        local items = {}
-        for item in pairs(counts) do
-            tinsert(items, item)
-        end
-        sort(items, function(a, b) return LT(itemSortKeys[a], itemSortKeys[b]) end)
-
-        for _, slot in ipairs(model) do
-            if slot.class then
-                for _, item in ipairs(items) do
-                    if itemClasses[item][slot.class] and assign(slot, item) then
-                        break
-                    end
-                end
-            end
-        end
-        for _, slot in ipairs(model) do
-            if not slot.class then
-                for _, item in ipairs(items) do
-                    if assign(slot, item) then
-                        break
-                    end
-                end
-            end
-        end
-        return true
-    end
-end
-
-function ContainerClass(container)
+local function ContainerClass(container)
     if container ~= 0 and container ~= BANK_CONTAINER then
         -- by item id: the names of the special bags are often not loaded after login,
         -- the first sort would miss them and the next one sort differently
@@ -316,7 +165,7 @@ function ContainerClass(container)
     end
 end
 
-function Item(container, position)
+local function Item(container, position)
     local link = C_Container.GetContainerItemLink(container, position)
     if link then
         local _, _, itemID, enchantID, suffixID, uniqueID = strfind(link, "item:(%d+):(%d*):%d*:%d*:%d*:%d*:(%-?%d*):(%-?%d*)")
@@ -423,4 +272,150 @@ function Item(container, position)
 
         return key
     end
+end
+
+local Initialize
+do
+    local counts
+
+    local function insert(t, v)
+        if GW.settings.bags.bag.reverseItemSort then
+            tinsert(t, v)
+        else
+            tinsert(t, 1, v)
+        end
+    end
+
+    local function assign(slot, item)
+        if counts[item] > 0 then
+            local count
+            if GW.settings.bags.bag.reverseItemSort and mod(counts[item], itemStacks[item]) ~= 0 then
+                count = mod(counts[item], itemStacks[item])
+            else
+                count = min(counts[item], itemStacks[item])
+            end
+            slot.targetItem = item
+            slot.targetCount = count
+            counts[item] = counts[item] - count
+            return true
+        end
+    end
+
+    function Initialize()
+        model, counts, itemStacks, itemClasses, itemSortKeys = {}, {}, {}, {}, {}
+
+        for _, container in ipairs(containers) do
+            local class = ContainerClass(container)
+            for position = 1, C_Container.GetContainerNumSlots(container) do
+                local slot = {container=container, position=position, class=class}
+                local item = Item(container, position)
+                -- item data still loading after login, try again next frame
+                if item == false then
+                    return false
+                end
+                if item then
+                    local containerInfo = C_Container.GetContainerItemInfo(container, position)
+                    if containerInfo and containerInfo.isLocked then
+                        return false
+                    end
+                    slot.item = item
+                    slot.count = containerInfo.stackCount
+                    counts[item] = (counts[item] or 0) + containerInfo.stackCount
+                end
+                insert(model, slot)
+            end
+        end
+
+        local items = {}
+        for item in pairs(counts) do
+            tinsert(items, item)
+        end
+        sort(items, function(a, b) return LT(itemSortKeys[a], itemSortKeys[b]) end)
+
+        for _, slot in ipairs(model) do
+            if slot.class then
+                for _, item in ipairs(items) do
+                    if itemClasses[item][slot.class] and assign(slot, item) then
+                        break
+                    end
+                end
+            end
+        end
+        for _, slot in ipairs(model) do
+            if not slot.class then
+                for _, item in ipairs(items) do
+                    if assign(slot, item) then
+                        break
+                    end
+                end
+            end
+        end
+        return true
+    end
+end
+
+local Start
+do
+    local f = CreateFrame"Frame"
+
+    local process = coroutine.create(function() end);
+
+    local suspended
+
+    function Start()
+        process = coroutine.create(function()
+            stop = GetTime() + 10
+            while not Initialize() do
+                if GetTime() > stop then return end
+                coroutine.yield()
+            end
+            while true do
+                suspended = false
+                if InCombatLockdown() or GetTime() > stop then
+                    return
+                end
+                local complete = Sort()
+                if complete then
+                    return
+                end
+                Stack()
+                if not suspended then
+                    coroutine.yield()
+                end
+            end
+        end)
+        f:Show()
+    end
+
+    f:SetScript("OnUpdate", function(_, arg1)
+        if coroutine.status(process) == "suspended" then
+            suspended = true
+            -- resume swallows errors, the error log should show them
+            local ok, err = coroutine.resume(process)
+            if not ok then
+                geterrorhandler()(err)
+            end
+        end
+        if coroutine.status(process) == "dead" then
+            f:Hide()
+        end
+    end)
+end
+
+local function SortContainers(ids)
+    containers = {}
+    for _, container in ipairs(ids) do
+        if not C_Container.GetBagSlotFlag(container, LE_BAG_FILTER_FLAG_IGNORE_CLEANUP) then
+            tinsert(containers, container)
+        end
+    end
+    Start()
+end
+
+function GW.SortBags()
+    SortContainers({0, 1, 2, 3, 4})
+end
+
+function GW.SortBankBags()
+    SortContainers({-1, 5, 6, 7, 8, 9, 10, 11})
 end
