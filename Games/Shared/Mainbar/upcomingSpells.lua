@@ -4,7 +4,7 @@ local L = GW.L
 
 local TRAINER_CACHE_KEY = "upcomingTrainerRewards"
 local PET_TRAINER_CACHE_KEY = "upcomingPetTrainerRewards"
-local TRAINER_CACHE_VERSION = 6
+local TRAINER_CACHE_VERSION = 7
 
 local trainableRewards = {}
 local upcomingLevelRewards = {}

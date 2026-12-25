@@ -55,7 +55,7 @@ addChange("13.1.0", {
     {GW.Enum.ChangelogType.bug, [=[Action bars (Classic Era, TBC, Wrath, Mists): the auto attack flash fits the button]=]},
     {GW.Enum.ChangelogType.bug, [=[Unit frames: the fader option "Unit Target" also works without "Player Target", and turning off one fader option no longer stops another]=]},
     {GW.Enum.ChangelogType.bug, [=[Krowi's Achievement Filter: event reminders with a flare no longer cause a Lua error]=]},
-    {GW.Enum.ChangelogType.bug, [=[Characters: a new character with the name of a deleted one no longer takes over its saved data, like the upcoming spells and the gold of the old character]=]},
+    {GW.Enum.ChangelogType.bug, [=[Characters: a new character with the name of a deleted one no longer takes over its saved data, like the upcoming spells and the gold of the old character. The remembered trainer spells start over once, visit your class trainer to fill them again]=]},
     {GW.Enum.ChangelogType.bug, [=[Trainer (Forever): the train all button is hidden at pet trainers, Blizzard blocks it there]=]},
     {GW.Enum.ChangelogType.bug, [=[Player frame: the cast bar inside the target style player frame has the width of the frame, options without effect there are locked]=]},
     {GW.Enum.ChangelogType.bug, [=[Target, focus and player frame (Retail and Forever): the portrait shows the spell icon during a cast again; on the player frame when the spell icon of the cast bar is on]=]},
