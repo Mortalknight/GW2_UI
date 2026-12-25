@@ -293,9 +293,9 @@ function GwObjectivesScenarioContainerWidgetMixin:HandleTimer(timerBlock, widget
         timerBlock.timer:Show()
     else
         timerBlock.timer:SetShown(timerBlock.needToShowTimer)
-        if not timerBlock.needToShowTimer then
-            timerBlock.height = 1
-        end
+    end
+    if timerBlock.timer:IsShown() ~= timerBlock:IsShown() then
+        self.container:QueueUpdateLayout()
     end
 end
 
@@ -311,6 +311,8 @@ function GwObjectivesScenarioContainerWidgetMixin:ProcessWidget(widgetID, widget
     end
 
     local widgetInfo = widgetTypeInfo.visInfoDataFunction(widgetID)
+    self.widgetInfoForStatusBar[widgetID] = nil
+    self.widgetInfoForCurrency[widgetID] = nil
     local widgetFrame = self.widgetFrames[widgetID]
     local widgetAlreadyExisted = (widgetFrame ~= nil)
 
@@ -323,6 +325,7 @@ function GwObjectivesScenarioContainerWidgetMixin:ProcessWidget(widgetID, widget
     if widgetAlreadyExisted then
         if not widgetInfo then
             self:RemoveWidget(widgetID)
+            self.container:QueueUpdateLayout()
             return
         end
 
@@ -342,14 +345,13 @@ function GwObjectivesScenarioContainerWidgetMixin:ProcessWidget(widgetID, widget
         self:HandleTimer(self.timerBlock, widgetInfo)
     elseif widgetInfo and self.handlesCurrencyWidgets and widgetType == UI_WIDGET_TYPE_SCENARIO_CURRENCIES then
         wipe(self.widgetInfoForCurrency)
-        tinsert(self.widgetInfoForCurrency, widgetInfo)
+        self.widgetInfoForCurrency[widgetID] = widgetInfo
         if self.layoutFunc then
             self.layoutFunc(self.container)
         end
         return
     elseif widgetInfo and self.handlesStatusBarWidgets and (widgetType == UI_WIDGET_TYPE_STATUS_BAR or widgetType == UI_WIDGET_TYPE_DOUBLE_STATUS_BAR) then
-        wipe(self.widgetInfoForStatusBar)
-        tinsert(self.widgetInfoForStatusBar, widgetInfo)
+        self.widgetInfoForStatusBar[widgetID] = widgetInfo
         if self.layoutFunc then
             self.layoutFunc(self.container)
         end
@@ -364,6 +366,8 @@ function GwObjectivesScenarioContainerWidgetMixin:ProcessWidget(widgetID, widget
 end
 
 function GwObjectivesScenarioContainerWidgetMixin:ProcessAllWidgets()
+    wipe(self.widgetInfoForStatusBar)
+    wipe(self.widgetInfoForCurrency)
     local setWidgets = C_UIWidgetManager.GetAllWidgetsBySetID(self.widgetSetID)
     for _, widgetInfo in ipairs(setWidgets) do
         self:ProcessWidget(widgetInfo.widgetID, widgetInfo.widgetType)
@@ -461,6 +465,12 @@ local CUSTOM_ROW_Y_OFFSET = -5
 
 -- aligns the secure item button with the first row of the scenario block
 local SCENARIO_ITEM_BUTTON_TOP_OFFSET = 20
+
+-- the chest times of the timer only fill the left side, the group info bar moves up into that row
+local GROUP_INFO_BAR_OVERLAP = 12
+
+-- a long stage description reaches a bit below the notification
+local DELVE_ROW_GAP = 5
 
 -- the Blizzard scenario tracker renders a FIXED bottom widget set besides the
 -- per-step set — the Torghast blessing/torment rows live there. Rendered with
@@ -579,7 +589,7 @@ local function AddScenarioCurrencyObjective(block, widgetInfo)
     end
 
     block.numObjectives = block.numObjectives + 1
-    local objectiveBlock = block:GetObjectiveBlock(block.numObjectives, block.gwFirstRowYOffset or CUSTOM_ROW_Y_OFFSET, CUSTOM_ROW_Y_OFFSET)
+    local objectiveBlock = block:GetObjectiveBlock(block.numObjectives, CUSTOM_ROW_Y_OFFSET, CUSTOM_ROW_Y_OFFSET)
 
     PrepareScenarioCustomObjectiveBlock(objectiveBlock, block.currenciesFrame:GetHeight())
 
@@ -623,7 +633,7 @@ local function AddScenarioSpellRowsObjective(block, container)
     end
 
     block.numObjectives = block.numObjectives + 1
-    local objectiveBlock = block:GetObjectiveBlock(block.numObjectives, block.gwFirstRowYOffset or CUSTOM_ROW_Y_OFFSET, CUSTOM_ROW_Y_OFFSET)
+    local objectiveBlock = block:GetObjectiveBlock(block.numObjectives, CUSTOM_ROW_Y_OFFSET, CUSTOM_ROW_Y_OFFSET)
 
     frame:SetParent(objectiveBlock)
     frame:ClearAllPoints()
@@ -687,7 +697,7 @@ local function AddScenarioTieredEntranceTraitsObjective(block)
     end
 
     block.numObjectives = block.numObjectives + 1
-    local objectiveBlock = block:GetObjectiveBlock(block.numObjectives, block.gwFirstRowYOffset or CUSTOM_ROW_Y_OFFSET, CUSTOM_ROW_Y_OFFSET)
+    local objectiveBlock = block:GetObjectiveBlock(block.numObjectives, CUSTOM_ROW_Y_OFFSET, CUSTOM_ROW_Y_OFFSET)
 
     block.tieredEntranceTraitsFrame:SetSpells(spells)
     PrepareScenarioCustomObjectiveBlock(objectiveBlock, block.tieredEntranceTraitsFrame:GetHeight() + GW.GetObjectivesEntrySpacing())
@@ -709,7 +719,7 @@ local function AddScenarioMawBuffsObjective(block)
     end
 
     block.numObjectives = block.numObjectives + 1
-    local objectiveBlock = block:GetObjectiveBlock(block.numObjectives, block.gwFirstRowYOffset or CUSTOM_ROW_Y_OFFSET, CUSTOM_ROW_Y_OFFSET)
+    local objectiveBlock = block:GetObjectiveBlock(block.numObjectives, CUSTOM_ROW_Y_OFFSET, CUSTOM_ROW_Y_OFFSET)
 
     -- a failed read (secret state) keeps the last known power set
     local auras = GW.CollectMawAuras() or block.mawBuffsFrame.auras or {}
@@ -754,35 +764,44 @@ local function HideUnusedObjectiveRows(block)
     end
 end
 
+local function StackRow(container, row, height, gap)
+    if not row:IsShown() then return height end
+    height = height + gap
+    row:SetPoint("TOPRIGHT", container, "TOPRIGHT", 0, -height)
+    return height + row:GetHeight()
+end
+
+function GwObjectivesScenarioContainerMixin:LayoutRows()
+    local timerBlock, block = self.timerBlock, self.block
+    timerBlock:SetShown(timerBlock.timer:IsShown())
+    timerBlock:UpdateHeight()
+    block:SetHeight(block.height)
+
+    local height = StackRow(self, timerBlock, 0, 0)
+    height = StackRow(self, self.groupInfoBar, height, timerBlock:IsShown() and -GROUP_INFO_BAR_OVERLAP or 0)
+    height = StackRow(self, block.delvesFrame, height, DELVE_ROW_GAP)
+    block.fromContainerTopHeight = height + SCENARIO_ITEM_BUTTON_TOP_OFFSET
+    height = StackRow(self, block, height, 0)
+    self:SetHeight(height > 0 and height + GW.GetObjectivesBlockGap() or GW.OBJECTIVES_EMPTY_HEIGHT)
+
+    GW.CombatQueue:Queue("update_tracker_scenario_itembutton_position", block.UpdateActionButtonPosition, {block})
+end
+
 local function LayoutWithoutScenario(container, compassData)
-    local block, timerBlock = container.block, container.timerBlock
+    local block = container.block
     local name, instanceType, _, difficultyName = GetInstanceInfo()
     if instanceType == "raid" then
         compassData.title = name
         compassData.desc = difficultyName
         GwObjectivesNotification:SetNotification("scenario", compassData)
-        block.height = block.height + 5
     else
         GwObjectivesNotification:SetNotification("scenario", nil)
         block:Hide()
     end
 
     GW.CombatQueue:Queue("update_tracker_scenario_spell", block.UpdateScenarioSpell, {block})
-    if block.hasItem then
-        block.fromContainerTopHeight = block.height
-        GW.CombatQueue:Queue("update_tracker_scenario_itembutton_position", block.UpdateActionButtonPosition, {block})
-    end
-
     HideUnusedObjectiveRows(block)
-
-    block:SetHeight(block.height)
-    -- bottom margin only when something is actually on screen (raid notification
-    -- block or a still running timer), an empty container stays collapsed
-    if block:IsShown() or timerBlock.timer:IsShown() then
-        container:SetHeight(block.height + GW.GetObjectivesBlockGap())
-    else
-        container:SetHeight(block.height)
-    end
+    container:LayoutRows()
     container:ClearWidgetSet()
 end
 
@@ -841,23 +860,12 @@ local function UpdateDelveSpells(delvesFrame, spells)
     end
 end
 
-local function UpdateDelvesFrame(block, compassData, widgetInfo, difficultyName, stageDescription)
+local function UpdateDelvesFrame(block, compassData, widgetInfo, difficultyName)
     local delvesFrame = block.delvesFrame
     local tierLevel = widgetInfo.tierText or ""
     GwObjectivesNotification.iconFrame.tooltipSpellID = widgetInfo.tierTooltipSpellID
     compassData.title = difficultyName .. " |cFFFFFFFF(" .. tierLevel .. ")|r - " .. widgetInfo.headerText
     delvesFrame:Show()
-    -- without a stage description the icon row floats in the notifications empty
-    -- lower half (InitModule anchor, +35). WITH one that space holds the description
-    -- text - the row then gets its own slot at the top of the block and pushes the
-    -- objective rows down by its height
-    delvesFrame:ClearAllPoints()
-    if strtrim(stageDescription) ~= "" then
-        delvesFrame:SetPoint("TOPRIGHT", block, "TOPRIGHT", 0, 0)
-        block.gwFirstRowYOffset = CUSTOM_ROW_Y_OFFSET - delvesFrame:GetHeight()
-    else
-        delvesFrame:SetPoint("TOPRIGHT", GwObjectivesNotification, "BOTTOMRIGHT", 0, 35)
-    end
     delvesFrame.reward:Show()
     UpdateDelveSpells(delvesFrame, widgetInfo.spells)
 
@@ -886,7 +894,7 @@ local function UpdateDelvesFrame(block, compassData, widgetInfo, difficultyName,
 end
 
 local function AddTimeRemainingRow(block, criteriaInfo)
-    block:AddObjective(TIME_REMAINING, {isQuest = false, timerShown = true, duration = criteriaInfo.duration, startTime = GetTime() - criteriaInfo.elapsed})
+    block:AddObjective(TIME_REMAINING, {isQuest = false, timerShown = true, duration = criteriaInfo.duration, startTime = GetTime() - criteriaInfo.elapsed, firstObjectivesYValue = CUSTOM_ROW_Y_OFFSET})
 end
 
 local function AddCriteriaRows(block, numCriteria, isMythicKeystone, objectiveOptions)
@@ -945,10 +953,10 @@ end
 
 local function AddStatusBarRows(container)
     local block = container.block
-    local hasVisibleStatusBarWidget = false
-    for _, widgetInfo in ipairs( container.statusBarWidgetManager.widgetInfoForStatusBar or {} ) do
-        if widgetInfo and widgetInfo.shownState ~= Enum.WidgetShownState.Hidden then
-            hasVisibleStatusBarWidget = true
+    local widgets = GetValuesArray(container.statusBarWidgetManager.widgetInfoForStatusBar or {})
+    table.sort(widgets, function(a, b) return a.orderIndex < b.orderIndex end)
+    for _, widgetInfo in ipairs(widgets) do
+        if widgetInfo.shownState ~= Enum.WidgetShownState.Hidden then
             local objectiveType = "object"
             local quantity = widgetInfo.barValue
 
@@ -958,13 +966,10 @@ local function AddStatusBarRows(container)
                 objectiveType = "progressbar"
                 quantity = math.min(1, widgetInfo.barValue / widgetInfo.barMax) * 100
             end
-            block:AddObjective(widgetInfo.text or "", { finished = false, objectiveType = objectiveType, qty = quantity, totalqty = widgetInfo.barMax, firstObjectivesYValue = block.gwFirstRowYOffset })
+            block:AddObjective(widgetInfo.text or "", { finished = false, objectiveType = objectiveType, qty = quantity, totalqty = widgetInfo.barMax, firstObjectivesYValue = CUSTOM_ROW_Y_OFFSET })
             local objectiveBlock = block.objectiveBlocks[block.numObjectives]
             UpdateStatusBarPartitions(objectiveBlock.StatusBar, widgetInfo)
         end
-    end
-    if hasVisibleStatusBarWidget and not container.timerWidgetManager:IsTimerRunning() then
-        container:ClearWidgetSet()
     end
 end
 
@@ -981,27 +986,15 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
 
     -- The timer frame stays up for a challenge mode timer or a still registered
     -- scenario widget timer. A widget that disappears without a Hidden update never
-    -- runs HandleTimer, so the frame would stay shown and its height gets folded
-    -- into the block below - the container then keeps that height with nothing in
-    -- it, which pushes every container after it down (empty gap in the tracker).
+    -- runs HandleTimer, so the frame would stay shown.
     if not timerBlock.needToShowTimer and (hasNoScenario or not self:HasRunningWidgetTimer()) then
         timerBlock.timer:Hide()
-        timerBlock.height = 1
-        timerBlock:SetHeight(timerBlock.height)
     end
 
-    block.height = 0.1
-
-    if timerBlock.timer:IsShown() then
-        block.height = timerBlock.height
-    end
-    block.height = block.height + self.groupInfoBar:GetLayoutHeight()
-
+    -- the origin of the first row, no row books it itself
+    block.height = -CUSTOM_ROW_Y_OFFSET
     block.numObjectives = 0
     block.questLogIndex = 0
-    -- origin of the first objective row; the delve branch moves it further down when
-    -- the icon row needs its own space (see there)
-    block.gwFirstRowYOffset = CUSTOM_ROW_Y_OFFSET
     block.groupButton:Hide()
     block.delvesFrame:Hide()
     block.currenciesFrame:Hide()
@@ -1031,7 +1024,7 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
         else
             compassData.title = stageName .. " |cFFFFFFFF " .. difficultyName .. "|r"
         end
-        compassData.desc = stageDescription .. " "
+        compassData.desc = stageDescription
     end
 
     if GW.Retail and IsInJailersTower() then
@@ -1041,7 +1034,7 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
     -- check for active delves
     local delvesWidgetInfo = isDelveScenario and C_UIWidgetManager.GetScenarioHeaderDelvesWidgetVisualizationInfo(6183)
     if delvesWidgetInfo and delvesWidgetInfo.frameTextureKit == "delves-scenario" then
-        UpdateDelvesFrame(block, compassData, delvesWidgetInfo, difficultyName, stageDescription)
+        UpdateDelvesFrame(block, compassData, delvesWidgetInfo, difficultyName)
     end
 
     block:SetBlockColorByKey(compassData.type)
@@ -1066,10 +1059,10 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
         objectiveType = "monster",
         qty = 0,
         isMythicKeystone = false,
-        firstObjectivesYValue = block.gwFirstRowYOffset,
+        firstObjectivesYValue = CUSTOM_ROW_Y_OFFSET,
     }
 
-    for _, widgetInfo in ipairs( self.timerWidgetManager.widgetInfoForCurrency or {} ) do
+    for _, widgetInfo in pairs(self.timerWidgetManager.widgetInfoForCurrency or {}) do
         if AddScenarioCurrencyObjective(block, widgetInfo) then
             break
         end
@@ -1085,33 +1078,12 @@ function GwObjectivesScenarioContainerMixin:UpdateLayout()
     AddBonusStepRows(block, objectiveOptions)
     AddStatusBarRows(self)
     HideUnusedObjectiveRows(block)
+    self:LayoutRows()
+end
 
-    -- the origin of the first row, which no row books itself (includes the delve
-    -- icon rows height when it occupies its own slot at the block top)
-    block.height = block.height - (block.gwFirstRowYOffset or CUSTOM_ROW_Y_OFFSET)
-    if block.hasItem then
-        -- the button sits next to the first rows of the block: book only the offset
-        -- above the block content (timer bar, delve icon row), never the summed row
-        -- heights — the button must not sink with every additional objective row
-        block.fromContainerTopHeight = (timerBlock.timer:IsShown() and timerBlock.height or 0)
-            + SCENARIO_ITEM_BUTTON_TOP_OFFSET
-            + (CUSTOM_ROW_Y_OFFSET - (block.gwFirstRowYOffset or CUSTOM_ROW_Y_OFFSET))
-        GW.CombatQueue:Queue("update_tracker_scenario_itembutton_position", block.UpdateActionButtonPosition, {block})
-    end
-
-    local intGWQuestTrackerHeight = 0
-    if timerBlock.affixeFrame:IsShown() then intGWQuestTrackerHeight = intGWQuestTrackerHeight + 40 end
-    if timerBlock.timer:IsShown() then intGWQuestTrackerHeight = intGWQuestTrackerHeight + 40 end
-
-    if self.timerWidgetManager:IsTimerRunning() then
-        timerBlock.height = 40
-    end
-
-    timerBlock:SetHeight(timerBlock.height)
-    block:SetHeight(block.height - intGWQuestTrackerHeight)
-    -- like LayoutBlocks: one block gap per block, the (single) last one becomes the
-    -- container's bottom margin - without it the next container sits too close
-    self:SetHeight(block.height + GW.GetObjectivesBlockGap())
+function GwQuesttrackerScenarioBlockMixin:UpdateHeight()
+    local height = self.score:IsShown() and 80 or self.gwChallengeMode and 50 or 40
+    self:SetHeight(height + (self.affixeFrame:IsShown() and 40 or 0))
 end
 
 function GwQuesttrackerScenarioBlockMixin:UpdateAffixes(fakeIds)
@@ -1122,7 +1094,6 @@ function GwQuesttrackerScenarioBlockMixin:UpdateAffixes(fakeIds)
     for idx, v in ipairs(affixes) do
         local affix = self.affixeFrame.affixes[idx]
         local _, _, filedataid = C_ChallengeMode.GetAffixInfo(v)
-        if idx == 1 then self.height = self.height + 40 end
         if filedataid then
             affix.icon:SetTexture(filedataid)
             if not affix.mask then
@@ -1158,6 +1129,7 @@ function GwQuesttrackerScenarioBlockMixin:TimerStop()
     self.timer:Hide()
     self.chestoverlay:Hide()
     self.gwChallengeMode = false
+    self.needToShowTimer = false
     self.container.groupInfoBar:SetDeaths(nil)
 end
 
@@ -1233,7 +1205,6 @@ local function SetupChallengeModeTimer(self, getElapsedTime, timeLimit, time2, t
 
     self.timer:Show()
     self.needToShowTimer = true
-    self.height = self.height + 50
     self:UpdateAffixes()
     self:UpdateDeathCounter()
     self.gwChallengeMode = true
@@ -1257,11 +1228,9 @@ local function SetupProvingGroundTimer(self, timerID, duration)
     end)
     self.timer:Show()
     self.needToShowTimer = true
-    self.height = self.height + (self.score:IsShown() and 80 or 40)
 end
 
 function GwQuesttrackerScenarioBlockMixin:TimerUpdate(...)
-    self.height = 1
     self.gwTest = nil
     self.container.groupInfoBar:SetTest(false)
 
@@ -1284,7 +1253,6 @@ function GwQuesttrackerScenarioBlockMixin:TimerUpdate(...)
         end
     end
 
-    self.timer:Hide()
     self.chestoverlay:Hide()
     self.gwChallengeMode = false
     self.container.groupInfoBar:SetDeaths(nil)
@@ -1312,16 +1280,12 @@ function GwQuesttrackerScenarioBlockMixin:TimerBlockOnEvent(event, ...)
     elseif event == "PROVING_GROUNDS_SCORE_UPDATE" then
         local score = ...
         self.score.scoreString:SetText(score)
-        if not self.score:IsShown() then
-            self.score:Show()
-            self.height = self.height + 40
-        end
+        self.score:Show()
     elseif event == "CHALLENGE_MODE_START" or event == "CHALLENGE_MODE_COMPLETED" or event == "CHALLENGE_MODE_MAPS_UPDATE" or event == "ZONE_CHANGED" then
         self:TimerUpdate(GetWorldElapsedTimers())
     elseif event == "CHALLENGE_MODE_DEATH_COUNT_UPDATED" then
         self:UpdateDeathCounter()
     end
-    self:SetHeight(self.height)
 
     self.container:QueueUpdateLayout()
 end
@@ -1447,7 +1411,6 @@ function GwObjectivesScenarioContainerMixin:InitModule()
     self.timerBlock = CreateFrame("Button", "GwQuestTrackerTimer", self, "GwQuesttrackerScenarioBlock")
     self.timerBlock.container = self
     self.timerBlock.needToShowTimer = false
-    self.timerBlock.height = self.timerBlock:GetHeight()
     self.timerBlock.timerlabel = self.timerBlock.timer.timerlabel
     self.timerBlock.timerString = self.timerBlock.timer.timerString
 
@@ -1489,8 +1452,6 @@ function GwObjectivesScenarioContainerMixin:InitModule()
 
 
     self.timerBlock:SetParent(self)
-    self.timerBlock:ClearAllPoints()
-    self.timerBlock:SetPoint("TOPRIGHT", self, "TOPRIGHT", 0, 0)
 
     self.timerBlock:RegisterEvent("PLAYER_ENTERING_WORLD")
     self.timerBlock:RegisterEvent("WORLD_STATE_TIMER_START")
@@ -1508,12 +1469,8 @@ function GwObjectivesScenarioContainerMixin:InitModule()
 
     self.block = self:GetBlock(1, GW.Enum.ObjectivesNotificationType.Scenario)
 
-    self.block:ClearAllPoints()
     self.groupInfoBar = GW.CreateGroupInfoBar(self)
-    self.block:SetPoint("TOPRIGHT", self.groupInfoBar, "BOTTOMRIGHT", 0, 0)
     self.block.Header:SetText("")
-    self.block.delvesFrame:ClearAllPoints()
-    self.block.delvesFrame:SetPoint("TOPRIGHT", GwObjectivesNotification, "BOTTOMRIGHT", 0, 35)
 
     for _, v in ipairs(self.block.delvesFrame.spell) do
         v:SetScript("OnEnter", function(delveBlock)
@@ -1559,13 +1516,11 @@ function GW.TestMythicPlusTimer()
     end
 
     timerBlock.gwTest = true
-    timerBlock.height = 1
     local startTime = GetTime()
     local timeLimit = 1800
     SetupChallengeModeTimer(timerBlock, function() return GetTime() - startTime end, timeLimit, timeLimit * TIME_FOR_2, timeLimit * TIME_FOR_3)
     timerBlock:UpdateAffixes(TEST_AFFIXES)
     timerBlock.container.groupInfoBar:SetDeaths(3, 15)
     timerBlock.container.groupInfoBar:SetTest(true)
-    timerBlock:SetHeight(timerBlock.height)
     timerBlock.container:QueueUpdateLayout()
 end

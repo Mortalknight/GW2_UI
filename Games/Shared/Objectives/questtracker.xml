@@ -635,8 +635,8 @@
             <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT"></Anchor>
         </Anchors>
         <Frames>
-            <Frame parentKey="affixeFrame" hidden="false">
-                <Size x="280" y="40"></Size>
+            <Frame parentKey="affixeFrame" hidden="true">
+                <Size x="280" y="1"></Size>
                 <Anchors>
                     <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="0" y="-5"></Anchor>
                 </Anchors>

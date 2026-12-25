@@ -13,6 +13,11 @@ AddChange(string addonVersion, table changeList)
   }
 ]]
 
+addChange("13.1.1", {
+    {GW.Enum.ChangelogType.change, [=[Quest tracker: the delve icons always have their own row and no longer overlap the description]=]},
+    {GW.Enum.ChangelogType.bug, [=[Quest tracker: a scenario timer no longer overlaps the sections below it]=]},
+})
+
 addChange("13.1.0", {
     {GW.Enum.ChangelogType.feature, [=[Settings: the new settings menu shows the version, a click copies it for bug reports]=]},
     {GW.Enum.ChangelogType.feature, [=[Micro menu: the legacy tooltip shows the free and spent points of each tree, the collections tooltip shows the category icons]=]},

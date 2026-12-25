@@ -14,8 +14,6 @@ local SATED_SPELL_IDS = {
 }
 local ICON_SIZE = 13
 local BAR_HEIGHT = 20
--- the chest times of a shown timer only fill the left side, the bar moves up into that row
-local BAR_OVERLAP = 12
 local MASK = "Interface/CHARACTERFRAME/TempPortraitAlphaMask"
 
 local function SetFont(fontString)
@@ -228,20 +226,9 @@ function GwGroupInfoBarMixin:UpdateState()
     end
     if active ~= self:IsShown() then
         self:SetShown(active)
-        self:SetHeight(active and BAR_HEIGHT or 0.1)
         self.container:QueueUpdateLayout()
     end
     self:Layout()
-end
-
--- the height the bar adds to the scenario container; without a timer, like in a raid fight, it stays
--- below the boss frames
-function GwGroupInfoBarMixin:GetLayoutHeight()
-    if not self:IsShown() then return 0 end
-    local overlap = self.container.timerBlock.timer:IsShown() and BAR_OVERLAP or 0
-    self:ClearAllPoints()
-    self:SetPoint("TOPRIGHT", self.container.timerBlock, "BOTTOMRIGHT", 0, overlap)
-    return BAR_HEIGHT - overlap
 end
 
 function GwGroupInfoBarMixin:SetTest(test)
@@ -272,8 +259,7 @@ end
 function GW.CreateGroupInfoBar(container)
     local bar = Mixin(CreateFrame("Frame", nil, container), GwGroupInfoBarMixin)
     bar.container = container
-    bar:SetSize(container.timerBlock:GetWidth(), 0.1)
-    bar:SetPoint("TOPRIGHT", container.timerBlock, "BOTTOMRIGHT", 0, 0)
+    bar:SetSize(container.timerBlock:GetWidth(), BAR_HEIGHT)
     bar:Hide()
 
     bar.deaths = CreateDeaths(bar)
