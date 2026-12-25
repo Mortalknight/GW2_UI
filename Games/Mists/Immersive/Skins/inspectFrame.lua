@@ -44,9 +44,9 @@ local function UpdateTalentButtons()
     for _, entry in ipairs(talentButtons) do
         query.tier, query.column = entry.tier, entry.column
         local info = C_SpecializationInfo.GetTalentInfo(query)
-        local art = IsPassiveSpell(info.spellID) and TALENT_TEXTURES.passive or TALENT_TEXTURES.active
+        local art = info and IsPassiveSpell(info.spellID) and TALENT_TEXTURES.passive or TALENT_TEXTURES.active
         local button = entry.button
-        local chosen = info.selected or button.available
+        local chosen = info and info.selected or button.available
 
         entry.highlight:SetTexture(art.highlight)
         entry.highlight:SetShown(chosen)

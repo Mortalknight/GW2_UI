@@ -203,17 +203,12 @@ local function getAttackBothHands(unit, prefix)
 end
 GW.stats.getAttackBothHands = getAttackBothHands
 
-local function getDamage(unit, prefix)
+local function getDamage(unit)
     if not unit then
         unit = "player"
     end
-    if not prefix then
-        prefix = "Character"
-    end
 
     local stat
-    local damageText = _G[prefix .. "DamageFrameStatText"]
-    local damageFrame = _G[prefix .. "DamageFrame"]
     local speed, offhandSpeed = UnitAttackSpeed(unit)
     local minDamage
     local maxDamage

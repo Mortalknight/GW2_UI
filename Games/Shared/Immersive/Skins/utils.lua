@@ -656,9 +656,9 @@ local tabHooks = {
     Resize = "PanelTemplates_TabResize",
     Disable = "PanelTemplates_SetDisabledTabState",
 }
-for state, handlers in pairs(tabHandlers) do
-    hooksecurefunc(tabHooks[state], function(tab)
-        local handler = handlers[tab]
+for state, hook in pairs(tabHooks) do
+    hooksecurefunc(hook, function(tab)
+        local handler = tabHandlers[state][tab]
         if handler then
             handler(tab)
         end

@@ -10,7 +10,7 @@ function GwObjectivesGroupfinderButtonMixin:SetUp(id, isScenario)
 end
 
 function GwObjectivesGroupfinderButtonMixin:OnEnter()
-	GameTooltip:SetOwner(self)
+	GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 	GameTooltip:AddLine(TOOLTIP_TRACKER_FIND_GROUP_BUTTON, HIGHLIGHT_FONT_COLOR:GetRGB())
 
 	GameTooltip:Show()

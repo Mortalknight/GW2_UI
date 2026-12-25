@@ -345,7 +345,7 @@ function GW.GetQuestRewardXP(questID)
         if not questLogIndex or questLogIndex == 0 then return end
         local selected = GetQuestLogSelection()
         SelectQuestLogEntry(questLogIndex)
-        xp = GetQuestLogRewardXP()
+        xp = GetQuestLogRewardXP(questID)
         SelectQuestLogEntry(selected)
     end
     if xp and xp > 0 then

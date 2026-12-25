@@ -2,7 +2,7 @@
 local GW = select(2, ...)
 
 local MIN_ALPHA, MAX_ALPHA = 0.35, 1
-local onRangeObjects, onRangeFrame = {}
+local onRangeObjects, onRangeFrame = {}, nil
 local pendingFrameHooks = {}
 local createFrameHooked = false
 

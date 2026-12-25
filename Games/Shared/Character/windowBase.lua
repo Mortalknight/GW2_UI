@@ -1,6 +1,5 @@
 ---@class GW2
 local GW = select(2, ...)
-local L = GW.L
 
 -- Character window config model
 --

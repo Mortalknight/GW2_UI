@@ -623,6 +623,8 @@ GW.MoveTowards = MoveTowards
 do
     -- the parts are reused between calls, callers asking for the table must not keep it
     local parts = {}
+    ---@overload fun(str: string, delim: string, returnTable: true): string[]
+    ---@return any ...
     local function splitString(str, delim, returnTable)
         wipe(parts)
         local start = 1

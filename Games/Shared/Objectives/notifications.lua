@@ -66,30 +66,8 @@ local function _GetDistanceToClosestObjective(spawn, zone, name)
     if not uiMapId then
         return nil
     end
-    local _, worldPosition = C_Map.GetWorldPosFromMapPos(uiMapId, {
-        x = spawn[1] / 100,
-        y = spawn[2] / 100
-    })
-
-    local coordinates = {}
-    tinsert(coordinates, {
-        x = worldPosition.x,
-        y = worldPosition.y
-    })
-
-    if (not coordinates) then
-        return nil
-    end
-
-    local closestDistance
-    for _, _ in pairs(coordinates) do
-        local distance = _GetDistance(player.x, player.y, worldPosition.x, worldPosition.y)
-        if closestDistance == nil or distance < closestDistance then
-            closestDistance = distance;
-        end
-    end
-
-    return closestDistance
+    local _, worldPosition = C_Map.GetWorldPosFromMapPos(uiMapId, CreateVector2D(spawn[1] / 100, spawn[2] / 100))
+    return worldPosition and _GetDistance(player.x, player.y, worldPosition.x, worldPosition.y)
 end
 
 local function isQuestLogEntryComplete(questLogIndex)

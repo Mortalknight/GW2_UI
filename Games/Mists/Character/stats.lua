@@ -299,7 +299,7 @@ end
 GW.stats.getMastery = getMastery
 
 local function getMovementSpeed()
-    return format(STAT_FORMAT, STAT_MOVEMENT_SPEED)
+    return format(STAT_FORMAT, STAT_MOVEMENT_SPEED), nil, nil
 end
 GW.stats.getMovementSpeed = getMovementSpeed
 

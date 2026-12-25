@@ -30,7 +30,7 @@ local function AddQuestXPShare()
 
     local questID = C_QuestLog.GetSelectedQuest and C_QuestLog.GetSelectedQuest() or GetQuestID()
     if C_QuestLog.ShouldShowQuestRewards(questID) then
-        AppendXPShare(MapQuestInfoRewardsFrame.XPFrame.Name, GetQuestLogRewardXP())
+        AppendXPShare(MapQuestInfoRewardsFrame.XPFrame.Name, GetQuestLogRewardXP(questID))
     end
 end
 
