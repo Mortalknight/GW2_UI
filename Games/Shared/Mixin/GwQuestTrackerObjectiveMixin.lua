@@ -57,7 +57,7 @@ local function statusBarSetValue(self, v)
     f.StatusBar.Spark:SetPoint("RIGHT", f.StatusBar, "LEFT", 280 * (v / mx), 0)
     f.StatusBar.Spark:SetWidth(width)
     if f.StatusBar.precentage == nil or f.StatusBar.precentage == false then
-        f.StatusBar.progress:SetText(v .. " / " .. mx)
+        f.StatusBar.progress:SetText(GW.GetLocalizedNumber(v) .. " / " .. GW.GetLocalizedNumber(mx))
     elseif f.isMythicKeystone then
         f.StatusBar.progress:SetText(GW.RoundDec((v / mx) * 100, 2) .. "%")
     else
@@ -65,6 +65,37 @@ local function statusBarSetValue(self, v)
     end
 
     f.StatusBar.Spark:SetShown(v ~= mx and v ~= min)
+end
+
+-- a slim bar has no room for its value, it stands next to the text unless the text already has it
+function GwQuestTrackerObjectiveMixin:SetSlimBar(slim)
+    local bar, text = self.StatusBar, self.ObjectiveText
+    local progress = bar.progress
+    if slim then
+        local label = text:GetText()
+        local showValue = not (label:find("%d%s*/%s*%d") or label:find("%d%s*%%"))
+        progress:SetShown(showValue)
+        if showValue then
+            text:SetWidth(bar:GetWidth() - progress:GetStringWidth() - 8)
+        end
+    end
+    if slim == (bar.notHide or false) then return end
+
+    bar.notHide = slim
+    bar:SetHeight(slim and 4 or 10)
+    bar.Spark:SetHeight(bar:GetHeight())
+    for _, border in ipairs(bar.borders) do
+        border:SetShown(not slim)
+    end
+    progress:ClearAllPoints()
+    if slim then
+        progress:SetPoint("TOPLEFT", text, "TOPLEFT", 0, -1)
+    else
+        progress:SetPoint("CENTER")
+        progress:SetShown(self:GetParent().hover:IsShown())
+    end
+    progress:SetJustifyH(slim and "RIGHT" or "CENTER")
+    progress:SetTextColor((slim and GW.Colors.SkinColors.SubText or GW.Colors.FallbackWhite):GetRGB())
 end
 
 function GwQuestTrackerObjectiveMixin:AddTimer(duration, startTime)
@@ -86,7 +117,7 @@ function GwQuestTrackerObjectiveMixin:AddTimer(duration, startTime)
     self:SetHeight(self:GetHeight() + offset + GW.GetObjectivesTimerLabelHeight())
 
     self.TimerBar:ClearAllPoints()
-    self.TimerBar:SetPoint("TOPRIGHT", anchorToBar and self.StatusBar or self.ObjectiveText, "BOTTOMRIGHT", 0, -offset)
+    self.TimerBar:SetPoint("TOPLEFT", anchorToBar and self.StatusBar or self.ObjectiveText, "BOTTOMLEFT", 0, -offset)
 
     self:SetScript("OnUpdate", TimerBarOnUpdate)
 end
@@ -96,14 +127,14 @@ function GwQuestTrackerObjectiveMixin:ApplyLayoutStyle()
     self.StatusBar.progress:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
     self.TimerBar.Label:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
     self.ObjectiveText:ClearAllPoints()
-    self.ObjectiveText:SetPoint("TOPRIGHT", self, "TOPRIGHT", -10, -GW.GetObjectivesRowTextOffset())
+    self.ObjectiveText:SetPoint("TOPLEFT", self, "TOPLEFT", 10, -GW.GetObjectivesRowTextOffset())
     -- both bars stack below the text in both modes; the row height in AddObjective is
     -- derived from exactly this geometry, so the two cannot drift apart
     self.StatusBar:ClearAllPoints()
-    self.StatusBar:SetPoint("TOPRIGHT", self.ObjectiveText, "BOTTOMRIGHT", 0, -GW.GetObjectivesStatusBarGap())
+    self.StatusBar:SetPoint("TOPLEFT", self.ObjectiveText, "BOTTOMLEFT", 0, -GW.GetObjectivesStatusBarGap())
     self.TimerBar:ClearAllPoints()
     self.TimerBar:SetHeight(GW.GetObjectivesTimerLabelHeight())
-    self.TimerBar:SetPoint("TOPRIGHT", self.ObjectiveText, "BOTTOMRIGHT", 0, -(GW.GetObjectivesTimerGap() - GW.GetObjectivesTextPadding()))
+    self.TimerBar:SetPoint("TOPLEFT", self.ObjectiveText, "BOTTOMLEFT", 0, -(GW.GetObjectivesTimerGap() - GW.GetObjectivesTextPadding()))
     -- clock size and the text offset behind it are the only mode dependent parts, the
     -- elements themselves come from the template
     local iconSize = GW.GetObjectivesTimerIconSize()

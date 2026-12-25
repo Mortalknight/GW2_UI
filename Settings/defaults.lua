@@ -1669,6 +1669,7 @@ GW.globalDefault = {
                 powerText = false,
             },
             statusBars = true,
+            slimBars = true,
             superTrackedOnTop = false,
             zoneQuests = false,
             dungeonQuests = false,

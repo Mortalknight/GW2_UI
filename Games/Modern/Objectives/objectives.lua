@@ -308,7 +308,7 @@ local function UpdateBlockInternal(self, parent, quest, questID, questLogIndex, 
     local headerText = GetQuestLevelPrefix(quest, questID) .. quest.title
     local xpReward = GetQuestRewardXP(questID)
     if xpReward then
-        headerText = headerText .. " |cFF888888(" .. GW.CommaValue(xpReward) .. XP .. ")|r"
+        headerText = headerText .. " |cFF888888" .. GW.CommaValue(xpReward) .. " " .. XP .. "|r"
     end
     self.Header:SetText(headerText)
 

@@ -191,7 +191,7 @@ local function UpdateBlockInternal(self, parent, quest, signature)
 
     local xpReward = GW.GetQuestRewardXP(quest.questId)
     if xpReward then
-        self.Header:SetText(text .. quest.title .. " |cFF888888(" .. GW.CommaValue(xpReward) .. XP .. ")|r")
+        self.Header:SetText(text .. quest.title .. " |cFF888888" .. GW.CommaValue(xpReward) .. " " .. XP .. "|r")
     end
 
     if quest.numObjectives == 0 and GetMoney() >= quest.requiredMoney and not quest.startEvent then

@@ -464,7 +464,7 @@ end
 local CUSTOM_ROW_Y_OFFSET = -5
 
 -- aligns the secure item button with the first row of the scenario block
-local SCENARIO_ITEM_BUTTON_TOP_OFFSET = 20
+local SCENARIO_ITEM_BUTTON_TOP_OFFSET = 30
 
 -- the challenge times under the timer bar only fill the left side, the group info bar shares their row
 local GROUP_INFO_BAR_OVERLAP = 20
@@ -966,7 +966,7 @@ local function AddStatusBarRows(container)
                 objectiveType = "progressbar"
                 quantity = math.min(1, widgetInfo.barValue / widgetInfo.barMax) * 100
             end
-            block:AddObjective(widgetInfo.text or "", { finished = false, objectiveType = objectiveType, qty = quantity, totalqty = widgetInfo.barMax, firstObjectivesYValue = CUSTOM_ROW_Y_OFFSET })
+            block:AddObjective(widgetInfo.text or "", { finished = false, objectiveType = objectiveType, qty = quantity, totalqty = widgetInfo.barMax, isWidgetBar = true, firstObjectivesYValue = CUSTOM_ROW_Y_OFFSET })
             local objectiveBlock = block.objectiveBlocks[block.numObjectives]
             UpdateStatusBarPartitions(objectiveBlock.StatusBar, widgetInfo)
         end

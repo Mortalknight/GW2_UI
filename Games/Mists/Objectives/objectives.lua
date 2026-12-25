@@ -170,7 +170,7 @@ local function UpdateBlockInternal(self, parent, quest, signature)
     self.Header:SetText(text .. quest.title)
     local xpReward = GW.GetQuestRewardXP(quest.questId)
     if xpReward then
-        self.Header:SetText(text .. quest.title .. " |cFF888888(" .. GW.CommaValue(xpReward) .. XP .. ")|r")
+        self.Header:SetText(text .. quest.title .. " |cFF888888" .. GW.CommaValue(xpReward) .. " " .. XP .. "|r")
     end
 
     GW.CombatQueue:Queue("update_tracker_actionbutton_" .. parent:GetName() .. (self.index or 0), self.UpdateActionButton, {self})

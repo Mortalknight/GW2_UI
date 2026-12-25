@@ -320,6 +320,7 @@ function GwObjectivesBlockTemplateMixin:GetObjectiveBlock(index, firstObjectives
         objective:SetScript("OnLeave", nil)
         objective.isMythicKeystone = false
         objective.ObjectiveText:SetText("")
+        objective.ObjectiveText:SetWidth(objective.StatusBar:GetWidth())
 
         return objective
     end
@@ -399,8 +400,6 @@ function GwObjectivesBlockTemplateMixin:AddObjective(text, options)
         formattedText = GW.FormatObjectiveNumbers(text)
     end
     objectiveText:SetText(formattedText)
-    local textHeight = GetObjectiveTextHeight(objectiveText)
-    objectiveText:SetHeight(textHeight + GW.GetObjectivesTextPadding())
 
     if objectiveBlock.hasObjectToHide then
         if objectiveBlock.resetParent then objectiveBlock.objectToHide.SetParent = nil end
@@ -436,21 +435,26 @@ function GwObjectivesBlockTemplateMixin:AddObjective(text, options)
         end
     end
 
-    objectiveBlock:SetCompletedLineState(options.finished and options.useCompletedLine)
-
     if options.objectiveType == "progressbar" then
         local progressValue = options.qty or (self.questID and GetQuestProgressBarPercent(self.questID)) or 0
+        statusBar.precentage = true
         statusBar:SetMinMaxValues(0, 100)
         statusBar:SetValue(progressValue)
         statusBar:SetShown(options.isMythicKeystone or options.overrideShowStatusbarSetting or GW.settings.objectives.statusBars)
         objectiveBlock.progress = progressValue / 100
-        statusBar.precentage = true
         precentageComplete = objectiveBlock.progress
     elseif GW.ParseObjectiveString(objectiveBlock, text, options.qty, options.totalqty, (options.overrideShowStatusbarSetting or options.isMythicKeystone)) then
         precentageComplete = objectiveBlock.progress
     else
         statusBar:Hide()
     end
+
+    if statusBar:IsShown() then
+        objectiveBlock:SetSlimBar(GW.settings.objectives.slimBars and not options.isMythicKeystone and not options.isWidgetBar and strtrim(text) ~= "")
+    end
+    local textHeight = GetObjectiveTextHeight(objectiveText)
+    objectiveText:SetHeight(textHeight + GW.GetObjectivesTextPadding())
+    objectiveBlock:SetCompletedLineState(options.finished and options.useCompletedLine)
 
     -- The row holds what ApplyLayoutStyle anchors into it: the text offset, the text rect,
     -- an optional status bar stacked below it - plus exactly ONE spacing to the next row.
@@ -591,6 +595,9 @@ function GwObjectivesBlockTemplateMixin:UpdateScenarioSpell(spellInfo)
     end
 end
 
+-- above the first objective, else the button of a quest with one objective reaches into the next quest
+local ITEM_BUTTON_RAISE = 10
+
 function GwObjectivesBlockTemplateMixin:UpdateActionButtonPosition()
     if not self.actionButton or not self.hasItem then
         return
@@ -606,7 +613,7 @@ function GwObjectivesBlockTemplateMixin:UpdateActionButtonPosition()
     local scrollChild = GwQuestTracker.ScrollFrame.Child
     local isScrolled = container:GetParent() == scrollChild
     local column = isScrolled and GW.QuestTrackerScrollableContainer or GW.QuestTrackerFixedContainer
-    local height = (self.fromContainerTopHeight or 0) - GW.GetObjectivesFirstObjectiveOffset()
+    local height = (self.fromContainerTopHeight or 0) - GW.GetObjectivesFirstObjectiveOffset() - ITEM_BUTTON_RAISE
 
     for _, other in ipairs(column) do
         if other == container then
