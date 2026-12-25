@@ -561,6 +561,11 @@ function GwObjectivesBlockTemplateMixin:UpdateActionButton()
     else
         self:ReleaseActionButton()
     end
+
+    -- the item takes the place next to the title
+    for _, button in ipairs({self.groupButton, self.secureGroupButton}) do
+        button:SetPoint("TOPRIGHT", self, "TOPLEFT", self.hasItem and -32 / button:GetScale() or 0, -25)
+    end
 end
 
 function GwObjectivesBlockTemplateMixin:UpdateScenarioSpell(spellInfo)

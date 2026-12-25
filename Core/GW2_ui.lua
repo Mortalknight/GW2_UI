@@ -286,10 +286,15 @@ local function getBestPixelScale()
 end
 GW.getBestPixelScale = getBestPixelScale
 
+local function UpdatePixelSize()
+    GW.mult = 768 / GW.screenHeight / GW.scale
+    GW.border = GW.mult * 2
+end
+
 local function PixelPerfection()
     if GW.settings.general.pixelPerfection and not GetCVarBool("useUiScale") then
         GW.scale = getBestPixelScale()
-        GW.border = ((1 / GW.scale) - ((1 - (768 / GW.screenHeight)) / GW.scale)) * 2
+        UpdatePixelSize()
         UIParent:SetScale(GW.scale)
     end
 end
@@ -451,9 +456,8 @@ local function evAddonLoaded(self, loadedAddonName)
             GW.Notice("Pixel Perfection-Mode enabled. UIScale down to perfect pixel size. Can be deactivated in HUD settings. |cFF00FF00/gw2|r")
         else
             GW.scale = UIParent:GetScale()
-            GW.border = ((1 / GW.scale) - ((1 - (768 / GW.screenHeight)) / GW.scale)) * 2
+            UpdatePixelSize()
         end
-        GW.mult = (1 / GW.scale) - ((1 - (768 / GW.screenHeight)) / GW.scale)
     end
 
     Debug("OK~EVENT~In ADDON_LOADED event")
@@ -488,7 +492,7 @@ local function evUiScaleChanged()
     GW.scale = UIParent:GetScale()
     GW.screenwidth, GW.screenHeight = GetPhysicalScreenSize()
     GW.resolution = format("%dx%d", GW.screenwidth, GW.screenHeight)
-    GW.border = ((1 / GW.scale) - ((1 - (768 / GW.screenHeight)) / GW.scale)) * 2
+    UpdatePixelSize()
 end
 
 
