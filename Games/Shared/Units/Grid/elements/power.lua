@@ -74,7 +74,6 @@ local function Construct_PowerBar(frame)
     power.bg:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png")
     power.bg:SetVertexColor(0, 0, 0, 1)
 
-	power.useAtlas = false
 	power.colorDisconnected = false
 	power.colorTapping = false
     power.smoothing = Enum.StatusBarInterpolation and Enum.StatusBarInterpolation.ExponentialEaseOut or nil

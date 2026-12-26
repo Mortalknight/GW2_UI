@@ -32,28 +32,26 @@ local function Construct_PredictionBar(frame)
     overDamageAbsorbIndicator:SetWidth(16)
 
     -- Register with oUF
-    frame.HealthPrediction = {
-        healingAll = healingAll,
-        damageAbsorb = damageAbsorb,
-        healAbsorb = healAbsorb,
-        overDamageAbsorbIndicator = overDamageAbsorbIndicator,
-        maxOverflow = 1,
-        incomingHealOverflow = 1,
-    }
-    if GW.isModern then
-        frame.HealthPrediction.damageAbsorbClampMode = Enum.UnitDamageAbsorbClampMode.MissingHealth
-        frame.HealthPrediction.healAbsorbClampMode = Enum.UnitHealAbsorbClampMode.CurrentHealth
-        frame.HealthPrediction.healAbsorbMode = Enum.UnitHealAbsorbMode.ReducedByIncomingHeals
-        frame.HealthPrediction.incomingHealClampMode = Enum.UnitIncomingHealClampMode.MissingHealth
-    end
+    local health = frame.Health
+    health.HealingAll = healingAll
+    health.DamageAbsorb = damageAbsorb
+    health.HealAbsorb = healAbsorb
+    health.OverDamageAbsorbIndicator = overDamageAbsorbIndicator
+    health.incomingHealOverflow = 1
+    health.damageAbsorbClampMode = Enum.UnitDamageAbsorbClampMode.MissingHealth
+    health.healAbsorbClampMode = Enum.UnitHealAbsorbClampMode.CurrentHealth
+    health.healAbsorbMode = Enum.UnitHealAbsorbMode.ReducedByIncomingHeals
+    health.incomingHealClampMode = Enum.UnitIncomingHealClampMode.MissingHealth
 end
 GW.Construct_PredictionBar = Construct_PredictionBar
 
 local function Update_PredictionBars(frame)
-    local healingAll = frame.HealthPrediction.healingAll
-    local damageAbsorb = frame.HealthPrediction.damageAbsorb
-    local healAbsorb = frame.HealthPrediction.healAbsorb
+    local healingAll = frame.Health.HealingAll
+    local damageAbsorb = frame.Health.DamageAbsorb
+    local healAbsorb = frame.Health.HealAbsorb
 
+    damageAbsorb:SetShown(frame.showAbsorbBar)
+    frame.Health.OverDamageAbsorbIndicator:SetShown(frame.showAbsorbBar)
 
     local textureKey =  frame.healthBarTexture
     if textureKey == GW.DEFAULT_UNITFRAME_STATUSBAR_TEXTURE then

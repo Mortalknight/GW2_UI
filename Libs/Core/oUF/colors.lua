@@ -96,11 +96,6 @@ function oUF:CreateColor(r, g, b, a)
 end
 
 local colors = {
-	smooth = {
-		1, 0, 0,
-		1, 1, 0,
-		0, 1, 0
-	},
 	health = oUF:CreateColor(0.207, 0.392, 0.168), -- GW2 CHANGES: default green raidframes without calss icons
 	disconnected = oUF:CreateColor(0.3, 0.3, 0.3, 1), -- GW2_Changed
 	tapped = oUF:CreateColor(0.6, 0.6, 0.6),

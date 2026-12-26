@@ -23,7 +23,7 @@ local function PostUpdateHealth(self)
     end
 end
 
-local function PostUpdateHealthColor(self, unit, r, g, b, color, event)
+local function PostUpdateHealthColor(self, unit, _, event)
     local parent = self:GetParent()
 
     if parent.isForced then
@@ -84,7 +84,6 @@ local function Update_Healthbar(frame)
     health.colorClass = frame.useClassColor
     health.colorClassPet = frame.useClassColor
     health.colorDisconnected = true
-    health.showAbsorbBar = frame.showAbsorbBar
 
     local textureKey =  frame.healthBarTexture
     if textureKey == GW.DEFAULT_UNITFRAME_STATUSBAR_TEXTURE then

@@ -21,7 +21,7 @@ end
 local function UpdateRange(self, unit)
     local element = self.Fader
     local inRange
-    local isEligible = UnitIsConnected(unit) and UnitInParty(unit)
+    local isEligible = UnitIsConnected(unit) and UnitPlayerOrPetInParty(unit)
     if ns.isModern then element.RangeAlpha = nil end
     if(isEligible) then
         inRange = UnitInRange(unit)
@@ -133,8 +133,10 @@ local options = {
         enable = function(self)
             self:RegisterEvent("UNIT_IN_RANGE_UPDATE", Update)
             self:RegisterEvent("UNIT_CONNECTION", Update)
+            self:RegisterEvent("PARTY_MEMBER_ENABLE", Update)
+            self:RegisterEvent("PARTY_MEMBER_DISABLE", Update)
         end,
-        events = {"UNIT_IN_RANGE_UPDATE","UNIT_CONNECTION"},
+        events = {"UNIT_IN_RANGE_UPDATE","UNIT_CONNECTION","PARTY_MEMBER_ENABLE","PARTY_MEMBER_DISABLE"},
         disable = function(self)
             self.Fader.RangeAlpha = nil
             self.Fader.lastRangeAlpha = nil

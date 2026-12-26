@@ -634,12 +634,6 @@ local function UpdatePartyHealth(self)
     self.health:SetStatusBarColor((UnitIsConnected(self.gwUnit) and GW.Colors.UnitFrameReactionColors.Friendly or GW.Colors.UnitFrameDisconnected):GetRGB())
 end
 
-local function UpdatePartyHealthPrediction(self, event)
-    if event ~= "UNIT_HEALTH" and event ~= "UNIT_MAXHEALTH" and event ~= "UNIT_HEALTH_FREQUENT" then
-        UpdatePartyHealth(self)
-    end
-end
-
 local function UpdatePartyPower(self)
     self:UpdatePowerBar()
 end
@@ -685,6 +679,7 @@ local function SetupPartyAuras(frame, size)
 end
 
 local PARTY_STATUS_EVENTS = {"UNIT_PHASE", "UNIT_CONNECTION", "UNIT_THREAT_SITUATION_UPDATE", "INCOMING_RESURRECT_CHANGED", "PARTY_MEMBER_ENABLE", "PARTY_MEMBER_DISABLE", GW.isModern and "INCOMING_SUMMON_CHANGED" or nil}
+local PARTY_PREDICTION_EVENTS = {"UNIT_HEAL_PREDICTION", "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED"}
 local PARTY_PORTRAIT_EVENTS = {"UNIT_PORTRAIT_UPDATE", "UNIT_MODEL_CHANGED", "UNIT_PHASE", "UNIT_CONNECTION"}
 
 local function PartyFrameOnEnter(self)
@@ -710,7 +705,9 @@ local function StylePartyFrame(self, unit)
 
     self.Health = self.health
     self.Health.Override = UpdatePartyHealth
-    self.HealthPrediction = {Override = UpdatePartyHealthPrediction, UpdateSize = GW.NoOp}
+    for _, event in ipairs(PARTY_PREDICTION_EVENTS) do
+        self:RegisterEvent(event, UpdatePartyHealth)
+    end
     self.Power = self.powerbar
     self.Power.frequentUpdates = true
     self.Power.Override = UpdatePartyPower

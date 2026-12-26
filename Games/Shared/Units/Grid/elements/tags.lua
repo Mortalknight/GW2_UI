@@ -2,8 +2,8 @@
 local GW = select(2, ...)
 
 local stringtoboolean = {["true"] = true, ["false"] = false}
--- the classic and tbc clients send UNIT_HEALTH not on every change
-local HEALTH_EVENTS = (GW.Classic or GW.TBC) and "UNIT_HEALTH UNIT_HEALTH_FREQUENT" or "UNIT_HEALTH"
+-- UNIT_HEALTH does not come on every change
+local HEALTH_EVENTS = "UNIT_HEALTH UNIT_HEAL_PREDICTION" .. ((GW.Classic or GW.TBC) and " UNIT_HEALTH_FREQUENT" or "")
 
 local ICONS = {
     leader = "|TInterface/AddOns/GW2_UI/textures/party/icon-groupleader.png:0:0:0:-2:64:64:4:60:4:60|t",
