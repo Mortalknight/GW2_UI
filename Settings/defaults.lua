@@ -2161,6 +2161,9 @@ GW.globalDefault = {
             cooldownManager = {
                 enabled = true,
             },
+            clickBinding = {
+                enabled = true,
+            },
             damageMeter = {
                 enabled = true,
             },

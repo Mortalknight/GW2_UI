@@ -91,7 +91,9 @@ local function SkinSlots()
         local itemLink = unit and GetInventoryItemLink(unit, button:GetID())
         button.gwSetLink = itemLink
         if itemLink then
-            GW.SetItemLevel(button, GetInventoryItemQuality(unit, button:GetID()), itemLink)
+            local quality = GetInventoryItemQuality(unit, button:GetID())
+            GW.SetItemLevel(button, quality, itemLink)
+            GW.PaperDollEquipment.SetItemButtonQuality(button, quality)
             GW.ContinueOnItemLoad(Item:CreateFromItemLink(itemLink), function()
                 if button.gwSetLink ~= itemLink then return end
                 if button:IsVisible() and GW.settings.windows.character.itemInfo and GW.PaperDollEquipment.IsSetItem(itemLink) then

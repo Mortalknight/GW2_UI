@@ -19,11 +19,14 @@ addChange("13.2.0", {
     {GW.Enum.ChangelogType.feature, [=[Group and raid frames: an option for each grid shows the remaining time as a number on the debuff icons]=]},
     {GW.Enum.ChangelogType.feature, [=[Quest tracker: quest experience can be shown on Retail too]=]},
     {GW.Enum.ChangelogType.feature, [=[Quest tracker: slim progress bars, percent values stand next to the objective; can be turned off in the settings]=]},
+    {GW.Enum.ChangelogType.feature, [=[Talents: learned active spells can be dragged from the talent window to the action bars]=]},
     {GW.Enum.ChangelogType.change, [=[Quest tracker: new Mythic+ timer with a large time, small affixes, a bar with sections for +1, +2 and +3, and the time over the limit]=]},
     {GW.Enum.ChangelogType.change, [=[Quest tracker: quest titles and objectives have a stronger shadow and are easier to read on bright backgrounds]=]},
     {GW.Enum.ChangelogType.change, [=[Quest tracker: the delve icons always have their own row and no longer overlap the description]=]},
+    {GW.Enum.ChangelogType.change, [=[Click casting: the window and its help window have the GW2 look; can be turned off in the settings]=]},
     {GW.Enum.ChangelogType.bug, [=[Quest tracker: the quest item button no longer reaches into the next quest]=]},
     {GW.Enum.ChangelogType.bug, [=[Quest tracker: a scenario timer no longer overlaps the sections below it]=]},
+    {GW.Enum.ChangelogType.bug, [=[Damage meter: a collapsed window no longer blocks clicks on what is below it]=]},
 })
 
 addChange("13.1.0", {

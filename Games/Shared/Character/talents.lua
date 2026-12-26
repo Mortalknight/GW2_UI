@@ -39,6 +39,11 @@ local function talentBunnton_OnEnter(self)
     self.UpdateTooltip = talentBunnton_OnEnter
 end
 
+local function TalentButton_OnDragStart(self)
+    if InCombatLockdown() or not self.gwBarSpellID then return end
+    C_Spell.PickupSpell(C_Spell.GetSpellName(self.gwBarSpellID))
+end
+
 local function hookTalentButton(talentButton, container, row, index)
     local w = container:GetWidth()
     local h = container:GetHeight()
@@ -51,6 +56,8 @@ local function hookTalentButton(talentButton, container, row, index)
 
     talentButton:SetScript("OnEnter", talentBunnton_OnEnter)
     talentButton:SetScript("OnLeave", GameTooltip_Hide)
+    talentButton:RegisterForDrag("LeftButton")
+    talentButton:SetScript("OnDragStart", TalentButton_OnDragStart)
     talentButton:SetScript("OnClick", function(self, button)
         if button == "LeftButton" and openSpec == activeSpec then
             if IsModifiedClick("CHATLINK") then

@@ -1,6 +1,7 @@
 ---@class GW2
 local GW = select(2, ...)
 
+local STATUSBAR = "Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png"
 local WHITE = "Interface/AddOns/GW2_UI/textures/uistuff/white.png"
 local ARROW = "Interface/AddOns/GW2_UI/Textures/uistuff/arrowdown_down.png"
 local SEPARATOR = "Interface/AddOns/GW2_UI/textures/bag/bag-sep.png"
@@ -20,6 +21,14 @@ end
 local function HasAtlas(region, atlas)
     local current = region:GetAtlas()
     return GW.NotSecretValue(current) and current == atlas
+end
+
+local function HideBarBackground(bar)
+    ForEachTexture(bar, function(region)
+        if HasAtlas(region, BAR_BACKGROUND_ATLAS) then
+            region:SetAlpha(0)
+        end
+    end)
 end
 
 ---------- the category headers of the settings window ----------
@@ -68,6 +77,15 @@ local function SkinSettingItem(item)
         item.Highlight:SetAllPoints(icon)
     end
     GW.HandleIcon(icon, true)
+
+    local bar = item.Bar
+    if bar then
+        HideBarBackground(bar)
+        GW.AddStatusBarFrame(bar)
+        bar.FillTexture:SetTexture(STATUSBAR)
+        bar.FillTexture:SetTexCoord(0, 1, 0, 1)
+        bar.Name:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
+    end
 end
 
 local skinnedHeaders = {}
@@ -146,11 +164,7 @@ local function SkinBar(frame, bar)
         SkinIcon(frame.Icon, frame.Icon.Icon)
     end
 
-    ForEachTexture(bar, function(region)
-        if HasAtlas(region, BAR_BACKGROUND_ATLAS) then
-            region:SetAlpha(0)
-        end
-    end)
+    HideBarBackground(bar)
     if not frame.GwStatusBarBackground then
         frame.GwStatusBarBackground = CreateFrame("Frame", nil, frame, "GwStatusBarBackground")
         frame.GwStatusBarBackground:SetAllPoints(bar)
@@ -180,7 +194,7 @@ local ITEM_HOOKS = {
     end,
     RefreshIconBorder = function(item)
         if item.DebuffBorder then
-            item.DebuffBorder.Texture:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png")
+            item.DebuffBorder.Texture:SetTexture(STATUSBAR)
         end
     end,
 }

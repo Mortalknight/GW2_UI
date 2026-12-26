@@ -14,6 +14,7 @@
     <Script file="communities.lua"/>
     <Script file="battlefieldMap.lua"/>
     <Script file="cooldownManager.lua"/>
+    <Script file="clickBinding.lua"/>
     <Script file="playerChoice.lua"/>
     <Script file="pvpMatch.lua"/>
 </Ui>

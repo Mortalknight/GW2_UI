@@ -95,8 +95,7 @@ local function HandleSocialCard(card)
     end
 
     if card.DeclineButton then
-        card.DeclineButton:GwSkinButton(false, true)
-        card.DeclineButton:GwSkinNegativeButton()
+        card.DeclineButton:GwSkinButton(true)
     end
 end
 

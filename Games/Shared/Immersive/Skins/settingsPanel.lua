@@ -138,6 +138,8 @@ function GW.SkinStepSlider(stepper)
     slider:SetHeight(12)
     slider:GetThumbTexture():SetSize(16, 16)
     GW.AddSliderValueFill(slider)
+    stepper.MinText:SetPoint("TOP", slider, "BOTTOMLEFT", 0, -4)
+    stepper.MaxText:SetPoint("TOP", slider, "BOTTOMRIGHT", 0, -4)
 
     SkinArrowButton(stepper.Back, "left")
     SkinArrowButton(stepper.Forward, "right")

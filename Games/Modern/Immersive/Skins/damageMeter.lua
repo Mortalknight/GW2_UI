@@ -137,6 +137,7 @@ local function HandleHeader(window, header)
     if not window or not header then return end
 
     header:SetTexture("Interface/Addons/GW2_UI/textures/uistuff/periodic-bg.png")
+    header:SetTexCoord(0.2, 0.8, 0, 1)
     header:SetVertexColor(0, 0, 0, 0.45)
 end
 
@@ -229,6 +230,10 @@ local function SetMinimized(self, collapsed)
     end
 end
 
+local function UpdateHitRect(self)
+    self:SetHitRectInsets(0, 0, 0, self.isMinimized and self:GetHeight() - self.Header:GetHeight() or 0)
+end
+
 local function HandleMinimizeContainer(window, container)
     if not container or container.gwSkinned then return end
 
@@ -246,6 +251,10 @@ local function HandleMinimizeButton(window, button)
 
     SetMinimized(window, window.isMinimized)
     hooksecurefunc(window, "SetMinimized", SetMinimized)
+
+    UpdateHitRect(window)
+    hooksecurefunc(window, "SetMinimized", UpdateHitRect)
+    window:HookScript("OnSizeChanged", UpdateHitRect)
 
     button.gwSkinned = true
 end
