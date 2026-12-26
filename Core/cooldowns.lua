@@ -153,18 +153,15 @@ local function Cooldown_OnSizeChanged(self, width, force)
     end
 end
 
--- on modern start and duration can be secret, an engine binding writes the text there
-local countdownFormatter
-if GW.isModern then
-    -- same texts as GetTimeInfo without the second label
-    countdownFormatter = C_StringUtil.CreateNumericRuleFormatter()
-    countdownFormatter:SetBreakpoints({
-        {threshold = 0, format = "%d", step = 1, rounding = Enum.NumericRuleFormatRounding.Down},
-        {threshold = 60, format = "%.0fm", components = {{div = 60, step = 1, rounding = Enum.NumericRuleFormatRounding.Nearest}}},
-        {threshold = 3600, format = "%.0fh", components = {{div = 3600, step = 1, rounding = Enum.NumericRuleFormatRounding.Nearest}}},
-        {threshold = 86400, format = "%.0fd", components = {{div = 86400, step = 1, rounding = Enum.NumericRuleFormatRounding.Nearest}}},
-    })
-end
+-- same texts as GetTimeInfo without the second label
+local countdownFormatter = C_StringUtil.CreateNumericRuleFormatter()
+countdownFormatter:SetBreakpoints({
+    {threshold = 0, format = "%d", step = 1, rounding = Enum.NumericRuleFormatRounding.Down},
+    {threshold = 60, format = "%.0fm", components = {{div = 60, step = 1, rounding = Enum.NumericRuleFormatRounding.Nearest}}},
+    {threshold = 3600, format = "%.0fh", components = {{div = 3600, step = 1, rounding = Enum.NumericRuleFormatRounding.Nearest}}},
+    {threshold = 86400, format = "%.0fd", components = {{div = 86400, step = 1, rounding = Enum.NumericRuleFormatRounding.Nearest}}},
+})
+GW.CountdownFormatter = countdownFormatter
 
 local function CreateCooldownTimer(parent)
     local timer = CreateFrame("Frame", nil, parent)
@@ -182,7 +179,8 @@ local function CreateCooldownTimer(parent)
     timer.hideBlizzard = true
     ToggleBlizzardCooldownText(parent, timer)
 
-    if countdownFormatter then
+    -- on modern start and duration can be secret, an engine binding writes the text there
+    if GW.isModern then
         timer.duration = C_DurationUtil.CreateDuration()
         timer.binding = C_DurationUtil.CreateDurationTextBinding()
         timer.binding:SetFontString(text)

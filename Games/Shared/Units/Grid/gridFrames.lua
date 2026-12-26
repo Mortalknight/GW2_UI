@@ -82,6 +82,7 @@ function GW.UpdateGridFrame(frame, profile, options)
     frame.showBuffs = settings.showBuffs
     frame.buffSize = settings.buffSize
     frame.debuffSize = settings.debuffSize
+    frame.showDebuffDuration = settings.showDebuffDuration
     frame.showAuraTooltipInCombat = settings.auraTooltipInCombat
     frame.missingAuras = options.missingAuras and GetMissingAuras() or nil
     frame.showAbsorbBar = settings.showAbsorbBar

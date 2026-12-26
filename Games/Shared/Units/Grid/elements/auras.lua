@@ -107,6 +107,10 @@ local function SetAuraPosition(element, _, to)
     end
 end
 
+function GW.SetIconDurationFont(fontString, iconSize)
+    fontString:SetFont(UNIT_NAME_FONT, GW.RoundInt(iconSize * 0.65), "OUTLINE")
+end
+
 local function Construct_AuraIcon(self, button)
     button.Count:ClearAllPoints()
     button.Count:SetPoint("TOPLEFT")
@@ -114,6 +118,15 @@ local function Construct_AuraIcon(self, button)
     button.Count:SetFont(UNIT_NAME_FONT, 11, "OUTLINE")
     button.Count:SetTextColor(1, 1, 1)
     button.Count:SetJustifyH("CENTER")
+
+    button.gwDuration = C_DurationUtil.CreateDuration()
+    button.gwDurationText = button.Count:GetParent():CreateFontString(nil, "OVERLAY")
+    button.gwDurationText:SetPoint("CENTER", 1, 0)
+    GW.SetIconDurationFont(button.gwDurationText, 16)
+    button.gwDurationBinding = C_DurationUtil.CreateDurationTextBinding()
+    button.gwDurationBinding:SetFontString(button.gwDurationText)
+    button.gwDurationBinding:SetFormatter(GW.CountdownFormatter)
+    button.gwDurationBinding:SetExpiredText("")
 
     button.Stealable:SetTexture()
     button.Overlay:SetTexture()
@@ -140,6 +153,23 @@ local function Construct_AuraIcon(self, button)
     button.gwDispelBorder = GW.CreateDispelFrameBorder(button, self:GetParent())
 end
 GW.Construct_AuraIcon = Construct_AuraIcon
+
+local function UpdateDurationText(button, data, enabled)
+    -- the time takes the middle of the icon
+    button.Count:SetJustifyH(enabled and "RIGHT" or "CENTER")
+    button.Count:SetJustifyV(enabled and "BOTTOM" or "MIDDLE")
+    button.Count:SetPoint("BOTTOMRIGHT", enabled and 2 or 0, enabled and -2 or 0)
+
+    if enabled and data.duration > 0 then
+        GW.SetIconDurationFont(button.gwDurationText, button.gwAuraSize)
+        button.gwDuration:SetTimeFromEnd(data.expirationTime, data.duration)
+        button.gwDurationBinding:SetDuration(button.gwDuration)
+        button.gwDurationBinding:Enable()
+    else
+        button.gwDurationBinding:Disable()
+        button.gwDurationText:SetText("")
+    end
+end
 
 -- a button that changes size needs the whole row laid out again
 local function QueueReposition(self)
@@ -201,6 +231,8 @@ local function PostUpdateButton(self, button, unit, data, position)
         end
         button.backdrop:Show()
     end
+
+    UpdateDurationText(button, data, data.isHarmfulAura and parent.showDebuffDuration)
 
     -- aura tooltips
     if parent.showAuraTooltipInCombat == "NEVER" then
@@ -876,6 +908,7 @@ local function Construct_GridAuraContainers(frame, unit)
         pandemicEnabled = function() return frame.pandemicHighlight end,
         dispelIconEnabled = function() return frame.showDispelIcon end,
         dispelBorderEnabled = function() return frame.showDispelBorder end,
+        iconDurationEnabled = function() return frame.showDebuffDuration end,
         tooltipAnchor = { "ANCHOR_BOTTOMLEFT", -5, -5 },
         anchorPoint = "BOTTOMRIGHT",
         growLeft = true,

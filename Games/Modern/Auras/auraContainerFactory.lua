@@ -10,6 +10,7 @@ local GW = select(2, ...)
 --     parent = frame,                        -- default UIParent
 --     cancelButtons = "RightButtonUp, RightButtonDown", -- nil = no right-click cancel
 --     tooltipAnchor = { "ANCHOR_BOTTOMLEFT", -5, -5 },
+--     iconDurationEnabled = function() end,  -- the remaining time on the debuff icons
 --     dispelBorderEnabled = function() end,  -- "OFF"/"ALL"/"DISPELLABLE": outlines the parent in the dispel color
 --     refreshEvents = { "UNIT_PET" },        -- events that trigger UpdateAllAuras
 --     refreshUnit = "player",                -- unit for RegisterUnitEvent (nil = regular events)
@@ -319,6 +320,24 @@ local function ApplyAuraOptionRegions(button)
         end
     end
 
+    local iconDuration = button.gwIconDuration
+    if iconDuration then
+        local enabled = button.gwIconDurationEnabled()
+        if (button.gwIconDurationRegistered or false) ~= enabled then
+            if enabled then
+                button:SetDurationText(iconDuration, { textFormatter = GW.CountdownFormatter })
+            else
+                button:ClearDurationText()
+                iconDuration:SetText("")
+            end
+            -- the time takes the middle of the icon
+            local stacks = button.status.stacks
+            stacks:SetJustifyH(enabled and "RIGHT" or "CENTER")
+            stacks:SetPoint("BOTTOMRIGHT", button.status.icon, "BOTTOMRIGHT", enabled and 2 or 10, enabled and -2 or 0)
+            button.gwIconDurationRegistered = enabled
+        end
+    end
+
     local dispelBorder = button.gwDispelBorder
     if dispelBorder then
         if button.gwDispelBorderEnabled() then
@@ -432,6 +451,9 @@ end
 -- the size is recorded on success, so unchanged layout passes skip it
 local function SetAuraButtonSize(button, size, textPad)
     button.gwVisual:SetSize(size, size)
+    if button.gwIconDuration then
+        GW.SetIconDurationFont(button.gwIconDuration, size)
+    end
     button:SetSize(size, size + textPad)
     button.gwAppliedSize = size
     button.gwAppliedTextPad = textPad
@@ -545,6 +567,13 @@ local function BuildAuraButton(button, container, group)
     button:SetApplicationCount(status.stacks)
 
     local cfg = container.gwConfig
+    if cfg.iconDurationEnabled and group.isDebuff then
+        button.gwIconDuration = status:CreateFontString(nil, "OVERLAY")
+        button.gwIconDuration:SetPoint("CENTER", status.icon, "CENTER", 1, 0)
+        GW.SetIconDurationFont(button.gwIconDuration, group.size)
+        button.gwIconDurationEnabled = cfg.iconDurationEnabled
+        ApplyAuraOptionRegions(button)
+    end
     -- prefix match, advanced branches ("HELPFUL|CANCELABLE|...") are cancelable too
     if cfg.cancelButtons and group.filter and group.filter:sub(1, 7) == "HELPFUL" then
         button:SetCancelAuraButtons(cfg.cancelButtons)
