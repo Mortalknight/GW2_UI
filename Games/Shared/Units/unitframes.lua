@@ -35,7 +35,7 @@ local function GetDefaultTextBlocks(unit, line)
     elseif unit == "arena" and line == "nameText" then
         -- like the arena frames showed it: the faction in battlegrounds, the spec in the arena
         return {{k = "factionIcon", onlyBattleground = true}, {k = "roleIcon"}, {k = "name"}, {k = "arenaspec", dash = true}}
-    elseif unit == "party" and line == "nameText" then
+    elseif (unit == "party" or unit == "target" or unit == "focus") and line == "nameText" then
         return {{k = "leaderIcon"}, {k = "roleIcon"}, {k = "name"}}
     elseif unit == "party" and line == "levelText" then
         return {{k = "level"}}

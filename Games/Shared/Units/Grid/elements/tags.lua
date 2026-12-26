@@ -160,6 +160,7 @@ local function Create_Tags()
         end
     end)
 
+    GW.oUF.Tags.SharedEvents.PLAYER_ROLES_ASSIGNED = true
     AddTag("GW2_Grid:roleIcon", "PARTY_LEADER_CHANGED UNIT_NAME_UPDATE PLAYER_ROLES_ASSIGNED GROUP_ROSTER_UPDATE" ,function(unit, realUnit, ...)
         local setting = stringtoboolean[...]
         if not setting then return "" end

@@ -24,6 +24,7 @@ addChange("13.2.0", {
     {GW.Enum.ChangelogType.change, [=[Quest tracker: quest titles and objectives have a stronger shadow and are easier to read on bright backgrounds]=]},
     {GW.Enum.ChangelogType.change, [=[Quest tracker: the delve icons always have their own row and no longer overlap the description]=]},
     {GW.Enum.ChangelogType.change, [=[Click casting: the window and its help window have the GW2 look; can be turned off in the settings]=]},
+    {GW.Enum.ChangelogType.change, [=[Target and focus frame: the group role icon shows in front of the name; can be removed in the text designer]=]},
     {GW.Enum.ChangelogType.bug, [=[Quest tracker: the quest item button no longer reaches into the next quest]=]},
     {GW.Enum.ChangelogType.bug, [=[Quest tracker: a scenario timer no longer overlaps the sections below it]=]},
     {GW.Enum.ChangelogType.bug, [=[Damage meter: a collapsed window no longer blocks clicks on what is below it]=]},
