@@ -224,6 +224,7 @@ local function LoadPlayerPanel()
     classpower:AddGroupHeader(L["Design Texts"])
     classpower:AddOptionTagDesigner(L["Design Texts"], L["Build the texts of the class power bars from blocks."], {target = GW.GetClassPowerTextTarget(), dependence = {["classpower.enabled"] = true}})
 
+    powerBar:AddOption(L["Show spell cost"], L["Darkens the part of the power bar and the player frame power bar that the current cast will cost."], {getterSetter = "powerBar.showSpellCost"})
     powerBar:AddOption(L["Energy/Mana Ticker"], nil, {getterSetter = "unitframes.player.energyManaTick", callback = GW.Update5SrHot,  dependence = {["powerBar.enabled"] = true}, hidden = GW.Retail or GW.Mists})
     powerBar:AddOption(L["5 second rule: display remaining time"], nil, {getterSetter = "unitframes.player.fiveSecondRuleTimer", callback = GW.Update5SrHot,  dependence = {["powerBar.enabled"] = true, ["unitframes.player.energyManaTick"] = true}, hidden = GW.Retail or GW.Mists})
     powerBar:AddOption(L["Show Energy/Mana Ticker only in combat"], nil, {getterSetter = "unitframes.player.energyManaTickHideOutOfCombat", callback = GW.Update5SrHot,  dependence = {["powerBar.enabled"] = true, ["unitframes.player.energyManaTick"] = true}, hidden = GW.Retail or GW.Mists})

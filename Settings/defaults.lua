@@ -265,6 +265,7 @@ GW.globalDefault = {
         powerBar = {
             enabled = true,
             powerText = false,
+            showSpellCost = true,
             textOffset = {
                 x = 0,
                 y = 0,

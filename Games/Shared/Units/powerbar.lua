@@ -393,6 +393,59 @@ function GwPlayerPowerBarMixin:UpdatePowerData(forcePowerType, powerToken)
     end
 end
 
+local function GetSpellCost(spellID, powerType)
+    local costs = C_Spell.GetSpellPowerCost(spellID) or {}
+    for _, info in ipairs(costs) do
+        if info.type == powerType and (#costs == 1 or info.requiredAuraID == 0 or info.hasRequiredAura) then
+            return info.cost
+        end
+    end
+    return 0
+end
+
+local function CostBarOnEvent(self, event, _, _, spellID)
+    local bar = self:GetParent()
+    local cost = event == "UNIT_SPELLCAST_START" and GW.settings.powerBar.showSpellCost and GetSpellCost(spellID, bar.powerType) or 0
+    self:SetWidth(bar:GetWidth())
+    self:SetMinMaxValues(0, bar.powerMax)
+    self:SetValue(cost)
+    self.edge:SetShown(cost > 0)
+end
+
+-- the dark part at the end of the fill, what the current cast will cost
+function GwPlayerPowerBarMixin:CreateCostBar()
+    local costBar = CreateFrame("StatusBar", nil, self)
+    costBar:SetStatusBarTexture("Interface/Buttons/WHITE8X8")
+    costBar:SetStatusBarColor(GW.Colors.PowerCost:GetRGBA())
+    costBar:SetReverseFill(true)
+    costBar:SetMinMaxValues(0, 1)
+    costBar:SetValue(0)
+    if GW.isModern then
+        costBar:SetPoint("TOPRIGHT", self:GetStatusBarTexture())
+        costBar:SetPoint("BOTTOMRIGHT", self:GetStatusBarTexture())
+    else
+        -- the fill texture of the animated bars grows in steps
+        hooksecurefunc(self, "SetFillAmount", function()
+            local offset = self:GetWidth() * self:GetFillAmount()
+            costBar:SetPoint("TOPRIGHT", self, "TOPLEFT", offset, 0)
+            costBar:SetPoint("BOTTOMRIGHT", self, "BOTTOMLEFT", offset, 0)
+        end)
+    end
+
+    costBar.edge = costBar:CreateTexture(nil, "OVERLAY")
+    costBar.edge:SetColorTexture(GW.Colors.PowerCostEdge:GetRGBA())
+    costBar.edge:SetWidth(1)
+    costBar.edge:SetPoint("TOPLEFT", costBar:GetStatusBarTexture())
+    costBar.edge:SetPoint("BOTTOMLEFT", costBar:GetStatusBarTexture())
+    costBar.edge:Hide()
+
+    self.label:SetParent(costBar)
+
+    costBar:SetScript("OnEvent", CostBarOnEvent)
+    costBar:RegisterUnitEvent("UNIT_SPELLCAST_START", "player")
+    costBar:RegisterUnitEvent("UNIT_SPELLCAST_STOP", "player")
+end
+
 local function OnEvent(self, event, unit)
     if (event == "UNIT_POWER_FREQUENT" or event == "UNIT_MAXPOWER") and unit == "player" then
         self:UpdatePowerData()
@@ -532,6 +585,7 @@ end
 
 local function LoadPowerBar()
     local playerPowerBar = CreatePowerBar("GwPlayerPowerBar")
+    playerPowerBar:CreateCostBar()
 
     GW.RegisterMovableFrame(playerPowerBar, DISPLAY_POWER_BARS, "powerBar", "Unitframe,Power", nil, {GW.MoverOption.Scale}, true)
 

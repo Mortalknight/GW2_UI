@@ -67,6 +67,8 @@ GW.Colors.DebuffColors.Stealable = CreateColor(0.93, 0.91, 0.55)
 GW.Colors.Fallback = CreateColor(0, 0, 0, 1)
 GW.Colors.FallbackWhite = CreateColor(1, 1, 1, 1)
 GW.Colors.Transparent = CreateColor(0, 0, 0, 0)
+GW.Colors.PowerCost = CreateColor(0, 0, 0, 0.55)
+GW.Colors.PowerCostEdge = CreateColor(1, 1, 1, 0.6)
 
 -- the colors our skins share, so every window looks the same
 GW.Colors.SkinColors = {

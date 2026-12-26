@@ -101,6 +101,7 @@ local function LoadPlayerFrame()
     end
 
     frame.powerbar.label:SetJustifyH("LEFT")
+    frame.powerbar:CreateCostBar()
 
     RegisterMovableFrame(frame, PLAYER, "unitframes.player",  "Unitframe")
 

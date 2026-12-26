@@ -15,6 +15,7 @@ AddChange(string addonVersion, table changeList)
 
 addChange("13.2.0", {
     {GW.Enum.ChangelogType.feature, [=[Experience bar: a bright section shows the experience of your completed quests and glows when turning them in is enough for the next level; the tooltip also shows the experience per hour and the time to the next level]=]},
+    {GW.Enum.ChangelogType.feature, [=[Power bar and player frame: the cost of the current cast is shown as a dark part at the end of the bar; can be turned off in the settings]=]},
     {GW.Enum.ChangelogType.feature, [=[Quest tracker: quest experience can be shown on Retail too]=]},
     {GW.Enum.ChangelogType.feature, [=[Quest tracker: slim progress bars, percent values stand next to the objective; can be turned off in the settings]=]},
     {GW.Enum.ChangelogType.change, [=[Quest tracker: new Mythic+ timer with a large time, small affixes, a bar with sections for +1, +2 and +3, and the time over the limit]=]},
