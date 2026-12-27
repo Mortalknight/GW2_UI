@@ -398,7 +398,7 @@ local function GetTodaysHoliday()
     local offset = (today.year - shown.year) * 12 + today.month - shown.month
     for i = 1, C_Calendar.GetNumDayEvents(offset, today.monthDay) do
         local event = C_Calendar.GetDayEvent(offset, today.monthDay, i)
-        if event.calendarType == "HOLIDAY" and HOLIDAY_DECOR[event.eventID] then
+        if GW.NotSecretValue(event.calendarType) and event.calendarType == "HOLIDAY" and HOLIDAY_DECOR[event.eventID] then
             return event
         end
     end

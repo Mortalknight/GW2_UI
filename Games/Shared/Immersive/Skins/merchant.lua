@@ -140,6 +140,7 @@ local function SkinBuyback()
     local button = MerchantBuyBackItemItemButton
     button:GwStripTextures()
     GW.HandleItemButtonCrop(button)
+    button:GwStyleButton()
     local frameSize = button:GetWidth() > 40 and 2 or 1
     local frame = CreateFrame("Frame", nil, button, "GwActionButtonBackdropTmpl")
     frame:SetPoint("TOPLEFT", -frameSize, frameSize)

@@ -13,6 +13,9 @@ end
 
 -- what was sent, across sessions; secure commands are not kept, the name in front of a message neither
 local function RememberLine(editBox, line)
+    if GW.IsSecretValue(line) then
+        return
+    end
     local text = line and strtrim(line)
     if not text or text == "" then
         return

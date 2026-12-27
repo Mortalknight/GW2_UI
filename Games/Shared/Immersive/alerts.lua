@@ -866,7 +866,7 @@ local function GetGuildInvites()
         local monthOffset = info.month - date.month
         for i = 1, C_Calendar.GetNumDayEvents(monthOffset, info.monthDay) do
             local event = C_Calendar.GetDayEvent(monthOffset, info.monthDay, i)
-            if event.inviteStatus == CALENDAR_INVITESTATUS_NOT_SIGNEDUP and not guildInviteCache[info.eventID] then
+            if GW.NotSecretValue(event.inviteStatus) and event.inviteStatus == CALENDAR_INVITESTATUS_NOT_SIGNEDUP and not guildInviteCache[info.eventID] then
                 numGuildInvites = numGuildInvites + 1
                 guildInviteCache[info.eventID] = true
             end
