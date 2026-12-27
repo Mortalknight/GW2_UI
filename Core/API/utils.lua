@@ -1509,7 +1509,7 @@ local function AddMenuSliderDescription(rootDescription, config)
     local frameElement = rootDescription:CreateTemplate(config.template or "GwDropdownSliderValueMenuTemplate")
     frameElement:SetCanSelect(false)
     frameElement:SetSelectionIgnored()
-    frameElement:AddInitializer(function(frame)
+    frameElement:AddInitializer(function(frame, _, menu)
         if frame.title then
             frame.title:SetText("")
         end
@@ -1532,6 +1532,11 @@ local function AddMenuSliderDescription(rootDescription, config)
         frame.valueText:SetText(slider:GetValue())
 
         slider:SetScript("OnValueChanged", function(self, value)
+            -- the value can resize the window the menu hangs on, the slider must not move under the mouse
+            local left, top = menu:GetLeft(), menu:GetTop()
+            menu:ClearAllPoints()
+            menu:SetPoint("TOPLEFT", UIParent, "BOTTOMLEFT", left, top)
+
             local normalizedValue = config.setValue(value)
             if normalizedValue ~= value then
                 self:SetValue(normalizedValue)

@@ -13,6 +13,10 @@ AddChange(string addonVersion, table changeList)
   }
 ]]
 
+addChange("13.2.1", {
+    {GW.Enum.ChangelogType.bug, [=[Bags and bank: the settings menu stays in place while a size slider is dragged, the bank window no longer shrinks to nothing; a broken bank window is repaired at login]=]},
+})
+
 addChange("13.2.0", {
     {GW.Enum.ChangelogType.feature, [=[Experience bar: a bright section shows the experience of your completed quests and glows when turning them in is enough for the next level; the tooltip also shows the experience per hour and the time to the next level]=]},
     {GW.Enum.ChangelogType.feature, [=[Power bar and player frame: the cost of the current cast is shown as a dark part at the end of the bar; can be turned off in the settings]=]},
