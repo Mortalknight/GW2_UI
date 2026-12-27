@@ -413,6 +413,7 @@ local function updateMainBar()
     mainBar.gwMover:SetClampRectInsets(0, 0, 0, -mainBar.gw_HudMinBottom)
 
     GW.AddUpdateCB(actionBar_OnUpdate, mainBar, 1 / 60)
+    GW.MixinHideDuringPet(mainBar)
 
     -- disable default main action bar behaviors
     MainActionBar:SetMovable(1)

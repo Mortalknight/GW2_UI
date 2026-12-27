@@ -2,7 +2,7 @@
 ..\FrameXML\UI.xsd">
 
     <Button name="GwBagHeaderTemplate" registerForClicks="LeftButtonUp,RightButtonUp" framelevel="50" virtual="true">
-        <Size y="32"></Size>
+        <Size y="22"></Size>
         <Anchors>
             <Anchor point="TOPLEFT" />
             <Anchor point="TOPRIGHT" />
@@ -18,22 +18,22 @@
             </Layer>
             <Layer textureSubLevel="2">
                 <Texture parentKey="icon" file="Interface/AddOns/GW2_UI/Textures/uistuff/arrowdown_down.png">
-                    <Size x="28" y="28"></Size>
+                    <Size x="22" y="22"></Size>
                     <Anchors>
                         <Anchor point="TOPLEFT"></Anchor>
                     </Anchors>
                 </Texture>
                 <Texture parentKey="icon2" file="Interface/AddOns/GW2_UI/Textures/uistuff/arrowdown_down.png" rotation="90">
-                    <Size x="28" y="28"></Size>
+                    <Size x="22" y="22"></Size>
                     <Anchors>
                         <Anchor point="TOPLEFT"></Anchor>
                     </Anchors>
                 </Texture>
                 <FontString parentKey="nameString" text="Name Could not be loaded" justifyV="MIDDLE" justifyH="LEFT">
                     <Anchors>
-                        <Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="28" y="-5" />
+                        <Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="24" y="0" />
                     </Anchors>
-                    <Size x="300" y="24" />
+                    <Size x="300" y="22" />
                 </FontString>
             </Layer>
         </Layers>

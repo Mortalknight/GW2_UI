@@ -69,7 +69,8 @@ local function LayoutItems(f)
     local sep = settings.separateBags
     local itemOffX = settings.itemSize + settings.itemSpacingX
     local itemOffY = settings.itemSize + settings.itemSpacingY
-    local col, row = 0, sep and 1 or 0
+    local headerRows = inv.headerRows(settings.itemSize, settings.itemSpacingY)
+    local col, row = 0, sep and headerRows or 0
     local first, last, step = 1, NUM_TABS, 1
     if settings.reverseSort then
         first, last, step = last, first, -1
@@ -86,8 +87,8 @@ local function LayoutItems(f)
         if sep then
             header:Show()
             header:ClearAllPoints()
-            header:SetPoint("TOPLEFT", itemFrame, "TOPLEFT", 0, (-row + 1) * itemOffY)
-            header:SetPoint("TOPRIGHT", itemFrame, "TOPRIGHT", 0, (-row + 1) * itemOffY)
+            header:SetPoint("TOPLEFT", itemFrame, "TOPLEFT", 0, (-row + headerRows) * itemOffY)
+            header:SetPoint("TOPRIGHT", itemFrame, "TOPRIGHT", 0, (-row + headerRows) * itemOffY)
         else
             header:Hide()
         end
@@ -106,10 +107,10 @@ local function LayoutItems(f)
         if sep and hasContent then
             f.gw_bank_headers = f.gw_bank_headers + 1
             if col ~= 0 then
-                row = row + 2
+                row = row + 1 + headerRows
                 col = 0
             else
-                row = row + 1
+                row = row + headerRows
             end
         end
     end

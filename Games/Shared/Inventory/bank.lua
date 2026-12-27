@@ -36,7 +36,6 @@ local function layoutBankItems(f)
     local col = 0
     local rev = GW.settings.bags.bank.reverseSort
     local sep = GW.settings.bags.bank.separateBags
-    local row = sep and 1 or 0
 
     if not GW.settings.bags.bank.itemSize or not GW.settings.bags.bank.itemSpacingX or not GW.settings.bags.bank.itemSpacingY then
         -- acedb can have the profile defaults detached (logout, profile operations)
@@ -44,6 +43,8 @@ local function layoutBankItems(f)
     end
     local item_off_x = GW.settings.bags.bank.itemSize + GW.settings.bags.bank.itemSpacingX
     local item_off_y = GW.settings.bags.bank.itemSize + GW.settings.bags.bank.itemSpacingY
+    local header_rows = inv.headerRows(GW.settings.bags.bank.itemSize, GW.settings.bags.bank.itemSpacingY)
+    local row = sep and header_rows or 0
 
     local iS = NUM_BAG_SLOTS
     local iE = NUM_BAG_SLOTS + NUM_BANKBAGSLOTS
@@ -72,8 +73,8 @@ local function layoutBankItems(f)
         if sep then
             header:Show()
             header:ClearAllPoints()
-            header:SetPoint("TOPLEFT", f, "TOPLEFT", 0, (-row + 1) * item_off_y)
-            header:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, (-row + 1) * item_off_y)
+            header:SetPoint("TOPLEFT", f, "TOPLEFT", 0, (-row + header_rows) * item_off_y)
+            header:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, (-row + header_rows) * item_off_y)
         else
             header:Hide()
         end
@@ -92,10 +93,10 @@ local function layoutBankItems(f)
             -- close the section under its header: the next header starts on a fresh row
             if sep and (bag_id == BANK_CONTAINER or itemID) then
                 if col ~= 0 then
-                    row = row + 2
+                    row = row + 1 + header_rows
                     col = 0
                 else
-                    row = row + 1
+                    row = row + header_rows
                 end
             end
         end

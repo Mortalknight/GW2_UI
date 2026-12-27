@@ -13,6 +13,11 @@ AddChange(string addonVersion, table changeList)
   }
 ]]
 
+addChange("13.3.0", {
+    {GW.Enum.ChangelogType.feature, [=[Bag: a grouped view shows the items by type, with up to three groups side by side]=]},
+    {GW.Enum.ChangelogType.bug, [=[Action bars: the main bar hides during pet battles again and no longer covers the pet abilities]=]},
+})
+
 addChange("13.2.1", {
     {GW.Enum.ChangelogType.feature, [=[Experience bar: an option counts only the completed quests you are tracking]=]},
     {GW.Enum.ChangelogType.feature, [=[Damage meter: an option puts the title bar at the bottom, the list opens upwards]=]},

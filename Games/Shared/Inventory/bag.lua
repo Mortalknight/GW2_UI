@@ -36,6 +36,26 @@ if HAS_KEYRING then
     BAG_SECTIONS[#BAG_SECTIONS + 1] = {id = KEYRING_CONTAINER, header = KEYRING_HEADER, isKeyring = true}
 end
 
+-- the grouped view: fixed groups in display order, the free slots are the last one
+local GROUP_NAMES = {L["Equipment Sets"], BAG_FILTER_EQUIPMENT, AMMOSLOT, BAG_FILTER_CONSUMABLES, BAG_FILTER_PROFESSION_GOODS or _G.BAG_FILTER_TRADE_GOODS,
+    QUESTS_LABEL, OTHER, BAG_FILTER_JUNK, L["Free Slots"]}
+local SET_GROUP, QUEST_GROUP, OTHER_GROUP, JUNK_GROUP, FREE_GROUP = 1, 6, 7, 8, 9
+local CLASS_GROUPS = {
+    [Enum.ItemClass.Weapon] = 2,
+    [Enum.ItemClass.Armor] = 2,
+    [Enum.ItemClass.Projectile] = 3,
+    [Enum.ItemClass.Quiver] = 2,
+    [Enum.ItemClass.Profession] = 2,
+    [Enum.ItemClass.Consumable] = 4,
+    [Enum.ItemClass.ItemEnhancement] = 4,
+    [Enum.ItemClass.Glyph] = 4,
+    [Enum.ItemClass.Tradegoods] = 5,
+    [Enum.ItemClass.Reagent] = 5,
+    [Enum.ItemClass.Gem] = 5,
+    [Enum.ItemClass.Questitem] = QUEST_GROUP,
+}
+local collapsedGroups = {}
+
 -- whether a container id belongs to this bag frame
 local function isOwnBagID(id)
     return (id >= BACKPACK_CONTAINER and id <= LAST_HELD_BAG) or (HAS_KEYRING and id == KEYRING_CONTAINER)
@@ -225,9 +245,18 @@ local function getEmptySlot(f, key)
     return slot
 end
 
+local function setupEmptySlot(f, key, fromBag, toBag, skipClassBags)
+    local slot = getEmptySlot(f, key)
+    slot.gwFromBag, slot.gwToBag, slot.gwSkipClassBags = fromBag, toBag, skipClassBags
+    slot:SetSize(GW.settings.bags.bag.itemSize, GW.settings.bags.bag.itemSize)
+    slot.count:SetText(countFreeSlots(fromBag, toBag, skipClassBags))
+    slot:Show()
+    return slot
+end
+
 -- closes a section with half a slot of air as separation, returns the new flow position
 local function placeEmptySlot(f, key, fromBag, toBag, col, row, max_col, item_off_x, item_off_y, skipClassBags)
-    local slot = getEmptySlot(f, key)
+    local slot = setupEmptySlot(f, key, fromBag, toBag, skipClassBags)
     local gapX = item_off_x * 0.5
     if col >= max_col then
         col = 0
@@ -235,12 +264,8 @@ local function placeEmptySlot(f, key, fromBag, toBag, col, row, max_col, item_of
         gapX = 0
     end
 
-    slot.gwFromBag, slot.gwToBag, slot.gwSkipClassBags = fromBag, toBag, skipClassBags
-    slot:SetSize(GW.settings.bags.bag.itemSize, GW.settings.bags.bag.itemSize)
     slot:ClearAllPoints()
     slot:SetPoint("TOPLEFT", f, "TOPLEFT", col * item_off_x + gapX, -row * item_off_y)
-    slot.count:SetText(countFreeSlots(fromBag, toBag, skipClassBags))
-    slot:Show()
 
     col = col + 1
     if col >= max_col then
@@ -257,6 +282,141 @@ local function closeRow(col, row, gap)
         row = row + 1
     end
     return col, row + (gap or 0)
+end
+
+local function getItemGroup(bagID, button)
+    if button.gw_slotQuality == Enum.ItemQuality.Poor and not button.gw_slotNoValue then
+        return JUNK_GROUP
+    end
+    local slotID = button:GetID()
+    if GW.GetEquipmentSetIcon(bagID, slotID) then
+        return SET_GROUP
+    end
+    local questInfo = C_Container.GetContainerItemQuestInfo(bagID, slotID)
+    if questInfo and (questInfo.questID or questInfo.isQuestItem) then
+        return QUEST_GROUP
+    end
+    return CLASS_GROUPS[select(6, C_Item.GetItemInfoInstant(button.gw_slotItemID))] or OTHER_GROUP
+end
+
+-- puts up to three groups side by side, always as many as need the least height per group
+local function planGroups(groups, max_col, headerRows)
+    local plan = {cols = max_col, planned = {}}
+    local shown = {}
+    for id = 1, FREE_GROUP do
+        if #groups[id] > 0 then
+            shown[#shown + 1] = id
+            plan.planned[id] = true
+        end
+    end
+
+    local first = 1
+    while first <= #shown do
+        local best
+        for num = 1, math.min(3, #shown - first + 1) do
+            local cols = math.floor(max_col - (num - 1) * 0.5)
+            for rows = 1, num > 1 and 4 or math.huge do
+                local line = {spare = cols, height = (rows + headerRows) / num}
+                for i = 1, num do
+                    local id = shown[first + i - 1]
+                    local count = #groups[id]
+                    local width = math.min(max_col, math.max(3, math.ceil(count / rows)))
+                    line[i] = {id = id, count = count, width = width}
+                    line.spare = line.spare - width
+                end
+                if line.spare >= 0 then
+                    if not best or line.height <= best.height then
+                        best = line
+                    end
+                    break
+                end
+            end
+        end
+
+        for _ = 1, best.spare do
+            local fullest = best[1]
+            for _, group in ipairs(best) do
+                if group.count / group.width > fullest.count / fullest.width then
+                    fullest = group
+                end
+            end
+            fullest.width = fullest.width + 1
+        end
+        plan[#plan + 1] = best
+        first = first + #best
+    end
+    return plan
+end
+
+local function layoutGroupedItems(f, max_col, item_off_x, item_off_y)
+    local parent = f:GetParent()
+    local settings = GW.settings.bags.bag
+    local groups = {}
+    for id = 1, FREE_GROUP do
+        groups[id] = {}
+    end
+
+    local numSections = #BAG_SECTIONS
+    for n = 1, numSections do
+        local section = BAG_SECTIONS[settings.reverseSort and (numSections - n + 1) or n]
+        local cf = f.Containers[section.id]
+        parent["bagHeader" .. section.header]:Hide()
+        cf:Show()
+        for i = cf.gw_num_slots, 1, -1 do
+            local button = cf.gw_items[i]
+            if button.gw_slotItemID then
+                tinsert(groups[getItemGroup(section.id, button)], button)
+            else
+                button:Hide()
+            end
+        end
+    end
+    groups[FREE_GROUP][1] = setupEmptySlot(f, "gwEmptySlot", BACKPACK_CONTAINER, LAST_HELD_BAG)
+    if f.gwEmptyReagentSlot then
+        f.gwEmptyReagentSlot:Hide()
+    end
+
+    local headerRows = inv.headerRows(settings.itemSize, settings.itemSpacingY)
+    -- while the bag is open the groups keep their place, only a new group or width plans again
+    local plan = f.gw_groupPlan
+    local isValid = plan and plan.cols == max_col
+    for id = 1, FREE_GROUP do
+        isValid = isValid and (#groups[id] == 0 or plan.planned[id])
+    end
+    if not isValid then
+        plan = planGroups(groups, max_col, headerRows)
+        f.gw_groupPlan = plan
+    end
+
+    f.gw_firstItem = nil
+    local row = 0
+    for _, line in ipairs(plan) do
+        local col, rows = 0, 0
+        for _, group in ipairs(line) do
+            local buttons, width, collapsed = groups[group.id], group.width, collapsedGroups[group.id]
+            local header = parent.groupHeaders[group.id]
+            header:ClearAllPoints()
+            header:SetPoint("TOPLEFT", f, "TOPLEFT", col * item_off_x, -row * item_off_y)
+            header:SetWidth(width * item_off_x - settings.itemSpacingX)
+            header.count:SetText(group.id ~= FREE_GROUP and #buttons or "")
+            header.icon:SetShown(not collapsed)
+            header.icon2:SetShown(collapsed)
+            header:Show()
+
+            for i, button in ipairs(buttons) do
+                button:SetShown(not collapsed)
+                button:ClearAllPoints()
+                button:SetPoint("TOPLEFT", f, "TOPLEFT", (col + (i - 1) % width) * item_off_x, -(row + headerRows + math.floor((i - 1) / width)) * item_off_y)
+            end
+            if not collapsed then
+                rows = math.max(rows, math.ceil(#buttons / width))
+                f.gw_firstItem = f.gw_firstItem or buttons[1]
+            end
+            col = col + width + 0.5
+        end
+        row = row + headerRows + rows
+    end
+    parent.gw_layout_rows = row
 end
 
 -- adjusts the ItemButton layout flow when the bag window size changes (or on open)
@@ -289,6 +449,13 @@ local function layoutBagItems(f)
             f["gwEmptyClassSlot" .. id]:Hide()
         end
     end
+    for _, header in ipairs(parent.groupHeaders) do
+        header:Hide()
+    end
+    if settings.groupItems then
+        layoutGroupedItems(f, max_col, item_off_x, item_off_y)
+        return
+    end
     local numSections = #sections
     for n = 1, numSections do
         local section = sections[rev and (numSections - n + 1) or n]
@@ -305,7 +472,7 @@ local function layoutBagItems(f)
                 header:ClearAllPoints()
                 header:SetPoint("TOPLEFT", f, "TOPLEFT", 0, -row * item_off_y)
                 header:SetPoint("TOPRIGHT", f, "TOPRIGHT", 0, -row * item_off_y)
-                row = row + 1
+                row = row + inv.headerRows(settings.itemSize, settings.itemSpacingY)
                 if cf.shouldShow and hasSlots then
                     col, row = lcf(cf, max_col, row, 0, false, item_off_x, item_off_y)
                     col, row = closeRow(col, row)
@@ -479,7 +646,7 @@ end
 local function updateBagContainers(f)
     if f.ItemFrame:IsShown() then
         updateFreeBagSlots()
-        if layoutStateChanged(f) then
+        if layoutStateChanged(f) or GW.settings.bags.bag.groupItems then
             layoutItems(f)
             snapFrameSize(f)
         end
@@ -527,7 +694,7 @@ local function bag_OnClick(self, button)
         else
             PutItemInBag(self:GetID())
         end
-    elseif GW.settings.bags.bag.separateBags then
+    elseif GW.settings.bags.bag.separateBags and not GW.settings.bags.bag.groupItems then
         setSectionOpen(GwBagFrame, self.gwSection, not GwBagFrame.ItemFrame.Containers[self.gwSection].shouldShow)
     end
 end
@@ -811,6 +978,9 @@ end
 
 -- the gamepad navigation starts here instead of the bag bar
 local function firstShownItem(f)
+    if GW.settings.bags.bag.groupItems then
+        return f.ItemFrame.gw_firstItem
+    end
     local numSections = #BAG_SECTIONS
     local rev = GW.settings.bags.bag.reverseSort
     for n = 1, numSections do
@@ -840,6 +1010,7 @@ local function bag_OnShow(self)
 
     updateKeyringButtonState()
     updateBagBar(self.ItemFrame)
+    self.ItemFrame.gw_groupPlan = nil
     rescanBagContainers(self)
 
     if GW.settings.bags.autoSortOnOpen then
@@ -968,6 +1139,14 @@ local function bagHeader_OnClick(self, btn)
     end
 end
 
+local function groupHeader_OnClick(self)
+    local id = self:GetID()
+    collapsedGroups[id] = not collapsedGroups[id]
+    PlaySound(collapsedGroups[id] and SOUNDKIT.IG_BACKPACK_CLOSE or SOUNDKIT.IG_BACKPACK_OPEN)
+    layoutItems(GwBagFrame)
+    snapFrameSize(GwBagFrame)
+end
+
 local function bagHeader_OnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT", 0, -45)
     GameTooltip:ClearLines()
@@ -1081,6 +1260,10 @@ local function setupAutoOpenClose(f)
     end, "Blizzard_GuildBankUI", GuildBankFrame)
 end
 
+local function isCombinedView()
+    return not (GW.settings.bags.bag.separateBags or GW.settings.bags.bag.groupItems)
+end
+
 local function LoadBag(helpers)
     inv = helpers
 
@@ -1161,6 +1344,22 @@ local function LoadBag(helpers)
         header:SetScript("OnEnter", bagHeader_OnEnter)
         header:SetScript("OnLeave", GameTooltip_Hide)
         headerIndex = headerIndex + 1
+    end
+
+    f.groupHeaders = {}
+    for id, name in ipairs(GROUP_NAMES) do
+        local header = CreateFrame("Button", nil, f, "GwBagHeaderTemplate", id)
+        header.count = header:CreateFontString(nil, "OVERLAY")
+        header.count:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+        header.count:SetPoint("RIGHT", header, "TOPRIGHT", -5, -11)
+        header.nameString:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+        header.nameString:SetTextColor(1, 1, 1)
+        header.nameString:SetPoint("RIGHT", header.count, "LEFT", -3, 0)
+        header.nameString:SetWordWrap(false)
+        header.nameString:SetText(name)
+        header:Hide()
+        header:SetScript("OnClick", groupHeader_OnClick)
+        f.groupHeaders[id] = header
     end
 
     -- an own box without a global name: blizzards BagItemSearchBox stays in its ContainerFrame1, taking it over
@@ -1276,7 +1475,7 @@ local function LoadBag(helpers)
                  function() GW.settings.bags.items.qualityBorder = not GW.settings.bags.items.qualityBorder; GW.UpdateAllOwnBagItemButtons() end, "bags.items.qualityBorder")
         local compactCheck = addCheck(L["Hide Empty Slots"], function() return GW.settings.bags.bag.compactEmptySlots end,
                  function() GW.settings.bags.bag.compactEmptySlots = not GW.settings.bags.bag.compactEmptySlots; layoutItems(f); snapFrameSize(f) end, "bags.bag.compactEmptySlots")
-        compactCheck:SetEnabled(function() return not GW.settings.bags.bag.separateBags end)
+        compactCheck:SetEnabled(isCombinedView)
         compactCheck:SetTooltip(function(tooltip, elementDescription)
             tooltip:SetText(MenuUtil.GetElementText(elementDescription), 1, 1, 1)
             tooltip:AddLine(L["Only available in the combined bag view"], 1, 1, 1, true)
@@ -1355,12 +1554,19 @@ local function LoadBag(helpers)
         end
 
         GW.CreateMenuTitle(rootDescription, L["Bag Sections"])
-        addCheck(L["Separate bags"], function() return GW.settings.bags.bag.separateBags end,
+        local groupCheck = addCheck(L["Group items"], function() return GW.settings.bags.bag.groupItems end,
+                 function() GW.settings.bags.bag.groupItems = not GW.settings.bags.bag.groupItems; layoutItems(f); snapFrameSize(f) end, "bags.bag.groupItems")
+        groupCheck:SetTooltip(function(tooltip, elementDescription)
+            tooltip:SetText(MenuUtil.GetElementText(elementDescription), 1, 1, 1)
+            tooltip:AddLine(L["Shows the items by type, they stay in their bag slots."], 1, 1, 1, true)
+        end)
+        local separateCheck = addCheck(L["Separate bags"], function() return GW.settings.bags.bag.separateBags end,
                  function() local ns = not GW.settings.bags.bag.separateBags; GW.settings.bags.bag.separateBags = ns; layoutItems(f); snapFrameSize(f) end, "bags.bag.separateBags")
+        separateCheck:SetEnabled(function() return not GW.settings.bags.bag.groupItems end)
         if HAS_KEYRING then
             local keyringCheck = addCheck(L["Separate keyring"], function() return GW.settings.bags.bag.separateKeyring end,
                      function() local ns = not GW.settings.bags.bag.separateKeyring; GW.settings.bags.bag.separateKeyring = ns; layoutItems(f); snapFrameSize(f) end, "bags.bag.separateKeyring")
-            keyringCheck:SetEnabled(function() return not GW.settings.bags.bag.separateBags end)
+            keyringCheck:SetEnabled(isCombinedView)
             keyringCheck:SetTooltip(function(tooltip, elementDescription)
                 tooltip:SetText(MenuUtil.GetElementText(elementDescription), 1, 1, 1)
                 tooltip:AddLine(L["Only available in the combined bag view"], 1, 1, 1, true)
@@ -1369,7 +1575,7 @@ local function LoadBag(helpers)
         if HAS_CLASS_BAGS then
             local classBagCheck = addCheck(L["Separate class bags"], function() return GW.settings.bags.bag.separateClassBags end,
                      function() local ns = not GW.settings.bags.bag.separateClassBags; GW.settings.bags.bag.separateClassBags = ns; layoutItems(f); snapFrameSize(f) end, "bags.bag.separateClassBags")
-            classBagCheck:SetEnabled(function() return not GW.settings.bags.bag.separateBags end)
+            classBagCheck:SetEnabled(isCombinedView)
             classBagCheck:SetTooltip(function(tooltip, elementDescription)
                 tooltip:SetText(MenuUtil.GetElementText(elementDescription), 1, 1, 1)
                 tooltip:AddLine(L["Quivers, ammo pouches and soul bags start on their own row behind the other bags."], 1, 1, 1, true)
@@ -1379,7 +1585,7 @@ local function LoadBag(helpers)
         if HAS_REAGENT_BAG then
             local reagentCheck = addCheck(L["Separate reagent bag"], function() return GW.settings.bags.bag.separateReagentBag end,
                      function() local ns = not GW.settings.bags.bag.separateReagentBag; GW.settings.bags.bag.separateReagentBag = ns; layoutItems(f); snapFrameSize(f) end, "bags.bag.separateReagentBag")
-            reagentCheck:SetEnabled(function() return not GW.settings.bags.bag.separateBags end)
+            reagentCheck:SetEnabled(isCombinedView)
             reagentCheck:SetTooltip(function(tooltip, elementDescription)
                 tooltip:SetText(MenuUtil.GetElementText(elementDescription), 1, 1, 1)
                 tooltip:AddLine(L["Only available in the combined bag view"], 1, 1, 1, true)

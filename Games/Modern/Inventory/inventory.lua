@@ -21,36 +21,6 @@ GW.RegisterItemButtonDecorator(function(button, _, itemIDOrLink, suppressOverlay
     end
 end)
 
--- Equipment set marker: the set's OWN icon in the top right corner, so the marker also
--- says WHICH set the item belongs to. Matched by exact bag/slot location, not by item id -
--- a second copy of the same item is not part of the set. The location map is rebuilt
--- lazily and dropped whenever items move or the sets change.
-local setItemLocations
-
-local function RebuildSetItemLocations()
-    setItemLocations = {}
-    for _, setID in ipairs(C_EquipmentSet.GetEquipmentSetIDs()) do
-        local _, setIcon = C_EquipmentSet.GetEquipmentSetInfo(setID)
-        local locations = C_EquipmentSet.GetItemLocations(setID)
-        if locations then
-            for _, location in pairs(locations) do
-                if location and location > 0 then
-                    local locationData = EquipmentManager_GetLocationData(location)
-                    if locationData.isBags and locationData.bag and locationData.slot then
-                        setItemLocations[locationData.bag .. ":" .. locationData.slot] = setIcon or 134400
-                    end
-                end
-            end
-        end
-    end
-end
-
-local setWatcher = CreateFrame("Frame")
-setWatcher:RegisterEvent("EQUIPMENT_SETS_CHANGED")
-setWatcher:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
-setWatcher:RegisterEvent("BAG_UPDATE_DELAYED")
-setWatcher:SetScript("OnEvent", function() setItemLocations = nil end)
-
 local function SetEquipSetIconShown(button, shown)
     if button.gwEquipSetIcon then
         button.gwEquipSetIcon:SetShown(shown)
@@ -64,12 +34,8 @@ GW.RegisterItemButtonDecorator(function(button)
         return
     end
 
-    if not setItemLocations then
-        RebuildSetItemLocations()
-    end
-
     local bagID = button.gwBagID or (button.GetBagID and button:GetBagID())
-    local setIcon = bagID and setItemLocations[bagID .. ":" .. button:GetID()]
+    local setIcon = bagID and GW.GetEquipmentSetIcon(bagID, button:GetID())
     if not setIcon then
         SetEquipSetIconShown(button, false)
         return

@@ -519,6 +519,7 @@ GW.globalDefault = {
                 reverseSort = false,
                 reverseItemSort = false,
                 compactEmptySlots = false,
+                groupItems = false,
                 separateBags = false,
                 separateKeyring = false,
                 separateReagentBag = false,

@@ -869,6 +869,44 @@ end
 GW.BagSlotOnMouseDown = bag_OnMouseDown
 
 
+-- Equipment set marker: the set's OWN icon in the top right corner, so the marker also
+-- says WHICH set the item belongs to. Matched by exact bag/slot location, not by item id -
+-- a second copy of the same item is not part of the set. The location map is rebuilt
+-- lazily and dropped whenever items move or the sets change.
+local setItemLocations
+
+local function RebuildSetItemLocations()
+    setItemLocations = {}
+    for _, setID in ipairs(C_EquipmentSet.GetEquipmentSetIDs()) do
+        local _, setIcon = C_EquipmentSet.GetEquipmentSetInfo(setID)
+        local locations = C_EquipmentSet.GetItemLocations(setID)
+        if locations then
+            for _, location in pairs(locations) do
+                if location and location > 0 then
+                    local locationData = EquipmentManager_GetLocationData(location)
+                    if locationData.isBags and locationData.bag and locationData.slot then
+                        setItemLocations[locationData.bag .. ":" .. locationData.slot] = setIcon or 134400
+                    end
+                end
+            end
+        end
+    end
+end
+
+local setWatcher = CreateFrame("Frame")
+setWatcher:RegisterEvent("EQUIPMENT_SETS_CHANGED")
+setWatcher:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+setWatcher:RegisterEvent("BAG_UPDATE_DELAYED")
+setWatcher:SetScript("OnEvent", function() setItemLocations = nil end)
+
+function GW.GetEquipmentSetIcon(bagID, slotID)
+    if not setItemLocations then
+        RebuildSetItemLocations()
+    end
+    return setItemLocations[bagID .. ":" .. slotID]
+end
+
+
 -- positions ItemButtons fluidly for this container
 local function layoutContainerFrame(cf, max_col, row, col, rev, item_off_x, item_off_y)
     if not cf or not cf.gw_num_slots or cf.gw_num_slots <= 0 then
@@ -940,6 +978,12 @@ local function updateFreeSlots(sp_str, start_idx, end_idx, opt_container)
 end
 
 
+-- the height of a section header (GwBagHeaderTemplate) in item rows
+local function headerRows(size, paddingY)
+    return (22 + paddingY) / (size + paddingY)
+end
+
+
 local function snapFrameSize(f, cfs, size, paddingX, paddingY, min_height)
     if not f then
         return
@@ -989,7 +1033,7 @@ local function snapFrameSize(f, cfs, size, paddingX, paddingY, min_height)
         end
         f.finishedRow = f.finishedRow or 0
         f.unfinishedRow = f.unfinishedRow or 0
-        rows = f.finishedRow + headers + f.unfinishedRow
+        rows = f.finishedRow + headers * headerRows(size, paddingY) + f.unfinishedRow
     else
         rows = math.ceil(slots / cols)
     end
@@ -1110,6 +1154,7 @@ local function LoadInventory()
     helpers.disableBlizzardFrame = disableBlizzardFrame
     helpers.layoutContainerFrame = layoutContainerFrame
     helpers.updateFreeSlots = updateFreeSlots
+    helpers.headerRows = headerRows
     helpers.snapFrameSize = snapFrameSize
     helpers.onMoved = onMoved
     helpers.colCount = colCount
