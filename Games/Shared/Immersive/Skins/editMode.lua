@@ -114,10 +114,12 @@ local function LoadEditModeSkin()
         hooksecurefunc(dialog, "UpdateDialog", SkinWidgets)
     end
 
-    for _, popup in ipairs({EditModeLayoutDialog, EditModeImportLayoutDialog, EditModeImportLayoutLinkDialog, EditModeUnsavedChangesDialog}) do
+    for _, popup in ipairs({EditModeLayoutDialog, EditModeImportLayoutDialog, EditModeUnsavedChangesDialog}) do
         SkinWindow(popup)
         SkinWidgets(popup)
     end
+    -- its title is the whole question, in the header size it reaches into the buttons
+    EditModeUnsavedChangesDialog.Title:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
 
     local importBox = EditModeImportLayoutDialog and EditModeImportLayoutDialog.ImportBox
     if importBox then
