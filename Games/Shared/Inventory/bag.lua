@@ -1440,13 +1440,6 @@ local function LoadBag(helpers)
         GW.CreateMenuTitle(rootDescription, L["Item Display"])
         addCheck(L["Show Quality Color"], function() return GW.settings.bags.items.qualityBorder end,
                  function() GW.settings.bags.items.qualityBorder = not GW.settings.bags.items.qualityBorder; GW.UpdateAllOwnBagItemButtons() end, "bags.items.qualityBorder")
-        local compactCheck = addCheck(L["Hide Empty Slots"], function() return GW.settings.bags.bag.compactEmptySlots end,
-                 function() GW.settings.bags.bag.compactEmptySlots = not GW.settings.bags.bag.compactEmptySlots; layoutItems(f); snapFrameSize(f) end, "bags.bag.compactEmptySlots")
-        compactCheck:SetEnabled(isCombinedView)
-        compactCheck:SetTooltip(function(tooltip, elementDescription)
-            tooltip:SetText(MenuUtil.GetElementText(elementDescription), 1, 1, 1)
-            tooltip:AddLine(L["Only available in the combined bag view"], 1, 1, 1, true)
-        end)
         if C_NewItems and C_NewItems.IsNewItem then
             addCheck(L["Mark New Items"], function() return GW.settings.bags.items.newItemGlow end,
                      function() GW.settings.bags.items.newItemGlow = not GW.settings.bags.items.newItemGlow; GW.UpdateAllOwnBagItemButtons() end, "bags.items.newItemGlow")
@@ -1530,6 +1523,13 @@ local function LoadBag(helpers)
         local separateCheck = addCheck(L["Separate bags"], function() return GW.settings.bags.bag.separateBags end,
                  function() local ns = not GW.settings.bags.bag.separateBags; GW.settings.bags.bag.separateBags = ns; layoutItems(f); snapFrameSize(f) end, "bags.bag.separateBags")
         separateCheck:SetEnabled(function() return not GW.settings.bags.bag.groupItems end)
+        local compactCheck = addCheck(L["Hide Empty Slots"], function() return GW.settings.bags.bag.compactEmptySlots end,
+                 function() GW.settings.bags.bag.compactEmptySlots = not GW.settings.bags.bag.compactEmptySlots; layoutItems(f); snapFrameSize(f) end, "bags.bag.compactEmptySlots")
+        compactCheck:SetEnabled(isCombinedView)
+        compactCheck:SetTooltip(function(tooltip, elementDescription)
+            tooltip:SetText(MenuUtil.GetElementText(elementDescription), 1, 1, 1)
+            tooltip:AddLine(L["Only available in the combined bag view"], 1, 1, 1, true)
+        end)
         if HAS_KEYRING then
             local keyringCheck = addCheck(L["Separate keyring"], function() return GW.settings.bags.bag.separateKeyring end,
                      function() local ns = not GW.settings.bags.bag.separateKeyring; GW.settings.bags.bag.separateKeyring = ns; layoutItems(f); snapFrameSize(f) end, "bags.bag.separateKeyring")
