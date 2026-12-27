@@ -37,23 +37,39 @@ if HAS_KEYRING then
 end
 
 -- the grouped view: fixed groups in display order, the free slots are the last one
-local GROUP_NAMES = {L["Equipment Sets"], BAG_FILTER_EQUIPMENT, AMMOSLOT, BAG_FILTER_CONSUMABLES, BAG_FILTER_PROFESSION_GOODS or _G.BAG_FILTER_TRADE_GOODS,
-    QUESTS_LABEL, OTHER, BAG_FILTER_JUNK, L["Free Slots"]}
-local SET_GROUP, QUEST_GROUP, OTHER_GROUP, JUNK_GROUP, FREE_GROUP = 1, 6, 7, 8, 9
-local CLASS_GROUPS = {
-    [Enum.ItemClass.Weapon] = 2,
-    [Enum.ItemClass.Armor] = 2,
-    [Enum.ItemClass.Projectile] = 3,
-    [Enum.ItemClass.Quiver] = 2,
-    [Enum.ItemClass.Profession] = 2,
-    [Enum.ItemClass.Consumable] = 4,
-    [Enum.ItemClass.ItemEnhancement] = 4,
-    [Enum.ItemClass.Glyph] = 4,
-    [Enum.ItemClass.Tradegoods] = 5,
-    [Enum.ItemClass.Reagent] = 5,
-    [Enum.ItemClass.Gem] = 5,
-    [Enum.ItemClass.Questitem] = QUEST_GROUP,
+local GROUP = {SETS = 1, GEAR = 2, UNBOUND = 3, AMMO = 4, SOUL_SHARDS = 5, CONSUMABLES = 6, MATERIALS = 7, RECIPES = 8, QUEST = 9, DECOR = 10, OTHER = 11, JUNK = 12, FREE = 13}
+local GROUP_NAMES = {
+    [GROUP.SETS] = L["Equipment Sets"],
+    [GROUP.GEAR] = BAG_FILTER_EQUIPMENT,
+    [GROUP.UNBOUND] = L["Not Bound"],
+    [GROUP.AMMO] = AMMOSLOT,
+    [GROUP.SOUL_SHARDS] = SOUL_SHARDS_POWER,
+    [GROUP.CONSUMABLES] = BAG_FILTER_CONSUMABLES,
+    [GROUP.MATERIALS] = BAG_FILTER_PROFESSION_GOODS or _G.BAG_FILTER_TRADE_GOODS,
+    [GROUP.RECIPES] = TRADESKILL_SERVICE_LEARN,
+    [GROUP.QUEST] = QUESTS_LABEL,
+    [GROUP.DECOR] = CATALOG_SHOP_TYPE_DECOR,
+    [GROUP.OTHER] = OTHER,
+    [GROUP.JUNK] = BAG_FILTER_JUNK,
+    [GROUP.FREE] = L["Free Slots"],
 }
+local CLASS_GROUPS = {
+    [Enum.ItemClass.Weapon] = GROUP.GEAR,
+    [Enum.ItemClass.Armor] = GROUP.GEAR,
+    [Enum.ItemClass.Quiver] = GROUP.GEAR,
+    [Enum.ItemClass.Profession] = GROUP.GEAR,
+    [Enum.ItemClass.Projectile] = GROUP.AMMO,
+    [Enum.ItemClass.Consumable] = GROUP.CONSUMABLES,
+    [Enum.ItemClass.ItemEnhancement] = GROUP.CONSUMABLES,
+    [Enum.ItemClass.Glyph] = GROUP.CONSUMABLES,
+    [Enum.ItemClass.Tradegoods] = GROUP.MATERIALS,
+    [Enum.ItemClass.Reagent] = GROUP.MATERIALS,
+    [Enum.ItemClass.Gem] = GROUP.MATERIALS,
+    [Enum.ItemClass.Recipe] = GROUP.RECIPES,
+    [Enum.ItemClass.Questitem] = GROUP.QUEST,
+    [Enum.ItemClass.Housing] = GROUP.DECOR,
+}
+local SOUL_SHARD_ID = 6265
 local collapsedGroups = {}
 
 -- whether a container id belongs to this bag frame
@@ -213,6 +229,9 @@ local function emptySlot_OnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
     GameTooltip:ClearLines()
     GameTooltip_SetTitle(GameTooltip, L["Free Slots"])
+    if self.gwFromBag == self.gwToBag then
+        GameTooltip:AddLine(C_Container.GetBagName(self.gwFromBag))
+    end
     GameTooltip:AddLine(tostring(countFreeSlots(self.gwFromBag, self.gwToBag, self.gwSkipClassBags)), 1, 1, 1)
     GameTooltip:Show()
 end
@@ -230,6 +249,10 @@ local function getEmptySlot(f, key)
     slot.backdrop = slot:CreateTexture(nil, "BACKGROUND")
     slot.backdrop:SetTexture("Interface/AddOns/GW2_UI/textures/bag/bagitembackdrop.png")
     slot.backdrop:SetAllPoints(slot)
+    slot.icon = slot:CreateTexture(nil, "BORDER")
+    slot.icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
+    slot.icon:SetAlpha(0.4)
+    slot.icon:SetAllPoints(slot)
     slot.border = slot:CreateTexture(nil, "ARTWORK")
     slot.border:SetTexture("Interface/AddOns/GW2_UI/textures/bag/bagitemborder.png")
     slot.border:SetAllPoints(slot)
@@ -250,6 +273,7 @@ local function setupEmptySlot(f, key, fromBag, toBag, skipClassBags)
     slot.gwFromBag, slot.gwToBag, slot.gwSkipClassBags = fromBag, toBag, skipClassBags
     slot:SetSize(GW.settings.bags.bag.itemSize, GW.settings.bags.bag.itemSize)
     slot.count:SetText(countFreeSlots(fromBag, toBag, skipClassBags))
+    slot.icon:SetTexture(fromBag == toBag and GetInventoryItemTexture("player", C_Container.ContainerIDToInventoryID(fromBag)) or nil)
     slot:Show()
     return slot
 end
@@ -286,24 +310,29 @@ end
 
 local function getItemGroup(bagID, button)
     if button.gw_slotQuality == Enum.ItemQuality.Poor and not button.gw_slotNoValue then
-        return JUNK_GROUP
+        return GROUP.JUNK
     end
     local slotID = button:GetID()
     if GW.GetEquipmentSetIcon(bagID, slotID) then
-        return SET_GROUP
+        return GROUP.SETS
     end
     local questInfo = C_Container.GetContainerItemQuestInfo(bagID, slotID)
     if questInfo and (questInfo.questID or questInfo.isQuestItem) then
-        return QUEST_GROUP
+        return GROUP.QUEST
     end
-    return CLASS_GROUPS[select(6, C_Item.GetItemInfoInstant(button.gw_slotItemID))] or OTHER_GROUP
+    if button.gw_slotItemID == SOUL_SHARD_ID then
+        return GROUP.SOUL_SHARDS
+    end
+    local group = CLASS_GROUPS[select(6, C_Item.GetItemInfoInstant(button.gw_slotItemID))] or GROUP.OTHER
+    local info = group == GROUP.GEAR and C_Container.GetContainerItemInfo(bagID, slotID)
+    return info and not info.isBound and GROUP.UNBOUND or group
 end
 
 -- puts up to three groups side by side, always as many as need the least height per group
 local function planGroups(groups, max_col, headerRows)
     local plan = {cols = max_col, planned = {}}
     local shown = {}
-    for id = 1, FREE_GROUP do
+    for id = 1, GROUP.FREE do
         if #groups[id] > 0 then
             shown[#shown + 1] = id
             plan.planned[id] = true
@@ -352,7 +381,7 @@ local function layoutGroupedItems(f, max_col, item_off_x, item_off_y)
     local parent = f:GetParent()
     local settings = GW.settings.bags.bag
     local groups = {}
-    for id = 1, FREE_GROUP do
+    for id = 1, GROUP.FREE do
         groups[id] = {}
     end
 
@@ -371,16 +400,23 @@ local function layoutGroupedItems(f, max_col, item_off_x, item_off_y)
             end
         end
     end
-    groups[FREE_GROUP][1] = setupEmptySlot(f, "gwEmptySlot", BACKPACK_CONTAINER, LAST_HELD_BAG)
     if f.gwEmptyReagentSlot then
         f.gwEmptyReagentSlot:Hide()
+    end
+    groups[GROUP.FREE][1] = setupEmptySlot(f, "gwEmptySlot", BACKPACK_CONTAINER, NUM_BAG_SLOTS, HAS_CLASS_BAGS)
+    for _, section in ipairs(BAG_SECTIONS) do
+        local cf = f.Containers[section.id]
+        if cf.gw_num_slots > 0 and (section.isReagentBag or HAS_CLASS_BAGS and isClassBag(section, cf)) then
+            local key = section.isReagentBag and "gwEmptyReagentSlot" or "gwEmptyClassSlot" .. section.id
+            tinsert(groups[GROUP.FREE], setupEmptySlot(f, key, section.id, section.id))
+        end
     end
 
     local headerRows = inv.headerRows(settings.itemSize, settings.itemSpacingY)
     -- while the bag is open the groups keep their place, only a new group or width plans again
     local plan = f.gw_groupPlan
     local isValid = plan and plan.cols == max_col
-    for id = 1, FREE_GROUP do
+    for id = 1, GROUP.FREE do
         isValid = isValid and (#groups[id] == 0 or plan.planned[id])
     end
     if not isValid then
@@ -398,7 +434,7 @@ local function layoutGroupedItems(f, max_col, item_off_x, item_off_y)
             header:ClearAllPoints()
             header:SetPoint("TOPLEFT", f, "TOPLEFT", col * item_off_x, -row * item_off_y)
             header:SetWidth(width * item_off_x - settings.itemSpacingX)
-            header.count:SetText(group.id ~= FREE_GROUP and #buttons or "")
+            header.count:SetText(group.id ~= GROUP.FREE and #buttons or "")
             header.icon:SetShown(not collapsed)
             header.icon2:SetShown(collapsed)
             header:Show()

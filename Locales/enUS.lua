@@ -394,6 +394,7 @@ L["Right"] = true
 L["Group items"] = "Group Items"
 L["Shows the items by type, they stay in their bag slots."] = true
 L["Equipment Sets"] = true
+L["Not Bound"] = true
 L["Separate bags"] = "Separate Bags"
 L["Separate keyring"] = "Separate Keyring"
 L["Separate reagent bag"] = true
