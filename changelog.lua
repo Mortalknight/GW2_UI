@@ -14,6 +14,8 @@ AddChange(string addonVersion, table changeList)
 ]]
 
 addChange("13.2.1", {
+    {GW.Enum.ChangelogType.feature, [=[Experience bar: an option counts only the completed quests you are tracking]=]},
+    {GW.Enum.ChangelogType.feature, [=[Damage meter: an option puts the title bar at the bottom, the list opens upwards]=]},
     {GW.Enum.ChangelogType.bug, [=[Bags and bank: the settings menu stays in place while a size slider is dragged, the bank window no longer shrinks to nothing; a broken bank window is repaired at login]=]},
     {GW.Enum.ChangelogType.bug, [=[Settings and chat: no Lua errors when the settings are opened or a whisper is sent while the game restricts chat data, for example in dungeons]=]},
 })

@@ -226,12 +226,14 @@ local function SetMinimized(self, collapsed)
     for _, state in ipairs({"Normal", "Pushed", "Highlight"}) do
         local texture = button["Get" .. state .. "Texture"](button)
         texture:SetTexture(ARROW_TEXTURE)
-        texture:SetRotation(collapsed and math.pi / 2 or 0)
+        texture:SetRotation(collapsed and math.pi / 2 or GW.settings.skins.damageMeter.opensUpwards and math.pi or 0)
     end
 end
 
 local function UpdateHitRect(self)
-    self:SetHitRectInsets(0, 0, 0, self.isMinimized and self:GetHeight() - self.Header:GetHeight() or 0)
+    local inset = self.isMinimized and self:GetHeight() - self.Header:GetHeight() or 0
+    local upwards = GW.settings.skins.damageMeter.opensUpwards
+    self:SetHitRectInsets(0, 0, upwards and inset or 0, upwards and 0 or inset)
 end
 
 local function HandleMinimizeContainer(window, container)
@@ -249,20 +251,53 @@ local function HandleMinimizeButton(window, button)
     button:SetSize(16, 16)
     button:GwNudgePoint(0)
 
-    SetMinimized(window, window.isMinimized)
     hooksecurefunc(window, "SetMinimized", SetMinimized)
-
-    UpdateHitRect(window)
     hooksecurefunc(window, "SetMinimized", UpdateHitRect)
     window:HookScript("OnSizeChanged", UpdateHitRect)
 
     button.gwSkinned = true
 end
 
+local function HandleWindowHeader(self)
+    local header = self:CreateTexture(nil, "BACKGROUND")
+    header:SetHeight(self.Header:GetHeight())
+    HandleHeader(self, header)
+    self.Header:Hide()
+    self.gwHeader = header
+
+    for _, region in ipairs({self.MinimizeButton, self.SessionTimer}) do
+        local point, _, relativePoint, x, y = region:GetPoint()
+        region:SetPoint(point, header, relativePoint, x, y)
+    end
+end
+
+-- blizzards list hangs below its hidden header, so that one moves above the window when ours is at the bottom
+local function UpdateDirection(self)
+    local upwards = GW.settings.skins.damageMeter.opensUpwards
+    local container = self.MinimizeContainer
+    local edge = upwards and "BOTTOM" or "TOP"
+    local offset = upwards and self.Header:GetHeight() or 0
+
+    self.gwHeader:ClearAllPoints()
+    self.gwHeader:SetPoint(edge .. "LEFT")
+    self.gwHeader:SetPoint(edge .. "RIGHT")
+    self.Header:SetPoint("TOPLEFT", 0, offset)
+    self.Header:SetPoint("TOPRIGHT", 0, offset)
+
+    container:ClearAllPoints()
+    container:SetPoint("TOPLEFT")
+    container:SetPoint("BOTTOMRIGHT", 0, offset)
+    container.Background:SetPoint("BOTTOMRIGHT", self)
+    container.ResizeButton:SetPoint("BOTTOMRIGHT", container, -4, 4)
+
+    SetMinimized(self, self.isMinimized)
+    UpdateHitRect(self)
+end
+
 local function HandleSessionWindow(self)
     if self.gwSkinned then return end
 
-    HandleHeader(self, self.Header)
+    HandleWindowHeader(self)
     HandleMinimizeButton(self, self.MinimizeButton)
     HandleMinimizeContainer(self, self.MinimizeContainer)
     HandleTypeDropdown(self, self.DamageMeterTypeDropdown)
@@ -271,10 +306,14 @@ local function HandleSessionWindow(self)
     HandleSourceWindow(self.MinimizeContainer, self.MinimizeContainer.SourceWindow)
     HandleSessionTimer(self, self.SessionTimer)
     HandleScrollBoxes(self)
+    -- rows blizzard made and put away before the skin come back through here
+    hooksecurefunc(self, "SetupEntry", function(_, row) SkinRow(row) end)
 
     if self.ShowLocalPlayerEntry then
         hooksecurefunc(self, "ShowLocalPlayerEntry", HandleLocalPlayerEntry)
     end
+
+    UpdateDirection(self)
 
     self.gwSkinned = true
 end
@@ -289,6 +328,8 @@ local function ApplyDamageMeterSkin()
     hooksecurefunc(DamageMeterEntryMixin, "UpdateStyle", HandleStatusBar)
     hooksecurefunc(DamageMeter, "SetupSessionWindow", SetupSessionWindow)
     SetupSessionWindow()
+
+    GW.UpdateDamageMeterDirection = function() DamageMeter:ForEachSessionWindow(UpdateDirection) end
 end
 
 function GW.LoadDamageMeterSkin()

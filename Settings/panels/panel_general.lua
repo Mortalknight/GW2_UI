@@ -7,7 +7,7 @@ local HIGHEST_CLASS_ID = 13 -- api does not work in none retail clients
 local function LoadGeneralPanel()
     local general = GW.CreateSettingsPanel("general_general", GENERAL)
     local classcolors = GW.CreateSettingsPanel("general_classcolors", GENERAL, L["Custom Class Colors"])
-    local blizzardFix = GW.CreateSettingsPanel("general_blizzardfix", GENERAL, L["Blizzard Fixes"])
+    local blizzardFix = GW.CreateSettingsPanel("general_blizzardfix", GENERAL, L["Blizzard Improvements"])
 
     general:AddOptionSlider(L["Shorten values decimal length"], L["Controls the amount of decimals used for shorted values"], { getterSetter = "unitframes.shortValueDecimals", callback = GW.UpdateNumberFormat, min = 0, max = GW.isModern and 3 or 4, decimalNumbers = 0, step = 1})
     general:AddOptionDropdown(L["Shorten value prefix style"], nil, { getterSetter = "unitframes.shortValuePrefixStyle", callback = GW.UpdateNumberFormat, optionsList = {"TCHINESE", "CHINESE", "ENGLISH", "GERMAN", "KOREAN", "METRIC"}, optionNames = {"萬, 億", "万, 亿", "K, M, B, T", "Tsd, Mio, Mrd, Bio", "천, 만, 억", "k, M, G, T"}})
@@ -79,7 +79,8 @@ local function LoadGeneralPanel()
         end
     end
 
-    -- blizzard fixes
+    -- blizzard improvements
     blizzardFix:AddOption(GUILD_NEWS, L["This will fix the current Guild News jam."], {getterSetter = "general.fixGuildNewsSpam", callback = function(value) if value then GW:FixBlizzardIssues() else GW.ShowRlPopup = true end end})
+    blizzardFix:AddOption(L["Damage meter opens upwards"], L["Puts the title bar at the bottom of the damage meter, the list opens above it."], {getterSetter = "skins.damageMeter.opensUpwards", callback = function() if GW.UpdateDamageMeterDirection then GW.UpdateDamageMeterDirection() end end, dependence = {["skins.damageMeter.enabled"] = true}, hidden = not GW.isModern})
 end
 GW.LoadGeneralPanel = LoadGeneralPanel

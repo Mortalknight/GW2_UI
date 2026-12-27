@@ -329,7 +329,7 @@ GW.globalDefault = {
             skyridingBar = true,
             xpBar = true,
             xpBarHideUnused = false,
-            xpBarQuests = true,
+            xpBarQuests = "ALL",
             background = true,
             dynamicBackground = true,
             backgroundArt = "DEFAULT",
@@ -2166,6 +2166,7 @@ GW.globalDefault = {
             },
             damageMeter = {
                 enabled = true,
+                opensUpwards = false,
             },
             calendar = {
                 enabled = true,

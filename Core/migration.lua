@@ -300,6 +300,11 @@ local function MigrateProfileSettings(profile)
         minimapSettings.addonCompartment = nil
     end
 
+    -- the completed quests of the experience bar were a switch
+    if type(profile.hud) == "table" and type(profile.hud.xpBarQuests) == "boolean" then
+        profile.hud.xpBarQuests = profile.hud.xpBarQuests and "ALL" or "OFF"
+    end
+
     if type(profile.groupFrames) == "table" then
         for grid, isPet in pairs(GRID_PROFILES) do
             if type(profile.groupFrames[grid]) == "table" then

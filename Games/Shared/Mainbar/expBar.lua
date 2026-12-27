@@ -65,7 +65,7 @@ end
 local completedQuestXP = {}
 local function GetCompletedQuestXP()
     for i = 1, (GW.isModern and C_QuestLog or _G).GetNumQuestLogEntries() do
-        local questID, isComplete, hasNoObjectives, requiredMoney
+        local questID, isComplete, hasNoObjectives, requiredMoney, isTracked
         if GW.isModern then
             local info = C_QuestLog.GetInfo(i)
             if info and not info.isHeader and not info.isTask and not info.isHidden then
@@ -73,6 +73,7 @@ local function GetCompletedQuestXP()
                 isComplete = C_QuestLog.IsComplete(questID)
                 hasNoObjectives = C_QuestLog.GetNumQuestObjectives(questID) == 0 and not info.startEvent and not C_QuestLog.IsFailed(questID)
                 requiredMoney = C_QuestLog.GetRequiredMoney(questID)
+                isTracked = C_QuestLog.GetQuestWatchType(questID) ~= nil
             end
         else
             local _, _, _, isHeader, _, complete, _, id, startEvent = GetQuestLogTitle(i)
@@ -81,11 +82,12 @@ local function GetCompletedQuestXP()
                 isComplete = complete == 1
                 hasNoObjectives = GetNumQuestLeaderBoards(i) == 0 and not startEvent and not complete
                 requiredMoney = GetQuestLogRequiredMoney(i)
+                isTracked = IsQuestWatched(i)
             end
         end
         -- quests without objectives only have to be turned in, the tracker treats them the same
         if questID then
-            isComplete = isComplete or (hasNoObjectives and GetMoney() >= requiredMoney)
+            isComplete = (isComplete or (hasNoObjectives and GetMoney() >= requiredMoney)) and (isTracked or GW.settings.hud.xpBarQuests == "ALL")
             completedQuestXP[questID] = isComplete and GW.GetQuestRewardXP(questID, true) or nil
         end
     end
@@ -104,7 +106,7 @@ end
 local function UpdateQuestXP(self)
     local bar = self.ExpBar.QuestXP
     self.questXP, self.questCount = 0, 0
-    if self.xpLeft and GW.settings.hud.xpBarQuests then
+    if self.xpLeft and GW.settings.hud.xpBarQuests ~= "OFF" then
         self.questXP, self.questCount = GetCompletedQuestXP()
     end
     self.questXPIsEnough = self.questXP > 0 and self.questXP >= self.xpLeft
@@ -117,7 +119,7 @@ local function UpdateQuestXP(self)
     bar.glow:SetShown(self.questXPIsEnough)
     bar.pulse:SetPlaying(self.questXPIsEnough)
     if self.xpLeft then
-        self.NextLevel:SetTextColor((self.questXPIsEnough and STATUSBAR_COLORS.QuestXp or GW.Colors.FallbackWhite):GetRGB())
+        self.NextLevel:SetTextColor((self.questXPIsEnough and STATUSBAR_COLORS.Xp or GW.Colors.FallbackWhite):GetRGB())
     end
 end
 
@@ -667,7 +669,7 @@ local function xpbar_OnEvent(self, event, ...)
             end
         end
         return
-    elseif event == "QUEST_LOG_UPDATE" then
+    elseif event == "QUEST_LOG_UPDATE" or event == "QUEST_WATCH_LIST_CHANGED" then
         -- not the whole bar, that would cut its animation short
         self.questTimer = self.questTimer or C_Timer.NewTimer(0.5, function()
             self.questTimer = nil
@@ -850,7 +852,7 @@ local function LoadXPBar()
 
     local questXP, restedTexture = experiencebar.ExpBar.QuestXP, experiencebar.ExpBar.Rested:GetStatusBarTexture()
     questXP:SetStatusBarColor(STATUSBAR_COLORS.QuestXp:GetRGB())
-    questXP.glow:SetVertexColor(STATUSBAR_COLORS.QuestXp:GetRGB())
+    questXP.glow:SetVertexColor(STATUSBAR_COLORS.Xp:GetRGB())
     questXP.behindRested:SetVertexColor(STATUSBAR_COLORS.QuestXp:GetRGB())
     questXP.behindRested:SetPoint("TOPLEFT", restedTexture, "RIGHT")
     questXP.behindRested:SetPoint("BOTTOMLEFT", restedTexture, "BOTTOMRIGHT")
@@ -869,6 +871,7 @@ local function LoadXPBar()
     experiencebar:RegisterEvent("DISABLE_XP_GAIN")
     experiencebar:RegisterEvent("ENABLE_XP_GAIN")
     experiencebar:RegisterEvent("QUEST_LOG_UPDATE")
+    experiencebar:RegisterEvent("QUEST_WATCH_LIST_CHANGED")
 
     if GW.Retail then
         experiencebar:RegisterEvent("PET_BATTLE_CLOSE")
