@@ -36,38 +36,16 @@ if HAS_KEYRING then
     BAG_SECTIONS[#BAG_SECTIONS + 1] = {id = KEYRING_CONTAINER, header = KEYRING_HEADER, isKeyring = true}
 end
 
--- the grouped view: fixed groups in display order, the free slots are the last one
+-- the grouped view: fixed groups in display order, GROUP_NAMES has the same order
 local GROUP = {SETS = 1, GEAR = 2, UNBOUND = 3, AMMO = 4, SOUL_SHARDS = 5, CONSUMABLES = 6, MATERIALS = 7, RECIPES = 8, QUEST = 9, DECOR = 10, OTHER = 11, JUNK = 12, FREE = 13}
-local GROUP_NAMES = {
-    [GROUP.SETS] = L["Equipment Sets"],
-    [GROUP.GEAR] = BAG_FILTER_EQUIPMENT,
-    [GROUP.UNBOUND] = L["Not Bound"],
-    [GROUP.AMMO] = AMMOSLOT,
-    [GROUP.SOUL_SHARDS] = SOUL_SHARDS_POWER,
-    [GROUP.CONSUMABLES] = BAG_FILTER_CONSUMABLES,
-    [GROUP.MATERIALS] = BAG_FILTER_PROFESSION_GOODS or _G.BAG_FILTER_TRADE_GOODS,
-    [GROUP.RECIPES] = TRADESKILL_SERVICE_LEARN,
-    [GROUP.QUEST] = QUESTS_LABEL,
-    [GROUP.DECOR] = CATALOG_SHOP_TYPE_DECOR,
-    [GROUP.OTHER] = OTHER,
-    [GROUP.JUNK] = BAG_FILTER_JUNK,
-    [GROUP.FREE] = L["Free Slots"],
-}
+local GROUP_NAMES = {L["Equipment Sets"], BAG_FILTER_EQUIPMENT, L["Not Bound"], AMMOSLOT, SOUL_SHARDS_POWER, BAG_FILTER_CONSUMABLES,
+    BAG_FILTER_PROFESSION_GOODS or _G.BAG_FILTER_TRADE_GOODS, TRADESKILL_SERVICE_LEARN, QUESTS_LABEL, CATALOG_SHOP_TYPE_DECOR, OTHER, BAG_FILTER_JUNK, L["Free Slots"]}
+local ItemClass = Enum.ItemClass
 local CLASS_GROUPS = {
-    [Enum.ItemClass.Weapon] = GROUP.GEAR,
-    [Enum.ItemClass.Armor] = GROUP.GEAR,
-    [Enum.ItemClass.Quiver] = GROUP.GEAR,
-    [Enum.ItemClass.Profession] = GROUP.GEAR,
-    [Enum.ItemClass.Projectile] = GROUP.AMMO,
-    [Enum.ItemClass.Consumable] = GROUP.CONSUMABLES,
-    [Enum.ItemClass.ItemEnhancement] = GROUP.CONSUMABLES,
-    [Enum.ItemClass.Glyph] = GROUP.CONSUMABLES,
-    [Enum.ItemClass.Tradegoods] = GROUP.MATERIALS,
-    [Enum.ItemClass.Reagent] = GROUP.MATERIALS,
-    [Enum.ItemClass.Gem] = GROUP.MATERIALS,
-    [Enum.ItemClass.Recipe] = GROUP.RECIPES,
-    [Enum.ItemClass.Questitem] = GROUP.QUEST,
-    [Enum.ItemClass.Housing] = GROUP.DECOR,
+    [ItemClass.Weapon] = GROUP.GEAR, [ItemClass.Armor] = GROUP.GEAR, [ItemClass.Quiver] = GROUP.GEAR, [ItemClass.Profession] = GROUP.GEAR,
+    [ItemClass.Consumable] = GROUP.CONSUMABLES, [ItemClass.ItemEnhancement] = GROUP.CONSUMABLES, [ItemClass.Glyph] = GROUP.CONSUMABLES,
+    [ItemClass.Tradegoods] = GROUP.MATERIALS, [ItemClass.Reagent] = GROUP.MATERIALS, [ItemClass.Gem] = GROUP.MATERIALS,
+    [ItemClass.Projectile] = GROUP.AMMO, [ItemClass.Recipe] = GROUP.RECIPES, [ItemClass.Questitem] = GROUP.QUEST, [ItemClass.Housing] = GROUP.DECOR,
 }
 local SOUL_SHARD_ID = 6265
 local collapsedGroups = {}
@@ -309,7 +287,7 @@ local function closeRow(col, row, gap)
 end
 
 local function getItemGroup(bagID, button)
-    if button.gw_slotQuality == Enum.ItemQuality.Poor and not button.gw_slotNoValue then
+    if button.isJunk then
         return GROUP.JUNK
     end
     local slotID = button:GetID()
@@ -328,63 +306,32 @@ local function getItemGroup(bagID, button)
     return info and not info.isBound and GROUP.UNBOUND or group
 end
 
--- puts up to three groups side by side, always as many as need the least height per group
-local function planGroups(groups, max_col, headerRows)
-    local plan = {cols = max_col, planned = {}}
-    local shown = {}
-    for id = 1, GROUP.FREE do
-        if #groups[id] > 0 then
-            shown[#shown + 1] = id
-            plan.planned[id] = true
-        end
-    end
-
-    local first = 1
-    while first <= #shown do
-        local best
-        for num = 1, math.min(3, #shown - first + 1) do
-            local cols = math.floor(max_col - (num - 1) * 0.5)
-            for rows = 1, num > 1 and 4 or math.huge do
-                local line = {spare = cols, height = (rows + headerRows) / num}
-                for i = 1, num do
-                    local id = shown[first + i - 1]
-                    local count = #groups[id]
-                    local width = math.min(max_col, math.max(3, math.ceil(count / rows)))
-                    line[i] = {id = id, count = count, width = width}
-                    line.spare = line.spare - width
-                end
-                if line.spare >= 0 then
-                    if not best or line.height <= best.height then
-                        best = line
-                    end
-                    break
-                end
+-- sets the widths of the next line, up to three groups with at most four rows, and returns its last group
+local function fitGroups(shown, first, max_col)
+    for last = math.min(first + 2, #shown), first, -1 do
+        for rows = 1, last > first and 4 or math.huge do
+            local spare = math.floor(max_col - (last - first) * 0.5)
+            for i = first, last do
+                shown[i].width = math.min(max_col, math.max(3, math.ceil(#shown[i].buttons / rows)))
+                spare = spare - shown[i].width
+            end
+            if spare >= 0 then
+                shown[last].width = shown[last].width + spare
+                return last
             end
         end
-
-        for _ = 1, best.spare do
-            local fullest = best[1]
-            for _, group in ipairs(best) do
-                if group.count / group.width > fullest.count / fullest.width then
-                    fullest = group
-                end
-            end
-            fullest.width = fullest.width + 1
-        end
-        plan[#plan + 1] = best
-        first = first + #best
     end
-    return plan
 end
 
 local function layoutGroupedItems(f, max_col, item_off_x, item_off_y)
     local parent = f:GetParent()
     local settings = GW.settings.bags.bag
     local groups = {}
-    for id = 1, GROUP.FREE do
+    for id in ipairs(GROUP_NAMES) do
         groups[id] = {}
     end
 
+    groups[GROUP.FREE][1] = setupEmptySlot(f, "gwEmptySlot", BACKPACK_CONTAINER, NUM_BAG_SLOTS, HAS_CLASS_BAGS)
     local numSections = #BAG_SECTIONS
     for n = 1, numSections do
         local section = BAG_SECTIONS[settings.reverseSort and (numSections - n + 1) or n]
@@ -399,50 +346,40 @@ local function layoutGroupedItems(f, max_col, item_off_x, item_off_y)
                 button:Hide()
             end
         end
-    end
-    if f.gwEmptyReagentSlot then
-        f.gwEmptyReagentSlot:Hide()
-    end
-    groups[GROUP.FREE][1] = setupEmptySlot(f, "gwEmptySlot", BACKPACK_CONTAINER, NUM_BAG_SLOTS, HAS_CLASS_BAGS)
-    for _, section in ipairs(BAG_SECTIONS) do
-        local cf = f.Containers[section.id]
         if cf.gw_num_slots > 0 and (section.isReagentBag or HAS_CLASS_BAGS and isClassBag(section, cf)) then
-            local key = section.isReagentBag and "gwEmptyReagentSlot" or "gwEmptyClassSlot" .. section.id
-            tinsert(groups[GROUP.FREE], setupEmptySlot(f, key, section.id, section.id))
+            tinsert(groups[GROUP.FREE], setupEmptySlot(f, "gwEmptySlot" .. section.id, section.id, section.id))
         end
     end
 
-    local headerRows = inv.headerRows(settings.itemSize, settings.itemSpacingY)
-    -- while the bag is open the groups keep their place, only a new group or width plans again
-    local plan = f.gw_groupPlan
-    local isValid = plan and plan.cols == max_col
-    for id = 1, GROUP.FREE do
-        isValid = isValid and (#groups[id] == 0 or plan.planned[id])
-    end
-    if not isValid then
-        plan = planGroups(groups, max_col, headerRows)
-        f.gw_groupPlan = plan
+    local shown = {}
+    for id, buttons in ipairs(groups) do
+        if #buttons > 0 then
+            tinsert(shown, {id = id, buttons = buttons})
+        end
     end
 
     f.gw_firstItem = nil
-    local row = 0
-    for _, line in ipairs(plan) do
+    local headerRows = inv.headerRows(settings.itemSize, settings.itemSpacingY)
+    local row, first = 0, 1
+    while first <= #shown do
+        local last = fitGroups(shown, first, max_col)
         local col, rows = 0, 0
-        for _, group in ipairs(line) do
-            local buttons, width, collapsed = groups[group.id], group.width, collapsedGroups[group.id]
-            local header = parent.groupHeaders[group.id]
+        for i = first, last do
+            local id, buttons, width = shown[i].id, shown[i].buttons, shown[i].width
+            local collapsed = collapsedGroups[id]
+            local header = parent.groupHeaders[id]
             header:ClearAllPoints()
             header:SetPoint("TOPLEFT", f, "TOPLEFT", col * item_off_x, -row * item_off_y)
             header:SetWidth(width * item_off_x - settings.itemSpacingX)
-            header.count:SetText(group.id ~= GROUP.FREE and #buttons or "")
+            header.count:SetText(id ~= GROUP.FREE and #buttons or "")
             header.icon:SetShown(not collapsed)
             header.icon2:SetShown(collapsed)
             header:Show()
 
-            for i, button in ipairs(buttons) do
+            for n, button in ipairs(buttons) do
                 button:SetShown(not collapsed)
                 button:ClearAllPoints()
-                button:SetPoint("TOPLEFT", f, "TOPLEFT", (col + (i - 1) % width) * item_off_x, -(row + headerRows + math.floor((i - 1) / width)) * item_off_y)
+                button:SetPoint("TOPLEFT", f, "TOPLEFT", (col + (n - 1) % width) * item_off_x, -(row + headerRows + math.floor((n - 1) / width)) * item_off_y)
             end
             if not collapsed then
                 rows = math.max(rows, math.ceil(#buttons / width))
@@ -451,6 +388,7 @@ local function layoutGroupedItems(f, max_col, item_off_x, item_off_y)
             col = col + width + 0.5
         end
         row = row + headerRows + rows
+        first = last + 1
     end
     parent.gw_layout_rows = row
 end
@@ -475,14 +413,13 @@ local function layoutBagItems(f)
 
     local col, row = 0, 0
     local bagSlotPlaced = false
-    local reagentSlotPlaced = false
     local classBagsApart = HAS_CLASS_BAGS and settings.separateClassBags and not sep
     local prevClassBag = false
 
     local sections = classBagsApart and sectionsWithClassBagsBehind(f) or BAG_SECTIONS
-    for id = 1, NUM_BAG_SLOTS do
-        if f["gwEmptyClassSlot" .. id] then
-            f["gwEmptyClassSlot" .. id]:Hide()
+    for id = 1, LAST_HELD_BAG do
+        if f["gwEmptySlot" .. id] then
+            f["gwEmptySlot" .. id]:Hide()
         end
     end
     for _, header in ipairs(parent.groupHeaders) do
@@ -544,11 +481,10 @@ local function layoutBagItems(f)
             col, row = lcf(cf, max_col, row, col, false, item_off_x, item_off_y)
             cf:Show()
             if compact and isClass then
-                col, row = placeEmptySlot(f, "gwEmptyClassSlot" .. section.id, section.id, section.id, col, row, max_col, item_off_x, item_off_y)
+                col, row = placeEmptySlot(f, "gwEmptySlot" .. section.id, section.id, section.id, col, row, max_col, item_off_x, item_off_y)
             end
             if compact and section.isReagentBag and hasSlots then
-                col, row = placeEmptySlot(f, "gwEmptyReagentSlot", REAGENT_CONTAINER, REAGENT_CONTAINER, col, row, max_col, item_off_x, item_off_y)
-                reagentSlotPlaced = true
+                col, row = placeEmptySlot(f, "gwEmptySlot" .. REAGENT_CONTAINER, REAGENT_CONTAINER, REAGENT_CONTAINER, col, row, max_col, item_off_x, item_off_y)
             end
             if setOff and rev then
                 col, row = closeRow(col, row, 0.5)
@@ -561,9 +497,6 @@ local function layoutBagItems(f)
     end
     if f.gwEmptySlot and not compact then
         f.gwEmptySlot:Hide()
-    end
-    if f.gwEmptyReagentSlot and not reagentSlotPlaced then
-        f.gwEmptyReagentSlot:Hide()
     end
 
     -- the rows the layout actually used (headers, gaps and placeholders included),
@@ -1046,7 +979,6 @@ local function bag_OnShow(self)
 
     updateKeyringButtonState()
     updateBagBar(self.ItemFrame)
-    self.ItemFrame.gw_groupPlan = nil
     rescanBagContainers(self)
 
     if GW.settings.bags.autoSortOnOpen then
@@ -1393,7 +1325,6 @@ local function LoadBag(helpers)
         header.nameString:SetPoint("RIGHT", header.count, "LEFT", -3, 0)
         header.nameString:SetWordWrap(false)
         header.nameString:SetText(name)
-        header:Hide()
         header:SetScript("OnClick", groupHeader_OnClick)
         f.groupHeaders[id] = header
     end

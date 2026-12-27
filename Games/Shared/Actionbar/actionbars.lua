@@ -43,6 +43,7 @@ local function hideBlizzardsActionbars()
     for _, art in pairs(BLIZZARD_BAR_ART) do
         art:SetAlpha(0)
         art:EnableMouse(false)
+        art:GwKillEditMode()
         if art.UnregisterAllEvents then
             art:UnregisterAllEvents()
         end
