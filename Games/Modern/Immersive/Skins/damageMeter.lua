@@ -56,7 +56,6 @@ end
 local function HandleSessionTimer(window, sessionTimer)
     if not sessionTimer then return end
 
-    sessionTimer:GwNudgePoint(4)
     sessionTimer:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
 end
 
@@ -265,10 +264,9 @@ local function HandleWindowHeader(self)
     self.Header:Hide()
     self.gwHeader = header
 
-    for _, region in ipairs({self.MinimizeButton, self.SessionTimer}) do
-        local point, _, relativePoint, x, y = region:GetPoint()
-        region:SetPoint(point, header, relativePoint, x, y)
-    end
+    -- fixed offsets, the anchors of the timer are secret after a reload in combat
+    self.MinimizeButton:SetPoint("TOPRIGHT", header, -3, -5)
+    self.SessionTimer:SetPoint("TOPLEFT", header, 5, -9)
 end
 
 -- blizzards list hangs below its hidden header, so that one moves above the window when ours is at the bottom

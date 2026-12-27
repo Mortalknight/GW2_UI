@@ -13,6 +13,10 @@ AddChange(string addonVersion, table changeList)
   }
 ]]
 
+addChange("13.3.1", {
+    {GW.Enum.ChangelogType.bug, [=[Damage meter: no Lua error and no missing skins after a reload in combat]=]},
+})
+
 addChange("13.3.0", {
     {GW.Enum.ChangelogType.feature, [=[Bag: a grouped view shows the items by type, with up to three groups side by side]=]},
     {GW.Enum.ChangelogType.bug, [=[Action bars: the main bar hides during pet battles again and no longer covers the pet abilities]=]},
