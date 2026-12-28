@@ -353,15 +353,7 @@ local function loadOverview(parent)
             fm.StatusBar:SetPoint("TOPLEFT", fm, "TOPLEFT", 102, -70)
         end
 
-        local mask = UIParent:CreateMaskTexture()
-        mask:SetPoint("CENTER", fm.icon, "CENTER", 0, 0)
-        mask:SetTexture(
-            "Interface/AddOns/GW2_UI/textures/talents/passive_border.png",
-            "CLAMPTOBLACKADDITIVE",
-            "CLAMPTOBLACKADDITIVE"
-        )
-        mask:SetSize(60, 60)
-        fm.icon:AddMaskTexture(mask)
+        fm.icon:AddMaskTexture(GW.CreateHexagonMask(fm, fm.icon, 5))
 
         fm.title:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.BigHeader, "SHADOW")
         fm.title:SetTextColor(1, 1, 1, 1)

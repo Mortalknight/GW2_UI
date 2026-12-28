@@ -27,6 +27,12 @@ local function UpdateTalentPoints()
     return Data.GetUnspentPoints(isPetTalents, openSpec) - Data.GetPreviewPoints(isPetTalents, openSpec)
 end
 
+local function UpdateUnspentPoints(text)
+    local points = UpdateTalentPoints()
+    text:SetFormattedText(UNSPENT_TALENT_POINTS, points)
+    text:SetTextColor((points > 0 and GW.Colors.SkinColors.TalentGold or GW.Colors.SkinColors.Disabled):GetRGB())
+end
+
 local function talentBunnton_OnEnter(self)
     GameTooltip:SetOwner(self, "ANCHOR_TOPLEFT", 0, 0)
     GameTooltip:ClearLines()
@@ -73,12 +79,7 @@ local function hookTalentButton(talentButton, container, row, index)
         end
     end)
 
-    local mask = UIParent:CreateMaskTexture()
-
-    mask:SetPoint("CENTER", talentButton, "CENTER", 0, 0)
-    mask:SetTexture("Interface/AddOns/GW2_UI/textures/talents/passive_border.png", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    mask:SetSize(talentButton:GetSize())
-    talentButton.mask = mask
+    talentButton.mask = GW.CreateHexagonMask(talentButton, talentButton.icon)
     local counter = CreateFrame("Frame", nil, talentButton)
     counter:SetAllPoints()
     talentButton.textBG:SetParent(counter)
@@ -112,14 +113,10 @@ local function getArrow(container, teir, column, i)
 end
 
 local function colorTalentArrow(self, active)
-    local color = {r = 1, b = 0.6, g = 1}
-    if not active then
-        color = {r = 0.3, b = 0.3, g = 0.3}
+    local color = active and GW.Colors.SkinColors.TalentGold or GW.Colors.SkinColors.DisabledBorder
+    for _, direction in ipairs({"up", "down", "left", "right"}) do
+        self[direction]:SetVertexColor(color:GetRGB())
     end
-    self.up:SetVertexColor(color.r,color.g,color.b)
-    self.down:SetVertexColor(color.r,color.g,color.b)
-    self.left:SetVertexColor(color.r,color.g,color.b)
-    self.right:SetVertexColor(color.r,color.g,color.b)
 end
 
 local function drawLegacyLine(path, container, teir, column, requirementsMet)
@@ -194,8 +191,10 @@ local function getLinePath(buttonTier, buttonColumn, tier, column, container, re
         return drawLegacyLine(path, container, tier, column, requirementsMet)
     end
 
-    path[#path + 1] = {x = 1, y = 0}
-    path[#path + 1] = {x = 0, y = 1}
+    path[1] = {x = buttonColumn < column and -1 or 1, y = 0}
+    for _ = tier, buttonTier - 1 do
+        path[#path + 1] = {x = 0, y = 1}
+    end
 
     return drawLegacyLine(path, container, tier, column, requirementsMet)
 end
@@ -370,7 +369,7 @@ local function updateTalentTrees(self)
     end
     self.bottomBar.petTalentsButton:SetShown(hasPetTalents)
 
-    self.bottomBar.unspentPoints:SetFormattedText(UNSPENT_TALENT_POINTS, UpdateTalentPoints())
+    UpdateUnspentPoints(self.bottomBar.unspentPoints)
     -- the cards start behind the points text and the learn and reset buttons
     local bar = self.bottomBar
     local buttonsWidth = bar.prevLearn:IsShown() and bar.prevLearn:GetWidth() + 10 + bar.prevCancel:GetWidth() or 0
@@ -434,13 +433,10 @@ local function updateTalentTrees(self)
                     button.icon:SetDesaturated(not isActiveTalentGroup)
                     button.icon:SetVertexColor(1, 1, 1, 1)
                     button:SetAlpha(1)
-                    if displayRank < talent.maxRank then
-                        button.highlight:Hide()
-                        button.points:SetTextColor(GREEN_FONT_COLOR.r, GREEN_FONT_COLOR.g, GREEN_FONT_COLOR.b)
-                    else
-                        button.highlight:Show()
-                        button.points:SetTextColor(0.87, 0.74, 0.29, 1)
-                    end
+                    local color = displayRank < talent.maxRank and GREEN_FONT_COLOR or GW.Colors.SkinColors.TalentGold
+                    button.highlight:SetShown(displayRank > 0)
+                    button.highlight:SetVertexColor(color:GetRGB())
+                    button.points:SetTextColor(color:GetRGB())
                 else
                     button.icon:SetDesaturated(true)
                     button.icon:SetVertexColor(1, 1, 1, 0.65)
@@ -471,7 +467,7 @@ local function loadTalentsFrames(self)
     end
     talentFramesLoaded = true
 
-    local mask = UIParent:CreateMaskTexture()
+    local mask = self:CreateMaskTexture()
 
     mask:SetPoint("TOPLEFT", GwCharacterWindow, "TOPLEFT", 0, 0)
     mask:SetTexture("Interface/AddOns/GW2_UI/textures/character/windowbg-mask.png", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
@@ -565,7 +561,6 @@ local function LoadTalents(tabContainer)
     bar.activateSpecGroup:SetHeight(18)
 
     talentFrame.bottomBar.unspentPoints:SetFont(DAMAGE_TEXT_FONT, 20, "OUTLINE")
-    talentFrame.bottomBar.unspentPoints:SetTextColor(0.87, 0.74, 0.29, 1)
 
     talentFrame.bottomBar.talentPreview:SetShown(Data.HasPreviewOption)
     talentFrame.bottomBar.talentPreview.checkbutton:SetChecked(GetCVarBool("previewTalentsOption"))
@@ -589,7 +584,7 @@ local function LoadTalents(tabContainer)
             return
         end
         loadTalentsFrames(talentFrame)
-        talentFrame.bottomBar.unspentPoints:SetFormattedText(UNSPENT_TALENT_POINTS, UpdateTalentPoints())
+        UpdateUnspentPoints(talentFrame.bottomBar.unspentPoints)
         updateTalentTrees(talentFrame)
     end)
     talentFrame:SetScript("OnShow", function()

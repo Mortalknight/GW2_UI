@@ -83,13 +83,6 @@ local function CreateBox(dressingRoom, title, width, textOffset)
     return box
 end
 
-local function CreateHexagonMask(button, texture)
-    local mask = button:CreateMaskTexture()
-    mask:SetTexture("Interface/AddOns/GW2_UI/textures/talents/passive_border.png", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
-    mask:SetAllPoints(texture)
-    return mask
-end
-
 local function GetBoxIcon(box, index, texture, template, isPassive)
     local button = box.icons[index]
     if not button then
@@ -100,8 +93,8 @@ local function GetBoxIcon(box, index, texture, template, isPassive)
         button.border:SetColorTexture(GW.Colors.SkinColors.IconBorder:GetRGB())
         button.icon = button:CreateTexture(nil, "ARTWORK")
         button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        button.borderMask = CreateHexagonMask(button, button.border)
-        button.iconMask = CreateHexagonMask(button, button.icon)
+        button.borderMask = GW.CreateHexagonMask(button, button.border)
+        button.iconMask = GW.CreateHexagonMask(button, button.icon)
         button:SetScript("OnEnter", icon_OnEnter)
         button:SetScript("OnLeave", GameTooltip_Hide)
         box.icons[index] = button

@@ -79,6 +79,7 @@ GW.Colors.SkinColors = {
     CardHover = CreateColor(0.8, 0.8, 0.8, 0.35), -- menu-hover.png over art and cards
     HighlightWhite = CreateColor(1, 1, 1, 0.25), -- flat white highlight over icons and buttons
     SpellHover = CreateColor(1, 1, 0.6, 0.9), -- the glowing edge of a hovered spell or talent
+    TalentGold = CreateColor(0.87, 0.74, 0.29), -- full talents, the lines to them and points to spend
     RowStripe = CreateColor(1, 1, 1, 0.05), -- every second row of a plain list
     StatusBarTrack = CreateColor(1, 1, 1, 0.12), -- the empty track of a progress bar on dark art
     IconBorder = CreateColor(0.45, 0.45, 0.45, 1), -- the frame of an icon without quality

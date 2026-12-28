@@ -371,6 +371,16 @@ local function CreateBadgePart(button, size, subLevel, color, point, x)
     return texture
 end
 
+-- a child of the frame, so it follows its scale
+function GW.CreateHexagonMask(frame, region, inset)
+    inset = inset or 0
+    local mask = frame:CreateMaskTexture()
+    mask:SetTexture("Interface/AddOns/GW2_UI/textures/talents/passive_border.png", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetPoint("TOPLEFT", region, inset, -inset)
+    mask:SetPoint("BOTTOMRIGHT", region, -inset, inset)
+    return mask
+end
+
 function GW.SetSpellHover(button, isPassive)
     button:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/talents/" .. (isPassive and "passive" or "active") .. "_highlight.png", "ADD")
     button:GetHighlightTexture():SetVertexColor(GW.Colors.SkinColors.SpellHover:GetRGBA())

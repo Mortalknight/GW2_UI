@@ -627,14 +627,7 @@ local function InitReward(button, entry)
 
     if reward.spellID and C_Spell.IsSpellPassive(reward.spellID) then
         if not button.mask then
-            button.mask = UIParent:CreateMaskTexture()
-            button.mask:SetPoint("CENTER", button.icon, "CENTER", 0, 0)
-            button.mask:SetTexture(
-                "Interface/AddOns/GW2_UI/textures/talents/passive_border.png",
-                "CLAMPTOBLACKADDITIVE",
-                "CLAMPTOBLACKADDITIVE"
-            )
-            button.mask:SetSize(32, 32)
+            button.mask = GW.CreateHexagonMask(button, button.icon)
         end
         button.icon:AddMaskTexture(button.mask)
     end

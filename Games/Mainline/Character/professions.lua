@@ -384,15 +384,7 @@ local function loadOverview(parent)
             fm:SetPoint("TOPLEFT", fmOverview, "TOPLEFT", 10, -10 - ((i - 1) * 115))
         end
 
-        local mask = UIParent:CreateMaskTexture()
-        mask:SetPoint("CENTER", fm.icon, "CENTER", 0, 0)
-        mask:SetTexture(
-            "Interface/AddOns/GW2_UI/textures/talents/passive_border.png",
-            "CLAMPTOBLACKADDITIVE",
-            "CLAMPTOBLACKADDITIVE"
-        )
-        mask:SetSize(60, 60)
-        fm.icon:AddMaskTexture(mask)
+        fm.icon:AddMaskTexture(GW.CreateHexagonMask(fm, fm.icon, 5))
 
         if i == 1 or i == 2 then
             fm.unspendedKnowledgePointsFrame = CreateFrame("Frame", nil, fm)

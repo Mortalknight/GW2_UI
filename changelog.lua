@@ -20,6 +20,7 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.change, [=[Character page: the stats show their name instead of an icon and are sorted into groups you can collapse and move, a right-click on the cog or the settings switch back to icons]=]},
     {GW.Enum.ChangelogType.change, [=[Character page (Forever and Retail): a missing enchant shows as a small icon and only at max level]=]},
     {GW.Enum.ChangelogType.change, [=[Character page (Forever, Retail and Mists): the item level has a name, the best possible one from your bags only shows if it is higher]=]},
+    {GW.Enum.ChangelogType.change, [=[Talents (all but Retail and Mists): passive talents are real hexagons at every window size, started talents have a green border and the lines are calmer]=]},
     {GW.Enum.ChangelogType.change, [=[Boss times (Forever): moved from the currency to the statistics tab]=]},
 })
 

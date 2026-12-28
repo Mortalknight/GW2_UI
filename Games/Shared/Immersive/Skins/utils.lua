@@ -483,6 +483,16 @@ function GW.SkinSlimScrollFrame(scrollFrame, parent)
         ScrollUtil.InitScrollFrameWithScrollBar(scrollFrame, scrollBar)
     end
     GW.SkinSlimScrollBar(scrollBar)
+    return scrollBar
+end
+
+-- low text boxes have no room for the arrows, the thumb gets the whole height
+function GW.HideScrollBarArrows(scrollBar)
+    scrollBar.Back:Hide()
+    scrollBar.Forward:Hide()
+    scrollBar.Track:ClearAllPoints()
+    scrollBar.Track:SetPoint("TOP")
+    scrollBar.Track:SetPoint("BOTTOM")
 end
 
 local ITEM_ICON_KEYS = {"icon", "Icon", "IconTexture", "iconTexture"}

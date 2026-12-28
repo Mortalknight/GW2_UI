@@ -115,7 +115,7 @@ local function LoadPlayerFrame()
     frame:EnableMouse(true)
     frame:RegisterForClicks("AnyDown")
 
-    frame.mask = UIParent:CreateMaskTexture()
+    frame.mask = frame:CreateMaskTexture()
     frame.mask:SetPoint("CENTER", frame.portrait, "CENTER", 0, 0)
 
     frame.mask:SetTexture(186178, "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
