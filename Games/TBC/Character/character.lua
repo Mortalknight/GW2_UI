@@ -2,10 +2,8 @@
 local GW = select(2, ...)
 local GWGetClassColor = GW.GWGetClassColor
 local HeroPanel = GW.HeroPanel
-local petStateSprite = HeroPanel.petStateSprite
 local statTiles = HeroPanel.statTiles
 local setStatFrame = HeroPanel.SetStatFrame
-local setPetStatFrame = HeroPanel.SetPetStatFrame
 local PaperDollSlotButton_Update = HeroPanel.SlotButton_Update
 
 local TOGGLE_PANELS = {
@@ -161,71 +159,10 @@ end
 GW.PaperDollUpdateStats = PaperDollUpdateStats
 
 local function PaperDollUpdatePetStats(dressingRoomPet)
-    local hasUI, isHunterPet = HasPetUI()
-    local statText, tooltip1, tooltip2
-    if not hasUI then return end
+    if not HasPetUI() then return end
 
-    local numShownStats = 1
-    local grid = 1
-    local x = 0
-    local y = 0
-
-    dressingRoomPet.model:SetUnit("pet")
-    if UnitCreatureFamily("pet") then
-		dressingRoomPet.characterName:SetText((UnitName("pet") or "") .. " - " .. format(UNIT_LEVEL_TEMPLATE, (UnitLevel("pet") or ""), "") .. " " .. (UnitCreatureFamily("pet") or ""))
-	else
-        dressingRoomPet.characterName:SetText((UnitName("pet") or "") .. " - " .. format(UNIT_LEVEL_TEMPLATE, (UnitLevel("pet") or ""), ""))
-    end
-
-    if isHunterPet then
-        local happiness = GetPetHappiness()
-        local totalPoints, spent = GetPetTrainingPoints()
-        local currXP, nextXP = GetPetExperience()
-
-        dressingRoomPet.model.expBar:SetMinMaxValues(min(0, currXP), nextXP)
-        dressingRoomPet.model.expBar:SetValue(currXP)
-        dressingRoomPet.model.expBar.value:SetText(GW.CommaValue(currXP) .. " / " .. GW.CommaValue(nextXP) .. " - " .. math.floor(currXP / nextXP * 100) .. "%")
-        dressingRoomPet.classIcon:SetTexCoord(GW.getSprite(petStateSprite, happiness, 1))
-        dressingRoomPet.itemLevel:SetText(totalPoints - spent)
-        dressingRoomPet.characterData:SetText(GetPetLoyalty())
-        dressingRoomPet.characterData:Show()
-        dressingRoomPet.itemLevel:Show()
-        dressingRoomPet.itemLevelLabel:Show()
-        dressingRoomPet.classIcon:Show()
-        dressingRoomPet.model.expBar:Show()
-        dressingRoomPet.model:SetPosition(-2,0,-0.5)
-        dressingRoomPet.model:SetRotation(-0.15)
-
-        dressingRoomPet.happiness:Show()
-    else
-        dressingRoomPet.model.expBar:Hide()
-        dressingRoomPet.characterData:Hide()
-        dressingRoomPet.itemLevel:Hide()
-        dressingRoomPet.itemLevelLabel:Hide()
-        dressingRoomPet.classIcon:Hide()
-        dressingRoomPet.model:SetPortraitZoom(-0.8)
-        dressingRoomPet.model.zoomLevel = -0.8
-        dressingRoomPet.model:SetRotation(0.5)
-    end
-
-    for primaryStatIndex = 1, 5 do
-        _, statText, tooltip1, tooltip2 = GW.stats.getPrimary(primaryStatIndex, "pet")
-        grid, x, y, numShownStats = setPetStatFrame(GW.stats.PRIMARY_STATS[primaryStatIndex], numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    statText, tooltip1, tooltip2 = GW.stats.getAttackPower("pet")
-    grid, x, y, numShownStats = setPetStatFrame("ATTACKPOWER", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    statText, tooltip1, tooltip2 = GW.stats.getDamage("pet")
-    grid, x, y, numShownStats = setPetStatFrame("DAMAGE", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    statText, tooltip1, tooltip2 = GW.stats.getArmor("pet")
-    grid, x, y, numShownStats = setPetStatFrame("ARMOR", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    for resistanceIndex = 2, 6 do
-        _, statText, tooltip1, tooltip2 = GW.stats.getResitance(resistanceIndex, "pet")
-        grid, x, y, numShownStats = setPetStatFrame(GW.stats.RESITANCE_STATS[resistanceIndex], numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
+    GW.PetPage.Update(dressingRoomPet)
+    HeroPanel.UpdatePetStats(dressingRoomPet.stats)
 end
 GW.PaperDollUpdatePetStats = PaperDollUpdatePetStats
 
@@ -316,7 +253,8 @@ local function LoadPaperDoll(tabContainer)
     CharacterFrame:UnregisterAllEvents()
     HeroPanel.HookToggleCharacter(TOGGLE_PANELS)
 
-    HeroPanel.SetupFonts(dressingRoom, dressingRoomPet)
+    HeroPanel.SetupFonts(dressingRoom)
+    GW.PetPage.Setup(dressingRoomPet)
 
     GW.StatsPicker.Setup(dressingRoom.stats, dressingRoom, function() PaperDollUpdateStats(dressingRoom) end)
     PaperDollUpdateStats(dressingRoom)

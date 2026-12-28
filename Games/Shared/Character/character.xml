@@ -149,7 +149,7 @@
         </Scripts>
     </Button>
 
-    <Frame name="GwPetPaperdollBaseTemplate" inherits="SecureHandlerBaseTemplate" virtual="true">
+    <Frame name="GwPetPaperdoll" inherits="SecureHandlerBaseTemplate" virtual="true">
         <Anchors>
             <Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="0" y="0"></Anchor>
             <Anchor point="BOTTOMRIGHT" relativePoint="BOTTOMRIGHT" x="0" y="0"></Anchor>
@@ -163,36 +163,17 @@
                     </Anchors>
                 </Texture>
             </Layer>
-            <Layer level="ARTWORK" textureSubLevel="2">
-                <Texture parentKey="classIcon" alphaMode="ADD" file="Interface\AddOns\GW2_UI\textures\character\pet-happiness.png">
-                    <Size x="64" y="64"></Size>
-                    <Anchors>
-                        <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="-145" y="-45"></Anchor>
-                    </Anchors>
-                </Texture>
-            </Layer>
             <Layer level="OVERLAY">
                 <FontString parentKey="characterName" text="Unknown" justifyH="LEFT">
-                    <Size x="170" y="20"></Size>
+                    <Size x="176" y="20"></Size>
                     <Anchors>
                         <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="-10" y="-10"></Anchor>
                     </Anchors>
                 </FontString>
                 <FontString parentKey="characterData" text="Level %d class" justifyH="LEFT" justifyV="TOP">
-                    <Size x="170" y="40"></Size>
+                    <Size x="176" y="40"></Size>
                     <Anchors>
                         <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="-10" y="-30"></Anchor>
-                    </Anchors>
-                </FontString>
-                <FontString parentKey="itemLevel" text="100" justifyH="LEFT">
-                    <Anchors>
-                        <Anchor point="LEFT" relativePoint="RIGHT" relativeKey="$parent.classIcon" x="-5" y="-5"></Anchor>
-                    </Anchors>
-                </FontString>
-                <FontString parentKey="itemLevelLabel" text="Level %d class" justifyH="LEFT" justifyV="BOTTOM">
-                    <Size x="110" y="40"></Size>
-                    <Anchors>
-                        <Anchor point="BOTTOMLEFT" relativePoint="BOTTOMRIGHT" relativeKey="$parent.itemLevel" x="5" y="4"></Anchor>
                     </Anchors>
                 </FontString>
             </Layer>
@@ -300,6 +281,8 @@
                         self:RegisterEvent("PET_UI_CLOSE")
                         self:RegisterEvent("UNIT_PET")
                         self:RegisterEvent("UNIT_PET_EXPERIENCE")
+                        self:RegisterEvent("UNIT_PET_TRAINING_POINTS")
+                        self:RegisterEvent("UNIT_HAPPINESS")
                         self:RegisterEvent("UNIT_MODEL_CHANGED")
                         self:RegisterEvent("UNIT_LEVEL")
                         self:RegisterEvent("UNIT_RESISTANCES")

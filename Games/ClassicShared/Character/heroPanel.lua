@@ -35,13 +35,6 @@ HeroPanel.statsIconsSprite = {
     rows = 8
 }
 
-HeroPanel.petStateSprite = {
-    width = 512,
-    height = 128,
-    colums = 4,
-    rows = 1
-}
-
 HeroPanel.STATS_ICONS = {
     STRENGTH = {x = 1, y = 5},
     AGILITY = {x = 2, y = 5},
@@ -80,17 +73,6 @@ HeroPanel.STATS_ICONS = {
 -- player stat tiles of the current update, the stats picker lays them out
 HeroPanel.statTiles = {}
 
-function HeroPanel.StatGridPos(grid, x, y)
-    grid = grid + 1
-    x = x + 92
-    if grid > 2 then
-        grid = 1
-        x = 0
-        y = y + 30
-    end
-    return grid, x, y
-end
-
 function HeroPanel.SetupBackButton(_, fmBtn, key)
     GW.CharacterMenuButtonBack_OnLoad(fmBtn, key, true)
     GW.SetCharacterWindowOpenAttribute(fmBtn, "paperdoll", false)
@@ -112,8 +94,8 @@ local function StatOnEnter(self)
     GameTooltip:Show()
 end
 
-local function GetStatListFrame(self, i, isPet)
-    local frameName = isPet and ("GwPaperDollPetStat" .. i) or ("GwPaperDollStat" .. i)
+local function GetStatListFrame(self, i)
+    local frameName = "GwPaperDollStat" .. i
     local frame = _G[frameName]
     if frame then
         return frame
@@ -150,7 +132,7 @@ local function SetStatIcon(self, stat)
 end
 
 function HeroPanel.SetStatFrame(stat, index, statText, tooltip, tooltip2, grid, x, y)
-    local statFrame = GetStatListFrame(GwDressingRoom.stats, index, false)
+    local statFrame = GetStatListFrame(GwDressingRoom.stats, index)
     statFrame.tooltip = tooltip
     statFrame.tooltip2 = tooltip2
     statFrame.stat = stat
@@ -172,17 +154,28 @@ function HeroPanel.SetStatFrame(stat, index, statText, tooltip, tooltip2, grid, 
     return grid, x, y, index + 1
 end
 
-function HeroPanel.SetPetStatFrame(stat, index, statText, tooltip, tooltip2, grid, x, y)
-    local statFrame = GetStatListFrame(GwDressingRoomPet.stats, index, true)
-    statFrame.tooltip = tooltip
-    statFrame.tooltip2 = tooltip2
-    statFrame.stat = stat
-    statFrame.Value:SetText(statText)
-    SetStatIcon(statFrame, stat)
+function HeroPanel.UpdatePetStats(stats)
+    local numRows = 0
+    local function AddStat(name, text, tooltip, tooltip2)
+        numRows = numRows + 1
+        local row = GW.PetPage.GetStatRow(stats, numRows)
+        row.Label:SetText(name .. ":")
+        row.Value:SetText(text)
+        row.tooltip, row.tooltip2 = tooltip, tooltip2
+    end
 
-    statFrame:SetPoint("TOPLEFT", 5 + x, -35 + -y)
-    grid, x, y = HeroPanel.StatGridPos(grid, x, y)
-    return grid, x, y, index + 1
+    for i = 1, 5 do
+        AddStat(GW.stats.getPrimary(i, "pet"))
+    end
+    AddStat(ATTACK_POWER_TOOLTIP, GW.stats.getAttackPower("pet"))
+    AddStat(DAMAGE, GW.stats.getDamage("pet"))
+    AddStat(ARMOR, GW.stats.getArmor("pet"))
+    if not GW.Mists then
+        for i = 2, 6 do
+            AddStat(GW.stats.getResitance(i, "pet"))
+        end
+    end
+    GW.PetPage.FinishStats(stats, numRows)
 end
 
 function GW.SetItemButtonBorderQuality(button, quality)
@@ -419,14 +412,10 @@ function HeroPanel.HookSlotUpdate(slotArt, checkRelic, slotUpdate)
     end)
 end
 
-function HeroPanel.SetupFonts(dressingRoom, dressingRoomPet)
+function HeroPanel.SetupFonts(dressingRoom)
     dressingRoom.characterName:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Header)
     dressingRoom.characterData:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
     dressingRoom.itemLevel:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.BigHeader, nil, 6)
-
-    dressingRoomPet.characterName:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Header)
-    dressingRoomPet.characterData:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
-    dressingRoomPet.itemLevel:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.BigHeader, nil, 6)
 end
 
 function HeroPanel.SetupAdvancedStatsButton(dressingRoom)

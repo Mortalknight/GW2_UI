@@ -1360,3 +1360,4 @@ L["Ready Check Preparation"] = true
 L["Shows below the ready check whether food, flask, weapon oil, repair, ammo or a buff from your group is missing. A click on a missing consumable uses the item from your bags."] = true
 L["Flask"] = true
 L["Well prepared"] = true
+L["No suitable food in your bags"] = true

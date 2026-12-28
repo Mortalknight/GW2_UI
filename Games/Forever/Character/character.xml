@@ -2,23 +2,6 @@
 ..\FrameXML\UI.xsd">
 
 
-    <Frame name="GwPetPaperdoll" inherits="GwPetPaperdollBaseTemplate" virtual="true">
-        <Frames>
-            <Frame parentKey="happiness" enableMouse="true" hidden="true">
-                <Size x="64" y="64"></Size>
-                <Anchors>
-                    <Anchor point="TOPRIGHT" relativePoint="TOPRIGHT" x="-145" y="-45"></Anchor>
-                </Anchors>
-            </Frame>
-        </Frames>
-        <Scripts>
-            <OnLoad>
-                self.stats:RegisterEvent("UNIT_PET_TRAINING_POINTS")
-                self.stats:RegisterEvent("UNIT_HAPPINESS")
-            </OnLoad>
-        </Scripts>
-    </Frame>
-
 
     <Frame name="GwPaperHonor" inherits="SecureHandlerBaseTemplate" hidden="true" virtual="true">
         <Size x="608" y="621"></Size>

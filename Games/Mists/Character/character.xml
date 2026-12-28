@@ -97,16 +97,6 @@
         <CheckedTexture file="Interface/AddOns/GW2_UI/textures/uistuff/checkboxchecked.png"></CheckedTexture>
     </CheckButton>
 
-    <Frame name="GwPetPaperdoll" inherits="GwPetPaperdollBaseTemplate" virtual="true">
-        <Scripts>
-            <OnLoad>
-                self.characterName:SetHeight(40)
-                self.stats:RegisterEvent("UNIT_PET_TRAINING_POINTS")
-                self.stats:RegisterEvent("UNIT_HAPPINESS")
-            </OnLoad>
-        </Scripts>
-    </Frame>
-
     <Frame name="GwPaperHonor" inherits="SecureHandlerBaseTemplate" hidden="true" virtual="true">
         <Size x="608" y="621"></Size>
         <Anchors>

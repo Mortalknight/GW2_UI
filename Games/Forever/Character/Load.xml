@@ -11,6 +11,7 @@
     <Script file ="paperdoll_equipment.lua"/>
     <Script file ="skills.lua"/>
     <Script file ="honor.lua"/>
+    <Script file ="..\..\Shared\Character\petPage.lua"/>
     <Script file ="pet.lua"/>
     <Script file ="paperdoll.lua"/>
     <Script file ="currency.lua"/>

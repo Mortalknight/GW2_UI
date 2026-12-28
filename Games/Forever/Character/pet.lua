@@ -1,54 +1,8 @@
 ---@class GW2
 local GW = select(2, ...)
+local PetPage = GW.PetPage
 
 local PET_CLASSES = {[3] = true, [9] = true}
-local TILE_WIDTH, ROW_HEIGHT, TOP_OFFSET = 92, 30, 35
-
-local petStateSprite = {width = 512, height = 128, colums = 4, rows = 1}
-
-local function stat_OnEnter(self)
-    if not self.tooltip then
-        if self.onEnterFunc then
-            pcall(self.onEnterFunc, self)
-        end
-        return
-    end
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(self.tooltip, 1, 1, 1, 1, true)
-    if self.tooltip2 then
-        GameTooltip:AddLine(self.tooltip2, NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true)
-    end
-    GameTooltip:Show()
-end
-
-local function happiness_OnEnter(self)
-    local diet = C_PetInfo.GetPetFoodTypes()
-
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(_G["PET_HAPPINESS" .. (C_PetInfo.GetPetHappiness() or 1)], 1, 1, 1)
-    GameTooltip:AddLine(format(PET_DIET_TEMPLATE, #diet > 0 and table.concat(diet, PET_FOOD_DELIMIT) or NONE), 1, 1, 1, true)
-    GameTooltip:Show()
-end
-
-local function GetPetStatTile(stats, index)
-    stats.tiles = stats.tiles or {}
-    local tile = stats.tiles[index]
-    if not tile then
-        tile = CreateFrame("Frame", nil, stats, "GwPaperDollStat")
-        tile:SetScript("OnEnter", stat_OnEnter)
-        tile:SetScript("OnLeave", GameTooltip_Hide)
-        tile.Value:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
-        tile.Label:SetFont(UNIT_NAME_FONT, 1, "")
-        tile.Label:SetTextColor(0, 0, 0, 0)
-        tile.icon:SetSize(30, 30)
-        tile.icon:SetPoint("TOPLEFT")
-        local column, row = (index - 1) % 2, math.floor((index - 1) / 2)
-        tile:SetPoint("TOPLEFT", stats, "TOPLEFT", 5 + column * TILE_WIDTH, -TOP_OFFSET - row * ROW_HEIGHT)
-        stats.tiles[index] = tile
-    end
-    tile:Show()
-    return tile
-end
 
 local function UpdatePetStats(stats)
     local damageModifier = select(7, UnitDamage("pet"))
@@ -60,11 +14,10 @@ local function UpdatePetStats(stats)
             for _, stat in ipairs(category.stats) do
                 local info = PAPERDOLL_STATINFO[stat.stat]
                 if info and (not stat.showFunc or stat.showFunc()) and (stat.stat ~= "MAINHAND_DAMAGE" or hasDamageData) then
-                    local tile = GetPetStatTile(stats, index + 1)
+                    local tile = PetPage.GetStatRow(stats, index + 1)
                     tile.unit = "pet"
                     tile.tooltip, tile.tooltip2, tile.onEnterFunc = nil, nil, nil
                     local ok = pcall(info.updateFunc, tile, "pet")
-                    GW.SetPaperDollStatIcon(tile, stat.stat)
                     if not ok or (stat.hideAt ~= nil and stat.hideAt == tile.numericValue) then
                         tile:Hide()
                     else
@@ -74,62 +27,13 @@ local function UpdatePetStats(stats)
             end
         end
     end
-    for i = index + 1, #(stats.tiles or {}) do
-        stats.tiles[i]:Hide()
-    end
+    PetPage.FinishStats(stats, index)
 end
 
 local function UpdatePetPanel(dressingRoom)
-    local hasUI, isHunterPet = HasPetUI()
-    if not hasUI then return end
+    if not HasPetUI() then return end
 
-    dressingRoom.model:SetUnit("pet")
-    local name = UnitName("pet") or ""
-    local level = format(UNIT_LEVEL_TEMPLATE, UnitLevel("pet") or "", "")
-    local family = UnitCreatureFamily("pet")
-    dressingRoom.characterName:SetText((family and family ~= name) and (name .. " - " .. level .. " " .. family) or (name .. " - " .. level))
-
-    if isHunterPet then
-        local currXP, nextXP = GetPetExperience()
-        local expBar = dressingRoom.model.expBar
-        expBar:SetShown(nextXP ~= nil and nextXP > 0)
-        if expBar:IsShown() then
-            expBar:SetMinMaxValues(0, nextXP)
-            expBar:SetValue(currXP or 0)
-            expBar.value:SetText(GW.CommaValue(currXP or 0) .. " / " .. GW.CommaValue(nextXP) .. " - " .. math.floor((currXP or 0) / nextXP * 100) .. "%")
-        end
-
-        local happiness = C_PetInfo.GetPetHappiness()
-        dressingRoom.classIcon:SetShown(happiness ~= nil)
-        dressingRoom.happiness:SetShown(happiness ~= nil)
-        if happiness then
-            dressingRoom.classIcon:SetTexCoord(GW.getSprite(petStateSprite, happiness, 1))
-        end
-
-        local totalPoints, spentPoints = C_PetInfo.GetPetTrainingPoints()
-        dressingRoom.itemLevel:SetShown(totalPoints ~= nil)
-        dressingRoom.itemLevelLabel:SetShown(totalPoints ~= nil)
-        if totalPoints then
-            dressingRoom.itemLevel:SetText(totalPoints - (spentPoints or 0))
-        end
-
-        local loyalty = C_PetInfo.GetPetLoyalty()
-        dressingRoom.characterData:SetShown(loyalty ~= nil)
-        dressingRoom.characterData:SetText(loyalty or "")
-        dressingRoom.model:SetPosition(-2, 0, -0.5)
-        dressingRoom.model:SetRotation(-0.15)
-    else
-        dressingRoom.model.expBar:Hide()
-        dressingRoom.characterData:Hide()
-        dressingRoom.itemLevel:Hide()
-        dressingRoom.itemLevelLabel:Hide()
-        dressingRoom.classIcon:Hide()
-        dressingRoom.happiness:Hide()
-        dressingRoom.model:SetPortraitZoom(-0.8)
-        dressingRoom.model.zoomLevel = -0.8
-        dressingRoom.model:SetRotation(0.5)
-    end
-
+    PetPage.Update(dressingRoom)
     UpdatePetStats(dressingRoom.stats)
 end
 GW.PaperDollUpdatePetStats = function()
@@ -188,22 +92,10 @@ function GW.LoadPetPanel(tabContainer, fmMenu)
     local petContainer = CreateFrame("Frame", "GwPetContainer", tabContainer, "GwPetContainer")
     local dressingRoom = CreateFrame("Button", "GwDressingRoomPet", petContainer, "GwPetPaperdoll")
 
-    dressingRoom.characterName:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Header)
-    dressingRoom.characterData:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
-    dressingRoom.itemLevel:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.BigHeader, nil, 6)
-    dressingRoom.itemLevelLabel:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-    -- the global is a format string ("Training Points: %s"), we print the number ourselves
-    local trainingPointsLabel = TRAINING_POINTS or PET_TRAINING_POINTS or ""
-    trainingPointsLabel = trainingPointsLabel:gsub("%%s", "")
-    trainingPointsLabel = trainingPointsLabel:gsub("%s*:%s*$", "")
-    dressingRoom.itemLevelLabel:SetText(strtrim(trainingPointsLabel))
-
+    PetPage.Setup(dressingRoom)
     GW.HandleModelControlFrame(dressingRoom.model.controlFrame)
     GW.AddStatusBarFrame(dressingRoom.model.expBar)
     dressingRoom.model.expBar.value:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "THINOUTLINE")
-
-    dressingRoom.happiness:SetScript("OnEnter", happiness_OnEnter)
-    dressingRoom.happiness:SetScript("OnLeave", GameTooltip_Hide)
 
     dressingRoom.stats.petMenu = fmMenu.petMenu
     dressingRoom.stats:SetScript("OnEvent", petStats_OnEvent)

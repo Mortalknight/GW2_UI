@@ -15,7 +15,7 @@
             "AuraContainerSortMethod", "BattlefieldFrameBGTex", "BattlefieldFrameFrameLabel",
             "BattlefieldFrameInfoScrollFrameChildFrameDescription",
             "BattlefieldFrameInfoScrollFrameChildFrameRewardsInfoDescription", "BattlefieldFrameNameHeader",
-            "CONTEXT_ACTION_LABEL_PLACE", "CalendarClassButton1", "CalendarCreateEventDescriptionScrollFrame",
+            "CONTEXT_ACTION_LABEL_PLACE", "TRAINING_POINTS_LABEL", "CalendarClassButton1", "CalendarCreateEventDescriptionScrollFrame",
             "CalendarFrameHeader", "CalendarViewEventDescriptionScrollFrame", "ChatConfigCombatSettingsFiltersScrollFrame",
             "ChatFrame_SystemEventHandler", "ChatMenu", "CompactArenaFrame", "CompactPartyFrame", "ConsolidatedBuffs",
             "CurrencyTransferMenuTitleText", "CustomAuraContainerItemEnchantmentPlacement", "DAMAGE_COLON", "DEFENSE_COLON",
