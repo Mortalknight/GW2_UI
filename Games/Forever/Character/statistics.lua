@@ -86,18 +86,31 @@ local function KeepInContainer(frame, container, ...)
     end)
 end
 
+local function MenuItem_OnClick(self)
+    for _, item in ipairs(self:GetParent().items) do
+        item.activeTexture:SetShown(item == self)
+        item.page:SetShown(item == self)
+    end
+end
+
 local function LoadStatistics(tabContainer)
     local window = CreateFrame("Frame", "GwCharacterStatisticsFrame", tabContainer, "GwStatisticsWindowTemplate")
     local content = window.Content
 
     local fmMenu = CreateFrame("Frame", "GwStatisticsMenu", tabContainer, "GwCharacterPanelMenuTemplate")
-    local menuItem = CreateFrame("Button", nil, fmMenu, "GwCharacterPanelMenuButtonTemplate")
-    menuItem:SetText(STATISTICS)
-    menuItem:GetFontString():GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Header)
-    menuItem:ClearAllPoints()
-    menuItem:SetPoint("TOPLEFT", fmMenu, "TOPLEFT")
-    GW.CharacterMenuButton_OnLoad(menuItem, false)
-    menuItem.activeTexture:Show()
+    fmMenu.items = {}
+    for i, entry in ipairs({{STATISTICS, content}, {GW.L["Boss Times"], GW.CreateBossTimesPage(window)}}) do
+        local menuItem = CreateFrame("Button", nil, fmMenu, "GwCharacterPanelMenuButtonTemplate")
+        menuItem.page = entry[2]
+        menuItem:SetText(entry[1])
+        menuItem:GetFontString():GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Header)
+        menuItem:ClearAllPoints()
+        menuItem:SetPoint("TOPLEFT", fmMenu.items[i - 1] or fmMenu, i > 1 and "BOTTOMLEFT" or "TOPLEFT")
+        menuItem:SetScript("OnClick", MenuItem_OnClick)
+        GW.CharacterMenuButton_OnLoad(menuItem, i % 2 == 0)
+        fmMenu.items[i] = menuItem
+    end
+    fmMenu.items[1].activeTexture:Show()
 
     StatisticsFrame:SetParent(content)
     StatisticsFrame:ClearAllPoints()

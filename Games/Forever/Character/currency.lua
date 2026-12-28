@@ -517,7 +517,6 @@ local function LoadCurrency(tabContainer)
     end
     local item = AddItem("currency", CURRENCY, curwin_outer.Currency, nil, false)
     item = AddItem("currencyTransferHistory", CURRENCY_TRANSFER_LOG_TITLE, curHistroyWin, item, true)
-    item = AddItem("raidinfo", RAID_INFORMATION, curwin_outer.RaidLocks, item, false, "GwRaidInfoFrame")
-    AddItem("bossTimes", GW.L["Boss Times"], GW.CreateBossTimesPage(curwin_outer), item, true)
+    AddItem("raidinfo", RAID_INFORMATION, curwin_outer.RaidLocks, item, false, "GwRaidInfoFrame")
 end
 GW.LoadCurrency = LoadCurrency

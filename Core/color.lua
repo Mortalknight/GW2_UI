@@ -102,6 +102,8 @@ GW.Colors.SkinColors = {
     TooltipBorder = CreateColor(0.05, 0.05, 0.05, 1), -- the dark frame of our tooltips
     MapBadge = CreateColor(0, 0, 0, 0.6), -- the dark disc behind a badge on the world map
     RowShade = CreateColor(0, 0, 0, 0.6), -- the dark start of a row background that fades out to the right
+    RowArt = CreateColor(1, 1, 1, 0.55), -- the bright end of art that fades out to the left behind a row
+    RowArtAtWar = CreateColor(1, 0.3, 0.3, 0.55),
     ListHeader = CreateColor(0, 0, 0, 0.5), -- the even band behind a header of a list, the art behind must not show through
     AfkShade = CreateColor(0, 0, 0, 0.6), -- the dark band behind the chat and the logout bar of the afk screen
     ListStripe = CreateColor(0, 0, 0, 0.22), -- the dark band of every second row of a list
@@ -221,6 +223,7 @@ GW.Colors.FactionBarColors = {
     [9] = CreateColor(0.22, 0.37, 0.98), --Paragon
     [10] = CreateColor(0.09, 0.29, 0.79), --Azerite
     [11] = CreateColor(0, 0.74, 0.95),  --(Renown)
+    [12] = CreateColor(0.67, 0.15, 0.94), -- a category with every faction at its last rank
 }
 
 local function CreateReactionColor(colorSettings, fallback)

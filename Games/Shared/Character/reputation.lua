@@ -7,9 +7,8 @@ local RT = GW.REP_TEXTURES
 local isSearchResult = nil
 local firstReputationCat = 1
 local lastReputationCat = 1
-local OFF_Y = 10
 local DETAIL_H = 65
-local DETAIL_LG_H = (DETAIL_H * 2) + OFF_Y
+local DETAIL_LG_H = 140
 local DETAIL_LG_NODESC_H = 95 -- expanded row without description block
 
 local function HasDescription(data)
@@ -19,8 +18,6 @@ end
 local function GetExpandedHeight(data)
     return HasDescription(data) and DETAIL_LG_H or DETAIL_LG_NODESC_H
 end
-local REPBG_T = 0
-local REPBG_B = 0.464
 
 local g_selectionBehavior = nil
 local updateQueued = false
@@ -393,7 +390,7 @@ local function CollectFactionData(fetchData)
                             addToFactionTable(factionTbl, major.renownLevel, standingText, false, data.name, hasRewardPending, pendingParagonRewardFactions)
                             if hasRewardPending then hasPendingParagonReward = true end
                         end
-                    elseif not data.isHeader then
+                    elseif not data.isHeader or data.isHeaderWithRep then
                         local standingText = _G["FACTION_STANDING_LABEL" .. data.reaction]
                         cMax = cMax + 8
                         cCur = cCur + data.reaction
@@ -483,14 +480,11 @@ local function detailsControls_OnHide(self)
 end
 
 local function ToggleDetailsButton(self, showDetails)
-    self:SetHeight(showDetails and GetExpandedHeight(self.data) or DETAIL_H)
+    local height = showDetails and GetExpandedHeight(self.data) or DETAIL_H
+    local cut = (1 - height / DETAIL_LG_H) / 2 -- the art fits the expanded row
+    self:SetHeight(height)
+    self.repbg:SetTexCoord(0, 1, cut, 1 - cut)
     self.controles:SetShown(showDetails)
-    if showDetails then
-        self.repbg:SetTexCoord(unpack(GW.TexCoords))
-    else
-        self.repbg:SetTexCoord(0, 1, REPBG_T, REPBG_B)
-    end
-    self.repbg:SetDesaturated(not showDetails)
 end
 
 local function ToggleDetails(self)
@@ -525,23 +519,61 @@ local function details_OnClick(self, mouseButton)
     end
 end
 
+-- returns whether a paragon reward waits
+local function UpdateProgress(frame, data)
+    local BarColors = GW.Colors.FactionBarColors
+    local friendInfo = C_GossipInfo.GetFriendshipReputation(data.factionID or 0)
+    local major = data.factionID and IsMajorFaction(data.factionID) and C_MajorFactions.GetMajorFactionData(data.factionID)
+    local rank, color, value, maximum, nextRank, reaction, hasRewardPending
+
+    if friendInfo.friendshipFactionID > 0 then
+        rank, color = friendInfo.reaction, BarColors[5]
+        if friendInfo.nextThreshold then
+            value, maximum = friendInfo.standing - friendInfo.reactionThreshold, friendInfo.nextThreshold - friendInfo.reactionThreshold
+        end
+    elseif major then
+        rank, color = RENOWN_LEVEL_LABEL:format(major.renownLevel), BarColors[11]
+        if not C_MajorFactions.HasMaximumRenown(data.factionID) then
+            value, maximum = major.renownReputationEarned or 0, major.renownLevelThreshold
+            nextRank = RENOWN_LEVEL_LABEL:format(major.renownLevel + 1)
+        end
+    else
+        reaction = Clamp(data.reaction, 1, 8)
+        rank, color = GetText("FACTION_STANDING_LABEL" .. reaction, GW.mysex), BarColors[reaction]
+        value = data.currentStanding - data.currentReactionThreshold
+        if reaction < 8 then
+            nextRank = GetText("FACTION_STANDING_LABEL" .. reaction + 1, GW.mysex)
+        end
+        if nextRank or value > 0 then
+            maximum = math.max(1, data.nextReactionThreshold - data.currentReactionThreshold)
+        end
+    end
+
+    if data.factionID and C_Reputation.IsFactionParagonForCurrentPlayer(data.factionID) then
+        local current, threshold, _, isPending = C_Reputation.GetFactionParagonInfo(data.factionID)
+        value, maximum, nextRank, color, hasRewardPending = current % threshold, threshold, L["Paragon"], BarColors[9], isPending
+        rank = rank .. "  " .. L["Paragon"] .. (current > threshold and (" (" .. RoundDec(current / threshold, 0) .. "x)") or "")
+    end
+
+    frame.currentRank:SetText(rank)
+    frame.StatusBar:SetStatusBarColor(color:GetRGB())
+    frame.StatusBar:SetValue(maximum and value / maximum or 1)
+    frame.currentValue:SetText(maximum and GW.GetLocalizedNumber(value) .. " / " .. GW.GetLocalizedNumber(maximum) or "")
+
+    local remaining = maximum and (nextRank or not reaction) and GW.GetLocalizedNumber(maximum - value)
+    frame.remaining:SetText(not remaining and "" or nextRank and L["%s until %s"]:format(remaining, nextRank) or L["%s until next rank"]:format(remaining))
+
+    frame.background2:SetVertexColor((data.atWarWith and GW.Colors.SkinColors.Negative or color):GetRGB())
+    frame.repbg:SetGradient("HORIZONTAL", GW.Colors.Transparent, data.atWarWith and GW.Colors.SkinColors.RowArtAtWar or GW.Colors.SkinColors.RowArt)
+
+    return hasRewardPending
+end
+
 local function setReputationDetails(frame, data)
     frame.factionIndex = data.factionIndex
     frame.factionID = data.factionID
 
-    if g_selectionBehavior:IsSelected(frame) then
-        frame.controles:Show()
-        frame:SetHeight(GetExpandedHeight(data))
-    else
-        frame:SetHeight(DETAIL_H)
-        frame.controles:Hide()
-    end
-
-    local currentRank = GetText("FACTION_STANDING_LABEL" .. math.min(8, math.max(1, data.reaction)), GW.mysex)
-    local nextRank = GetText("FACTION_STANDING_LABEL" .. math.min(8, math.max(1, data.reaction + 1)), GW.mysex)
-    local friendInfo = C_GossipInfo.GetFriendshipReputation(data.factionID or 0)
-
-    frame.background:SetTexture(nil)
+    ToggleDetailsButton(frame, g_selectionBehavior:IsSelected(frame))
 
     if data.isAccountWide then
         frame.accountWide:Show()
@@ -561,7 +593,7 @@ local function setReputationDetails(frame, data)
     if data.isAccountWide then
         frame.atWarIndicator:SetPoint("RIGHT", frame.accountWide, "LEFT", -4, 0)
     else
-        frame.atWarIndicator:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -10, -8)
+        frame.atWarIndicator:SetPoint("RIGHT", frame.currentRank, "LEFT", -4, 0)
     end
     frame.atWarIndicator:SetShown(data.atWarWith)
 
@@ -589,160 +621,15 @@ local function setReputationDetails(frame, data)
         detailsControls_OnShow(frame.controles)
     end
 
-    if data.factionID and RT[data.factionID] then
-        frame.repbg:SetTexture("Interface/AddOns/GW2_UI/textures/rep/" .. RT[data.factionID])
-        if g_selectionBehavior:IsSelected(frame) then
-            frame.repbg:SetTexCoord(unpack(GW.TexCoords))
-            frame.repbg:SetAlpha(0.85)
-            frame.repbg:SetDesaturated(false)
-        else
-            frame.repbg:SetTexCoord(0, 1, REPBG_T, REPBG_B)
-            frame.repbg:SetAlpha(0.33)
-            frame.repbg:SetDesaturated(true)
-        end
+    local art = RT[data.factionID or 0]
+    frame.repbg:SetShown(art ~= nil)
+    if art then
+        frame.repbg:SetTexture("Interface/AddOns/GW2_UI/textures/rep/" .. art)
     else
         GW.Debug("no faction", data.name, data.factionID)
-        frame.repbg:SetAlpha(0)
     end
 
-    local remaining, remainingTarget -- points to the next rank / reward; nil at max rank
-    local pendingParagonReward = false
-    if data.factionID and C_Reputation.IsFactionParagonForCurrentPlayer(data.factionID) then
-        local currentValue, threshold, _, hasRewardPending = C_Reputation.GetFactionParagonInfo(data.factionID)
-        local value = currentValue % threshold
-        local isMajorFaction = IsMajorFaction(data.factionID)
-        local majorFactionData = isMajorFaction and C_MajorFactions.GetMajorFactionData(data.factionID)
-        local currentRankText = majorFactionData and RENOWN_LEVEL_LABEL:format(majorFactionData.renownLevel) or friendInfo.friendshipFactionID and friendInfo.reaction or currentRank
-
-        pendingParagonReward = hasRewardPending
-
-        frame.currentRank:SetText(currentRankText)
-        frame.nextRank:SetText(L["Paragon"] .. (currentValue > threshold and (" (" .. RoundDec(currentValue / threshold, 0) .. "x)") or ""))
-
-        frame.currentValue:SetText(GW.GetLocalizedNumber(value))
-        frame.nextValue:SetText(GW.GetLocalizedNumber(threshold))
-
-        local percent = math.floor(RoundDec(((value - 0) / (threshold - 0)) * 100))
-        frame.percentage:SetText(percent .. "%")
-
-        frame.StatusBar:SetMinMaxValues(0, 1)
-        frame.StatusBar:SetValue((value - 0) / (threshold - 0))
-        remaining, remainingTarget = threshold - value, L["Paragon"]
-
-        frame.background2:SetVertexColor(GW.Colors.FactionBarColors[9]:GetRGB())
-        frame.StatusBar:SetStatusBarColor(GW.Colors.FactionBarColors[9]:GetRGB())
-    elseif friendInfo.friendshipFactionID > 0 then
-        frame.StatusBar:SetMinMaxValues(0, 1)
-        frame.currentRank:SetText(friendInfo.reaction)
-        frame.nextRank:SetText()
-
-        frame.background2:SetVertexColor(GW.Colors.FactionBarColors[5]:GetRGB())
-        frame.StatusBar:SetStatusBarColor(GW.Colors.FactionBarColors[5]:GetRGB())
-
-        if (friendInfo.nextThreshold) then
-            frame.currentValue:SetText(GW.GetLocalizedNumber(friendInfo.standing - friendInfo.reactionThreshold))
-            frame.nextValue:SetText(GW.GetLocalizedNumber(friendInfo.nextThreshold - friendInfo.reactionThreshold))
-
-            local percent =
-                math.floor(RoundDec(((friendInfo.standing - friendInfo.reactionThreshold) / (friendInfo.nextThreshold - friendInfo.reactionThreshold)) * 100))
-            if percent == -1 then
-                frame.percentage:SetText("0%")
-            else
-                frame.percentage:SetText(percent .. "%")
-            end
-
-            frame.StatusBar:SetValue((friendInfo.standing - friendInfo.reactionThreshold) / (friendInfo.nextThreshold - friendInfo.reactionThreshold))
-            remaining = friendInfo.nextThreshold - friendInfo.standing
-        else
-            --max rank
-            frame.StatusBar:SetValue(1)
-            frame.nextValue:SetText()
-            frame.currentValue:SetText()
-            frame.percentage:SetText("100%")
-        end
-    elseif data.factionID and IsMajorFaction(data.factionID) then
-        local majorFactionData = C_MajorFactions.GetMajorFactionData(data.factionID)
-        if majorFactionData then
-            frame.StatusBar:SetMinMaxValues(0, 1)
-
-            frame.background2:SetVertexColor(GW.Colors.FactionBarColors[11]:GetRGB())
-            frame.StatusBar:SetStatusBarColor(GW.Colors.FactionBarColors[11]:GetRGB())
-
-            if C_MajorFactions.HasMaximumRenown(data.factionID) then
-                --max rank
-                frame.StatusBar:SetValue(1)
-
-                frame.currentRank:SetText(RENOWN_LEVEL_LABEL:format(majorFactionData.renownLevel))
-                frame.nextRank:SetText(RENOWN_LEVEL_LABEL:format(majorFactionData.renownLevel))
-
-                frame.nextValue:SetText()
-                frame.currentValue:SetText()
-                frame.percentage:SetText("100%")
-            else
-                frame.nextRank:SetText(RENOWN_LEVEL_LABEL:format(majorFactionData.renownLevel + 1))
-                frame.currentRank:SetText(RENOWN_LEVEL_LABEL:format(majorFactionData.renownLevel))
-
-                frame.currentValue:SetText(GW.GetLocalizedNumber(majorFactionData.renownReputationEarned or 0))
-                frame.nextValue:SetText(GW.GetLocalizedNumber(majorFactionData.renownLevelThreshold))
-                frame.percentage:SetText((math.floor((majorFactionData.renownReputationEarned or 0) / majorFactionData.renownLevelThreshold * 100) .. "%"))
-
-                frame.StatusBar:SetValue((majorFactionData.renownReputationEarned or 0) / majorFactionData.renownLevelThreshold)
-                remaining = majorFactionData.renownLevelThreshold - (majorFactionData.renownReputationEarned or 0)
-                remainingTarget = RENOWN_LEVEL_LABEL:format(majorFactionData.renownLevel + 1)
-            end
-        end
-    else
-        frame.currentRank:SetText(currentRank)
-        frame.nextRank:SetText(nextRank)
-        frame.currentValue:SetText(GW.GetLocalizedNumber(data.currentStanding - data.currentReactionThreshold))
-        local ldiff = data.nextReactionThreshold - data.currentReactionThreshold
-        if ldiff == 0 then
-            ldiff = 1
-        end
-        local percent = math.floor(RoundDec(((data.currentStanding - data.currentReactionThreshold) / ldiff) * 100))
-        if percent == -1 then
-            frame.percentage:SetText("0%")
-        else
-            frame.percentage:SetText(percent .. "%")
-        end
-
-        frame.nextValue:SetText(GW.GetLocalizedNumber(ldiff))
-
-        frame.StatusBar:SetMinMaxValues(0, 1)
-        frame.StatusBar:SetValue((data.currentStanding - data.currentReactionThreshold) / ldiff)
-        if currentRank ~= nextRank then
-            remaining, remainingTarget = ldiff - (data.currentStanding - data.currentReactionThreshold), nextRank
-        end
-
-        if currentRank == nextRank and data.currentStanding - data.currentReactionThreshold == 0 then
-            frame.percentage:SetText("100%")
-            frame.StatusBar:SetValue(1)
-            frame.nextValue:SetText()
-            frame.currentValue:SetText()
-        end
-
-        frame.background2:SetVertexColor(GW.Colors.FactionBarColors[data.reaction]:GetRGB())
-        frame.StatusBar:SetStatusBarColor(GW.Colors.FactionBarColors[data.reaction]:GetRGB())
-    end
-
-    if remaining and remaining > 0 then
-        if remainingTarget then
-            frame.remaining:SetText(L["%s until %s"]:format(GW.GetLocalizedNumber(remaining), remainingTarget))
-        else
-            frame.remaining:SetText(L["%s until next rank"]:format(GW.GetLocalizedNumber(remaining)))
-        end
-    else
-        frame.remaining:SetText("")
-    end
-
-    if data.atWarWith then
-        frame.background2:SetVertexColor(1, 0.1, 0.1)
-        frame.repbg:SetVertexColor(1, 0.4, 0.4)
-    else
-        frame.repbg:SetVertexColor(1, 1, 1)
-    end
-
-    SetDetailsParagon(frame, pendingParagonReward)
+    SetDetailsParagon(frame, UpdateProgress(frame, data))
 end
 
 local function status_SetValue(self)
@@ -810,14 +697,9 @@ local function InitDetailsButton(button, elementData)
         SetFontWithShadow(button.controles.atwar.string, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
         SetFontWithShadow(button.controles.inactive.string, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
         SetFontWithShadow(button.controles.showAsBar.string, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-        SetFontWithShadow(button.StatusBar.currentValue, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-        SetFontWithShadow(button.StatusBar.percentage, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-        SetFontWithShadow(button.StatusBar.nextValue, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-
-        SetFontWithShadow(button.currentRank, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-        SetFontWithShadow(button.nextRank, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+        SetFontWithShadow(button.currentRank, UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
+        SetFontWithShadow(button.currentValue, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
         SetFontWithShadow(button.remaining, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-        button.remaining:SetTextColor(0.8, 0.8, 0.8)
         SetFontWithShadow(button.sessionGain.text, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
         button.sessionGain:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
@@ -830,17 +712,11 @@ local function InitDetailsButton(button, elementData)
         SetFontWithShadow(button.name, DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Normal)
         SetFontWithShadow(button.details, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
 
-        button.currentRank:SetTextColor(0.6, 0.6, 0.6)
-        button.nextRank:SetTextColor(0.6, 0.6, 0.6)
         button.name:SetTextColor(1, 1, 1, 1)
         button.details:SetTextColor(0.8, 0.8, 0.8, 1)
 
         button.StatusBar:SetMinMaxValues(0, 1)
-        button.StatusBar:SetStatusBarColor(240 / 255, 240 / 255, 155 / 255)
         hooksecurefunc(button.StatusBar, "SetValue", status_SetValue)
-        button.StatusBar:GetParent().currentValue = button.StatusBar.currentValue
-        button.StatusBar:GetParent().percentage = button.StatusBar.percentage
-        button.StatusBar:GetParent().nextValue = button.StatusBar.nextValue
 
         button.controles:SetScript("OnShow", detailsControls_OnShow)
         button.controles:SetScript("OnHide", detailsControls_OnHide)
@@ -899,24 +775,18 @@ local function InitDetailsButton(button, elementData)
         button.controles.inactive:SetWidth(22 + button.controles.inactive.string:GetStringWidth())
         button.controles.showAsBar.string:SetText(SHOW_FACTION_ON_MAINSCREEN)
         button.controles.showAsBar:SetWidth(22 + button.controles.showAsBar.string:GetStringWidth())
-        button.currentRank:SetText(REFORGE_CURRENT)
-        button.nextRank:SetText(NEXT)
+
+        button.background:SetColorTexture(GW.Colors.SkinColors.Chip:GetRGBA())
 
         button.details:SetPoint("TOPLEFT", button.StatusBar, "BOTTOMLEFT", 0, -25)
         button.statusbarbg:SetPoint("TOPLEFT", button.StatusBar, "TOPLEFT", -2, 2)
         button.statusbarbg:SetPoint("BOTTOMRIGHT", button.StatusBar, "BOTTOMRIGHT", 2, -2)
-        button.currentRank:SetPoint("TOPLEFT", button.StatusBar, "BOTTOMLEFT", 0, -5)
-        button.nextRank:SetPoint("TOPRIGHT", button.StatusBar, "BOTTOMRIGHT", 0, -5)
-        button.remaining:ClearAllPoints()
-        button.remaining:SetPoint("TOP", button.StatusBar, "BOTTOM", 0, -5)
-        button.sessionGain:ClearAllPoints()
-        button.sessionGain:SetPoint("RIGHT", button.atWarIndicator, "LEFT", -6, 0)
+        button.currentValue:SetPoint("TOPLEFT", button.StatusBar, "BOTTOMLEFT", 0, -5)
+        button.remaining:SetPoint("TOPRIGHT", button.StatusBar, "BOTTOMRIGHT", 0, -5)
+        button.sessionGain:SetPoint("TOP", button.StatusBar, "BOTTOM", 0, -5)
 
         button.details:Hide()
         button.detailsbg:Hide()
-        button.details:SetWidth(button.StatusBar:GetWidth())
-        button.repbg:SetTexCoord(0, 1, REPBG_T, REPBG_B)
-        button.repbg:SetDesaturated(true)
 
         button.gwSkinned = true
     end
@@ -927,21 +797,10 @@ end
 local function InitCategorieButton(button, elementData)
     if not button.gwSkinned then
         SetFontWithShadow(button.name, DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Normal)
-        SetFontWithShadow(button.StatusBar.percentage, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, -2)
-
+        SetFontWithShadow(button.percentage, UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
         button.name:SetTextColor(1, 1, 1, 1)
+        button.percentage:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
 
-        hooksecurefunc(button.StatusBar, "SetValue", function(self)
-                local v = self:GetValue()
-                local width = math.max(1, math.min(10, 10 * ((v / 1) / 0.1)))
-                if v == max then
-                    button.StatusBar.Spark:Hide()
-                else
-                    button.StatusBar.Spark:SetPoint("RIGHT", self, "LEFT", 201 * (v / 1), 0)
-                    button.StatusBar.Spark:SetWidth(width)
-                    button.StatusBar.Spark:Show()
-                end
-            end)
         button:SetScript("OnClick", function(self)
             isSearchResult = nil
             SetSelectedHeaderIndexRange(self.factionIndexFirst, self.factionIndexLast)
@@ -953,7 +812,6 @@ local function InitCategorieButton(button, elementData)
             local addedFriendTitle = false
             self.backgroundHover:SetBlendMode("ADD")
             self.zebra:SetBlendMode("ADD")
-            self.StatusBar.percentage:Show()
 
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:SetText(ACHIEVEMENT_SUMMARY_CATEGORY, 1, 1, 1)
@@ -971,7 +829,6 @@ local function InitCategorieButton(button, elementData)
         button:SetScript("OnLeave", function(self)
             self.backgroundHover:SetBlendMode("BLEND")
             self.zebra:SetBlendMode("BLEND")
-            self.StatusBar.percentage:Hide()
             GameTooltip:Hide()
         end)
         button.paragonIndicator:SetScript("OnEnter", function(self)
@@ -1009,21 +866,14 @@ local function InitCategorieButton(button, elementData)
     button.pendingParagonRewardFactions = elementData.pendingParagonRewardFactions
 
     button.name:SetText(elementData.name)
-    if elementData.name ~= COVENANT_SANCTUM_TIER_INACTIVE and elementData.standingCur and elementData.standingCur > 0 and elementData.standingMax and elementData.standingMax > 0 then
-        button.StatusBar:SetValue(elementData.standingCur / elementData.standingMax)
-        button.StatusBar.percentage:SetText(math.floor(RoundDec(button.StatusBar:GetValue() * 100)) .. "%")
-        if elementData.standingCur / elementData.standingMax >= 1 and elementData.standingMax ~= 0 then
-            button.StatusBar:SetStatusBarColor(171 / 255, 37 / 255, 240 / 255)
-            button.StatusBar.Spark:Hide()
-        else
-            button.StatusBar:SetStatusBarColor(GW.Colors.FactionBarColors[5]:GetRGB())
-        end
-        button.StatusBar:Show()
-        button.statusbarbg:Show()
-    else
-        button.StatusBar:Hide()
-        button.statusbarbg:Hide()
-    end
+    local hasProgress = elementData.name ~= COVENANT_SANCTUM_TIER_INACTIVE and elementData.standingMax > 0
+    local progress = hasProgress and elementData.standingCur / elementData.standingMax or 0
+    button.percentage:SetPoint("TOPRIGHT", elementData.hasPendingParagonReward and -40 or -15, -10)
+    button.percentage:SetText(hasProgress and math.floor(progress * 100) .. "%" or "")
+    button.StatusBar:SetValue(progress)
+    button.StatusBar:SetStatusBarColor(GW.Colors.FactionBarColors[progress >= 1 and 12 or 5]:GetRGB())
+    button.StatusBar:SetShown(hasProgress)
+    button.statusbarbg:SetShown(hasProgress)
     -- paragonIndicator
     button:StopParagonIdicatorAnimation()
     if GwPaperReputation:IsShown() then

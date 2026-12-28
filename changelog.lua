@@ -15,6 +15,8 @@ AddChange(string addonVersion, table changeList)
 
 addChange("13.4.0", {
     {GW.Enum.ChangelogType.feature, [=[Ready check: a strip below the window shows whether food, flask, weapon oil, repair, ammo or a buff from your group is missing, a click uses the item from your bags; can be turned off in the settings]=]},
+    {GW.Enum.ChangelogType.change, [=[Reputation: new look with the faction art in color, the standing at a glance and the progress of a category in percent]=]},
+    {GW.Enum.ChangelogType.change, [=[Boss times (Forever): moved from the currency to the statistics tab]=]},
 })
 
 addChange("13.3.1", {

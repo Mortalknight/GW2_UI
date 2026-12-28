@@ -98,11 +98,15 @@
                 </Texture>
             </Layer>
             <Layer textureSubLevel="2">
-                <FontString parentKey="name" text="Amount Could not be loaded" inherits="GameFontNormalSmall" justifyV="MIDDLE" justifyH="LEFT">
+                <FontString parentKey="percentage" inherits="GameFontNormalSmall" justifyV="MIDDLE" justifyH="RIGHT">
+                    <Size x="0" y="24"/>
+                </FontString>
+                <FontString parentKey="name" text="Amount Could not be loaded" inherits="GameFontNormalSmall" justifyV="MIDDLE" justifyH="LEFT" wordwrap="false">
                     <Anchors>
                         <Anchor point="TOPLEFT" x="10" y="-10"/>
+                        <Anchor point="TOPRIGHT" relativeKey="$parent.percentage" relativePoint="TOPLEFT" x="-5"/>
                     </Anchors>
-                    <Size x="400" y="24"/>
+                    <Size x="0" y="24"/>
                 </FontString>
             </Layer>
         </Layers>
@@ -123,30 +127,12 @@
                     </Layer>
                 </Layers>
             </Frame>
-            <StatusBar minValue="0" maxValue="1" hidden="false" parentKey="StatusBar">
-                <Size x="201" y="4"></Size>
+            <StatusBar minValue="0" maxValue="1" parentKey="StatusBar">
+                <Size x="201" y="4"/>
                 <Anchors>
-                    <Anchor point="BOTTOM" relativePoint="BOTTOM" x="-5" y="8"></Anchor>
+                    <Anchor point="BOTTOM" x="-5" y="8"/>
                 </Anchors>
                 <BarTexture file="Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png"/>
-                <Layers>
-                    <Layer level="ARTWORK">
-                        <Texture parentKey="Spark" file="Interface/AddOns/GW2_UI/textures/uistuff/statusbar-spark-white.png">
-                            <Size x="10" y="4"></Size>
-                            <Anchors>
-                                <Anchor point="RIGHT" relativePoint="LEFT" x="0" y="0"></Anchor>
-                            </Anchors>
-                        </Texture>
-                    </Layer>
-                    <Layer level="OVERLAY" textureSubLevel="2">
-                        <FontString parentKey="percentage" hidden="true" text="Unknown" justifyH="CENTER">
-                            <Size x="180" y="20"></Size>
-                            <Anchors>
-                                <Anchor point="CENTER" relativePoint="CENTER" x="0" y="0"></Anchor>
-                            </Anchors>
-                        </FontString>
-                    </Layer>
-                </Layers>
             </StatusBar>
         </Frames>
     </Button>
@@ -155,21 +141,12 @@
         <Size x="580" y="65"></Size>
         <Layers>
             <Layer level="ARTWORK" textureSubLevel="-1">
-                <Texture parentKey="repbg" file="Interface/AddOns/GW2_UI/textures/rep/BFA/7thLegion">
-                    <Anchors>
-                        <Anchor point="TOPLEFT"></Anchor>
-                        <Anchor point="BOTTOMRIGHT"></Anchor>
-                    </Anchors>
-                </Texture>
+                <Texture parentKey="repbg" setAllPoints="true"/>
+            </Layer>
+            <Layer level="BACKGROUND">
+                <Texture parentKey="background" setAllPoints="true"/>
             </Layer>
             <Layer level="ARTWORK">
-                <Texture parentKey="background" file="Interface\AddOns\GW2_UI\textures\party\manage-group-bg.png">
-                    <Anchors>
-                        <Anchor point="TOPLEFT"></Anchor>
-                        <Anchor point="BOTTOMRIGHT"></Anchor>
-                    </Anchors>
-                    <Color r="1" g="1" b="1" a="1"></Color>
-                </Texture>
                 <Texture file="Interface\AddOns\GW2_UI\textures\party\manage-group-border.png">
                     <Size x="2" y="2"></Size>
                     <Anchors>
@@ -203,7 +180,7 @@
                     <Color r="0" g="0" b="0" a="0.5"></Color>
                 </Texture>
                 <Texture parentKey="detailsbg">
-                    <Size x="548" y="50"></Size>
+                    <Size x="544" y="50"></Size>
                     <Anchors>
                         <Anchor point="TOPLEFT" relativePoint="TOPLEFT" x="6" y="-60"></Anchor>
                     </Anchors>
@@ -228,45 +205,36 @@
                 </Texture>
             </Layer>
             <Layer level="OVERLAY">
-                <FontString parentKey="name" text="Unknown" justifyH="LEFT">
+                <FontString parentKey="currentRank" justifyH="RIGHT">
                     <Size x="0" y="20"></Size>
                     <Anchors>
-                        <Anchor point="TOPLEFT" x="10" y="-10"></Anchor>
                         <Anchor point="TOPRIGHT" x="-10" y="-10"></Anchor>
                     </Anchors>
                 </FontString>
+                <FontString parentKey="name" text="Unknown" justifyH="LEFT" wordwrap="false">
+                    <Size x="0" y="20"></Size>
+                    <Anchors>
+                        <Anchor point="TOPLEFT" x="10" y="-10"></Anchor>
+                        <Anchor point="TOPRIGHT" relativeKey="$parent.currentRank" relativePoint="TOPLEFT" x="-60"></Anchor>
+                    </Anchors>
+                </FontString>
                 <FontString parentKey="details" text="Unknown" justifyH="LEFT" justifyV="TOP">
-                    <Size x="560" y="50"></Size>
+                    <Size x="536" y="50"></Size>
                     <Anchors>
                         <Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeKey="$parent.StatusBar" x="0" y="0"></Anchor>
                     </Anchors>
                 </FontString>
-                <FontString parentKey="currentRank" text="CURRENT" justifyH="LEFT">
-                    <Size x="100" y="15"></Size>
-                    <Anchors>
-                        <Anchor point="TOPLEFT" relativePoint="BOTTOMLEFT" relativeKey="$parent.StatusBar" x="0" y="0"></Anchor>
-                    </Anchors>
+                <FontString parentKey="currentValue" justifyH="LEFT">
+                    <Size x="130" y="15"></Size>
                 </FontString>
-                <FontString parentKey="nextRank" text="NEXT" justifyH="RIGHT">
-                    <Size x="100" y="15"></Size>
-                    <Anchors>
-                        <Anchor point="TOPRIGHT" relativePoint="BOTTOMRIGHT" relativeKey="$parent.StatusBar" x="0" y="0"></Anchor>
-                    </Anchors>
-                </FontString>
-                <FontString parentKey="remaining" text="" justifyH="CENTER">
+                <FontString parentKey="remaining" text="" justifyH="RIGHT">
                     <Size x="260" y="15"></Size>
-                    <Anchors>
-                        <Anchor point="TOP" relativePoint="BOTTOM" relativeKey="$parent.StatusBar" x="0" y="-5"></Anchor>
-                    </Anchors>
                 </FontString>
             </Layer>
         </Layers>
         <Frames>
             <Frame parentKey="sessionGain" hidden="true" enableMouse="true">
-                <Size x="10" y="20"/>
-                <Anchors>
-                    <Anchor point="TOPRIGHT" x="-40" y="-10"></Anchor>
-                </Anchors>
+                <Size x="10" y="15"/>
                 <Layers>
                     <Layer level="OVERLAY">
                         <FontString parentKey="text" text="" justifyH="RIGHT" setAllPoints="true"/>
@@ -275,9 +243,6 @@
             </Frame>
             <Frame parentKey="atWarIndicator" hidden="true" enableMouse="true">
                 <Size x="22" y="22"/>
-                <Anchors>
-                    <Anchor point="TOPRIGHT" x="-10" y="-8"></Anchor>
-                </Anchors>
                 <Layers>
                     <Layer level="OVERLAY" textureSubLevel="2">
                         <Texture parentKey="icon" file="Interface\AddOns\GW2_UI\textures\character\reputation-icons.png" setAllPoints="true">
@@ -289,7 +254,7 @@
             <Frame parentKey="accountWide" hidden="true">
                 <Size x="23" y="22"/>
                 <Anchors>
-                    <Anchor point="TOPRIGHT" x="-10" y="-5"></Anchor>
+                    <Anchor point="RIGHT" relativeKey="$parent.currentRank" relativePoint="LEFT" x="-4"></Anchor>
                 </Anchors>
                 <Layers>
                     <Layer level="BORDER">
@@ -396,8 +361,8 @@
             <StatusBar minValue="0" maxValue="1" hidden="false" parentKey="StatusBar">
                 <Size x="0" y="10"></Size>
                 <Anchors>
-                    <Anchor point="TOPLEFT" relativeKey="$parent.name" relativePoint="BOTTOMLEFT" x="0" y="0"></Anchor>
-                    <Anchor point="TOPRIGHT" relativeKey="$parent.name" relativePoint="BOTTOMRIGHT" x="0" y="0"></Anchor>
+                    <Anchor point="TOPLEFT" x="10" y="-30"></Anchor>
+                    <Anchor point="TOPRIGHT" x="-10" y="-30"></Anchor>
                 </Anchors>
                 <BarTexture file="Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png"/>
                 <Layers>
@@ -408,27 +373,6 @@
                                 <Anchor point="RIGHT" relativePoint="LEFT" x="0" y="0"></Anchor>
                             </Anchors>
                         </Texture>
-                    </Layer>
-                    <Layer level="OVERLAY" textureSubLevel="2">
-                        <FontString parentKey="currentValue" text="Unknown" justifyH="LEFT">
-                            <Size x="180" y="20"></Size>
-                            <Anchors>
-                                <Anchor point="LEFT" relativePoint="LEFT" x="5" y="0"></Anchor>
-                            </Anchors>
-                        </FontString>
-
-                        <FontString parentKey="percentage" text="Unknown" justifyH="CENTER">
-                            <Size x="180" y="20"></Size>
-                            <Anchors>
-                                <Anchor point="CENTER" relativePoint="CENTER" x="0" y="0"></Anchor>
-                            </Anchors>
-                        </FontString>
-                        <FontString parentKey="nextValue" text="Unknown" justifyH="RIGHT">
-                            <Size x="180" y="20"></Size>
-                            <Anchors>
-                                <Anchor point="RIGHT" relativePoint="RIGHT" x="-5" y="0"></Anchor>
-                            </Anchors>
-                        </FontString>
                     </Layer>
                 </Layers>
             </StatusBar>
