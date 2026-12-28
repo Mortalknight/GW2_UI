@@ -13,6 +13,10 @@ AddChange(string addonVersion, table changeList)
   }
 ]]
 
+addChange("13.4.0", {
+    {GW.Enum.ChangelogType.feature, [=[Ready check: a strip below the window shows whether food, flask, weapon oil, repair, ammo or a buff from your group is missing, a click uses the item from your bags; can be turned off in the settings]=]},
+})
+
 addChange("13.3.1", {
     {GW.Enum.ChangelogType.bug, [=[Damage meter: no Lua error and no missing skins after a reload in combat]=]},
 })

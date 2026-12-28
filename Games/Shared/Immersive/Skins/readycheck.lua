@@ -79,7 +79,7 @@ local function CreatePanelTexture(frame, key, layer, subLevel, texture)
 end
 
 local function GetReadyCheckTitle(listener)
-    if GW.Retail then return listener.TitleContainer.TitleText end
+    if GW.isModern then return listener.TitleContainer.TitleText end
 
     if not listener.gwReadyCheckTitle then
         listener.gwReadyCheckTitle = listener:CreateFontString(nil, "OVERLAY", "GameFontNormal")
@@ -120,7 +120,7 @@ local function ApplyReadyCheckLayout()
     divider:SetPoint("TOPRIGHT", listener, "TOPRIGHT", -18, -43)
     divider:SetHeight(2)
 
-    if GW.Retail then
+    if GW.isModern then
         listener.NineSlice:Hide()
         listener.Bg:Hide()
     end
@@ -134,7 +134,7 @@ local function ApplyReadyCheckLayout()
     title:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.BigHeader, "SHADOW", 1)
     title:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
 
-    if GW.Retail then
+    if GW.isModern then
         listener.TitleContainer:Hide()
     end
 
@@ -158,7 +158,7 @@ local function ApplyReadyCheckLayout()
     portrait.gwReadyCheckInnerBorder:SetHeight(2)
     portrait.gwReadyCheckInnerBorder:SetVertexColor(1, 0.86, 0.46, 0.85)
 
-    if GW.Retail then
+    if GW.isModern then
         listener.PortraitContainer:Hide()
     end
 

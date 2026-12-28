@@ -13,6 +13,8 @@
     <Script file ="afk.lua"/>
     <Script file ="cursorGcd.lua"/>
     <Script file ="lootFeed.lua"/>
+    <Script file ="readyCheckConsumables.lua"/>
+    <Script file ="readyCheckPreparation.lua"/>
     <Script file ="itemlevel.lua"/>
     <Script file ="misc.lua"/>
     <Script file ="blizzardFixes.lua"/>

@@ -198,6 +198,7 @@ GW.globalDefault = {
             autoFillDelete = false,
             fastLoot = false,
             lootRollDetails = false,
+            readyCheckPreparation = true,
             cursorGcdRing = false,
             autoReleasePvP = false,
             trainAllButton = false,

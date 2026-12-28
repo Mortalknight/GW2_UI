@@ -1356,3 +1356,7 @@ L["XP per hour: %s"] = true
 L["Level %d in about %s"] = true
 L["Apply the settings of '%s' to %s?"] = true
 L["Apply to 10/25/40"] = true
+L["Ready Check Preparation"] = true
+L["Shows below the ready check whether food, flask, weapon oil, repair, ammo or a buff from your group is missing. A click on a missing consumable uses the item from your bags."] = true
+L["Flask"] = true
+L["Well prepared"] = true
