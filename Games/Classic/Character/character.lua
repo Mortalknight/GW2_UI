@@ -2,8 +2,6 @@
 local GW = select(2, ...)
 local GWGetClassColor = GW.GWGetClassColor
 local HeroPanel = GW.HeroPanel
-local statTiles = HeroPanel.statTiles
-local setStatFrame = HeroPanel.SetStatFrame
 local PaperDollSlotButton_Update = HeroPanel.SlotButton_Update
 
 local TOGGLE_PANELS = {
@@ -100,70 +98,8 @@ local function PaperDollStats_OnEvent(self, event, ...)
 end
 
 local function PaperDollUpdateStats()
-    wipe(statTiles)
     HeroPanel.UpdateItemLevel()
-    local statText, tooltip1, tooltip2
-
-    local numShownStats = 1
-    local grid = 1
-    local x = 0
-    local y = 0
-
-    for primaryStatIndex = 1, 5 do
-        _, statText, tooltip1, tooltip2 = GW.stats.getPrimary(primaryStatIndex)
-        grid, x, y, numShownStats = setStatFrame(GW.stats.PRIMARY_STATS[primaryStatIndex], numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    -- Armor
-    statText, tooltip1, tooltip2 = GW.stats.getArmor()
-    grid, x, y, numShownStats = setStatFrame("ARMOR", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    -- Defense only for Tanksclasses
-    if GW.myClassID == 1 or GW.myClassID == 2 or GW.myClassID == 11 then
-        statText, tooltip1, tooltip2 = GW.stats.getDefense()
-        grid, x, y, numShownStats = setStatFrame("DEFENSE", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --getAttackBothHands
-    statText, tooltip1, tooltip2 = GW.stats.getAttackBothHands()
-    grid, x, y, numShownStats = setStatFrame("ATTACKRATING", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    --damage
-    statText, tooltip1, tooltip2 = GW.stats.getDamage()
-    grid, x, y, numShownStats = setStatFrame("DAMAGE", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    --attack power
-    statText, tooltip1, tooltip2 = GW.stats.getAttackPower()
-    grid, x, y, numShownStats = setStatFrame("ATTACKPOWER", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    --ranged attack
-    statText, tooltip1, tooltip2 = GW.stats.getRangedAttack()
-    if statText then
-        grid, x, y, numShownStats = setStatFrame("RANGEDATTACK", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --ranged damage
-    statText, tooltip1, tooltip2 = GW.stats.getRangedDamage()
-    if statText then
-        grid, x, y, numShownStats = setStatFrame("RANGEDDAMAGE", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --ranged attack power
-    if statText then
-        statText, tooltip1, tooltip2 = GW.stats.getRangedAttackPower()
-        grid, x, y, numShownStats = setStatFrame("RANGEDATTACKPOWER", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --resitance
-    for resistanceIndex = 2, 6 do
-        _, statText, tooltip1, tooltip2 = GW.stats.getResitance(resistanceIndex)
-        grid, x, y, numShownStats = setStatFrame(GW.stats.RESITANCE_STATS[resistanceIndex], numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --durability
-    grid, x, y, numShownStats = setStatFrame("DURABILITY", numShownStats, "DURABILITY", nil, nil, grid, x, y)
-
-    GW.StatsPicker.Layout(GwDressingRoom.stats, statTiles, 30)
+    HeroPanel.UpdateStats()
 end
 GW.PaperDollUpdateStats = PaperDollUpdateStats
 

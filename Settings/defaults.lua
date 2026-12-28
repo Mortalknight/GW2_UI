@@ -77,6 +77,8 @@ GW.privateDefaults = {
             stats = {
                 order = {},
                 visibility = {},
+                groupOrder = {},
+                collapsed = {},
             },
         },
 
@@ -223,6 +225,7 @@ GW.globalDefault = {
                 itemInfoMissing = true,
                 itemLevelRelativeColor = false,
                 advancedStats = false,
+                statIcons = false,
             },
             social = {
                 enabled = true,

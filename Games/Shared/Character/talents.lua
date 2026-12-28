@@ -79,6 +79,10 @@ local function hookTalentButton(talentButton, container, row, index)
     mask:SetTexture("Interface/AddOns/GW2_UI/textures/talents/passive_border.png", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
     mask:SetSize(talentButton:GetSize())
     talentButton.mask = mask
+    local counter = CreateFrame("Frame", nil, talentButton)
+    counter:SetAllPoints()
+    talentButton.textBG:SetParent(counter)
+    talentButton.points:SetParent(counter)
     talentButton.points:SetFont(DAMAGE_TEXT_FONT, 10, "OUTLINE")
     talentButton.points:SetTextColor(1, 1, 1, 1)
     GW.CreateSpellBadges(talentButton)
@@ -413,6 +417,7 @@ local function updateTalentTrees(self)
                 button.talentID = i
                 button.known = displayRank == talent.maxRank
 
+                GW.SetSpellHover(button, not talent.isExceptional)
                 if not talent.isExceptional then
                     button.legendaryHighlight:SetTexture("Interface/AddOns/GW2_UI/textures/talents/passive_highlight.png")
                     button.highlight:SetTexture("Interface/AddOns/GW2_UI/textures/talents/passive_highlight.png")

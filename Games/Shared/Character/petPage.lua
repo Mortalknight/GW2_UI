@@ -83,7 +83,14 @@ local function CreateBox(dressingRoom, title, width, textOffset)
     return box
 end
 
-local function GetBoxIcon(box, index, texture, template)
+local function CreateHexagonMask(button, texture)
+    local mask = button:CreateMaskTexture()
+    mask:SetTexture("Interface/AddOns/GW2_UI/textures/talents/passive_border.png", "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+    mask:SetAllPoints(texture)
+    return mask
+end
+
+local function GetBoxIcon(box, index, texture, template, isPassive)
     local button = box.icons[index]
     if not button then
         button = CreateFrame("Button", nil, box, template)
@@ -93,7 +100,8 @@ local function GetBoxIcon(box, index, texture, template)
         button.border:SetColorTexture(GW.Colors.SkinColors.IconBorder:GetRGB())
         button.icon = button:CreateTexture(nil, "ARTWORK")
         button.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
-        button:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/uistuff/ui-quickslot-depress.png")
+        button.borderMask = CreateHexagonMask(button, button.border)
+        button.iconMask = CreateHexagonMask(button, button.icon)
         button:SetScript("OnEnter", icon_OnEnter)
         button:SetScript("OnLeave", GameTooltip_Hide)
         box.icons[index] = button
@@ -105,6 +113,10 @@ local function GetBoxIcon(box, index, texture, template)
     PixelUtil.SetPoint(button.icon, "TOPLEFT", button, "TOPLEFT", 1, -1, 1, 1)
     PixelUtil.SetPoint(button.icon, "BOTTOMRIGHT", button, "BOTTOMRIGHT", -1, 1, 1, 1)
     button.icon:SetTexture(texture)
+    local setMask = isPassive and "AddMaskTexture" or "RemoveMaskTexture"
+    button.border[setMask](button.border, button.borderMask)
+    button.icon[setMask](button.icon, button.iconMask)
+    GW.SetSpellHover(button, isPassive)
     button:Show()
     return button
 end
@@ -137,7 +149,7 @@ end
 
 -- the best food first, a click feeds it
 local function UpdateFood(box)
-    if InCombatLockdown() or not box:IsVisible() then return end
+    if InCombatLockdown() or not box:IsShown() then return end
 
     local foods, known = {}, {}
     for bagID = BACKPACK_CONTAINER, LAST_BAG do
@@ -166,7 +178,10 @@ local function UpdateFood(box)
             button:RegisterForClicks("AnyUp", "AnyDown")
             button:SetAttribute("type", "spell")
             button:SetAttribute("spell", FEED_PET_SPELL_ID)
-            button.count = button:CreateFontString(nil, "OVERLAY")
+            -- above the hover, which covers everything on the button itself
+            local counter = CreateFrame("Frame", nil, button)
+            counter:SetAllPoints()
+            button.count = counter:CreateFontString(nil, "OVERLAY")
             button.count:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "OUTLINE")
             button.count:SetPoint("BOTTOMRIGHT", -1, 1)
         end
@@ -183,15 +198,18 @@ local function UpdateAbilities(box, isHunterPet)
     local hasPoints = isHunterPet and totalPoints and totalPoints > 0
     box.text:SetText(hasPoints and TRAINING_POINTS_LABEL .. ": " .. totalPoints - spentPoints or "")
 
-    local numIcons = 0
+    local abilities, passives = {}, {}
     for index = 1, HasPetSpells() or 0 do
-        local slotType, _, spellID, _, icon = GW.SpellBookData.GetItem(index, true)
+        local slotType, _, spellID, _, icon, isPassive = GW.SpellBookData.GetItem(index, true)
         if spellID and slotType ~= "FUTURESPELL" and not (IsLowRank and IsLowRank(index, Enum.SpellBookSpellBank.Pet)) then
-            numIcons = numIcons + 1
-            GetBoxIcon(box, numIcons, icon).spellID = spellID
+            tinsert(isPassive and passives or abilities, {spellID = spellID, icon = icon, isPassive = isPassive})
         end
     end
-    FinishBox(box, numIcons)
+    tAppendAll(abilities, passives)
+    for i, ability in ipairs(abilities) do
+        GetBoxIcon(box, i, ability.icon, nil, ability.isPassive).spellID = ability.spellID
+    end
+    FinishBox(box, #abilities)
 end
 
 function PetPage.GetStatRow(stats, index)
@@ -201,16 +219,7 @@ function PetPage.GetStatRow(stats, index)
         row = CreateFrame("Frame", nil, stats, "GwPaperDollStat")
         row:SetScript("OnEnter", stat_OnEnter)
         row:SetScript("OnLeave", GameTooltip_Hide)
-        row.icon:Hide()
-        row.Value:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-        row.Value:SetSize(0, ROW_HEIGHT)
-        row.Value:ClearAllPoints()
-        row.Value:SetPoint("RIGHT")
-        row.Label:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-        row.Label:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
-        row.Label:SetWordWrap(false)
-        row.Label:SetPoint("RIGHT", row.Value, "LEFT", -4, 0)
-        row:SetSize(stats:GetWidth() - 16, ROW_HEIGHT)
+        GW.StatsPicker.SetupRow(row)
         row:SetPoint("TOPLEFT", stats, "TOPLEFT", 8, -TOP_OFFSET - (index - 1) * ROW_HEIGHT)
         stats.rows[index] = row
     end
@@ -219,8 +228,9 @@ function PetPage.GetStatRow(stats, index)
 end
 
 function PetPage.FinishStats(stats, numRows)
-    for i = numRows + 1, #(stats.rows or {}) do
-        stats.rows[i]:Hide()
+    for i, row in ipairs(stats.rows or {}) do
+        row:SetShown(i <= numRows)
+        GW.StatsPicker.StripColon(row)
     end
     SetBoxHeight(stats, TOP_OFFSET + numRows * ROW_HEIGHT + 8)
 end
@@ -273,6 +283,7 @@ function PetPage.Setup(dressingRoom)
     dressingRoom.happiness.icon:SetPoint("TOPLEFT", 4, -34)
 
     dressingRoom.food = CreateBox(dressingRoom, C_Spell.GetSpellName(FEED_PET_SPELL_ID), 210, 8)
+    dressingRoom.food:Hide()
     dressingRoom.food:SetScript("OnShow", UpdateFood)
     dressingRoom.food:SetScript("OnEvent", UpdateFood)
     dressingRoom.food:RegisterEvent("BAG_UPDATE_DELAYED")

@@ -17,6 +17,9 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.feature, [=[Ready check: a strip below the window shows whether food, flask, weapon oil, repair, ammo or a buff from your group is missing, a click uses the item from your bags; can be turned off in the settings]=]},
     {GW.Enum.ChangelogType.change, [=[Reputation: new look with the faction art in color, the standing at a glance and the progress of a category in percent]=]},
     {GW.Enum.ChangelogType.feature, [=[Pet page (all but Retail): shows the damage bonus, the loyalty trend and the abilities, a click on a food from your bags feeds the pet]=]},
+    {GW.Enum.ChangelogType.change, [=[Character page: the stats show their name instead of an icon and are sorted into groups you can collapse and move, a right-click on the cog or the settings switch back to icons]=]},
+    {GW.Enum.ChangelogType.change, [=[Character page (Forever and Retail): a missing enchant shows as a small icon and only at max level]=]},
+    {GW.Enum.ChangelogType.change, [=[Character page (Forever, Retail and Mists): the item level has a name, the best possible one from your bags only shows if it is higher]=]},
     {GW.Enum.ChangelogType.change, [=[Boss times (Forever): moved from the currency to the statistics tab]=]},
 })
 

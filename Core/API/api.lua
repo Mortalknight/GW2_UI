@@ -371,6 +371,11 @@ local function CreateBadgePart(button, size, subLevel, color, point, x)
     return texture
 end
 
+function GW.SetSpellHover(button, isPassive)
+    button:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/talents/" .. (isPassive and "passive" or "active") .. "_highlight.png", "ADD")
+    button:GetHighlightTexture():SetVertexColor(GW.Colors.SkinColors.SpellHover:GetRGBA())
+end
+
 function GW.CreateSpellBadges(button)
     button.unboundRing = CreateBadgePart(button, 13, 6, GW.Colors.Fallback, "TOPRIGHT", -3)
     button.unbound = CreateBadgePart(button, 9, 7, GW.Colors.SkinColors.QuestGold, "TOPRIGHT", -3)

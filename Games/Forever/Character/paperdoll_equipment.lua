@@ -28,42 +28,6 @@ local PlayerSlots = {
 }
 local RELIC_SLOT_COORDS = {0.25, 0.5, 0.5, 0.625}
 
-local STATS_ICON_TEXTURE = "Interface/AddOns/GW2_UI/textures/character/statsicon-classic.png"
-local statsIconsSprite = {width = 256, height = 512, colums = 4, rows = 8}
-local STATS_ICONS = {
-    STRENGTH = {x = 1, y = 5},
-    AGILITY = {x = 2, y = 5},
-    INTELLECT = {x = 3, y = 5},
-    SPIRIT = {x = 4, y = 2},
-    STAMINA = {x = 1, y = 2},
-    HEALTH = {x = 1, y = 2},
-    POWER = {x = 4, y = 2},
-    ARMOR = {x = 3, y = 1},
-    ARMORPEN = {x = 3, y = 1},
-    CRITCHANCE = {x = 2, y = 2},
-    HASTE = {x = 1, y = 3},
-    HITCHANCE = {x = 4, y = 5},
-    EXPERTISE = {x = 4, y = 5},
-    SPELLPOWER = {x = 2, y = 3},
-    SPELLHEALING = {x = 2, y = 4},
-    SPELLPENETRATION = {x = 4, y = 1},
-    DODGE = {x = 3, y = 3},
-    DEFENSE = {x = 4, y = 3},
-    PARRY = {x = 1, y = 1},
-    BLOCK = {x = 1, y = 1},
-    MOVESPEED = {x = 3, y = 2},
-    MAINHAND_DAMAGE = {x = 4, y = 4},
-    OFFHAND_DAMAGE = {x = 4, y = 4},
-    ATTACK_AP = {x = 1, y = 6},
-    RANGED_DAMAGE = {x = 3, y = 6},
-    RANGED_ATTACK_AP = {x = 4, y = 6},
-    HOLY_RESIST = {x = 1, y = 7},
-    FIRE_RESIST = {x = 2, y = 7},
-    NATURE_RESIST = {x = 3, y = 7},
-    FROST_RESIST = {x = 4, y = 7},
-    SHADOW_RESIST = {x = 1, y = 8},
-    ARCANE_RESIST = {x = 2, y = 8},
-}
 local RESISTANCE_STATS = {"ARCANE_RESIST", "FIRE_RESIST", "FROST_RESIST", "NATURE_RESIST", "SHADOW_RESIST"}
 
 -- the shared item button template still carries the azerite overlay, no such items exist here
@@ -88,20 +52,7 @@ local function HideAzeriteOverlay(button)
 end
 ---------- stats ----------
 
-local function setStatIcon(self, stat)
-    local sprite = STATS_ICONS[stat]
-    if sprite then
-        self.icon:SetTexCoord(GW.getSprite(statsIconsSprite, sprite.x, sprite.y))
-    else
-        self.icon:SetTexCoord(0, 0.25, 0, 0.125)
-    end
-    if self.icon:GetTexture() ~= STATS_ICON_TEXTURE then
-        self.icon:SetTexture(STATS_ICON_TEXTURE)
-    end
-    self.icon:SetDesaturated(false)
-end
-
-local function AddStatTile(self, entries, statKey, hideAt, editMode)
+local function AddStatTile(self, entries, group, statKey, hideAt, editMode)
     if not PAPERDOLL_STATINFO[statKey] then return end
     local frame = PDE.GetStatListFrame(self)
     frame.unit = "player"
@@ -117,8 +68,8 @@ local function AddStatTile(self, entries, statKey, hideAt, editMode)
     local visible = GW.StatsPicker.IsVisible(statKey, not hideAt or hideAt ~= frame.numericValue)
     if visible or editMode then
         frame.stat = statKey
+        frame.group = group
         frame.gwStatVisible = visible
-        setStatIcon(frame, statKey)
         tinsert(entries, frame)
     else
         self.statsFramePool:Release(frame)
@@ -163,17 +114,17 @@ local function updateStats(self)
         if category.unit ~= "pet" then
             for _, stat in ipairs(category.stats) do
                 if not stat.showFunc or stat.showFunc() then
-                    AddStatTile(self, entries, stat.stat, stat.hideAt, editMode)
+                    AddStatTile(self, entries, category.categoryName, stat.stat, stat.hideAt, editMode)
                 end
             end
         end
     end
     for _, statKey in ipairs(RESISTANCE_STATS) do
-        AddStatTile(self, entries, statKey, 0, editMode)
+        AddStatTile(self, entries, STAT_CATEGORY_RESISTANCE, statKey, 0, editMode)
     end
 
     PDE.AddDurabilityTile(self, entries)
-    GW.StatsPicker.Layout(self.stats, entries, 35)
+    GW.StatsPicker.Layout(self.stats, entries)
 end
 
 local function stats_QueuedUpdate(self)
@@ -252,15 +203,6 @@ local function CharacterSlots(dressingRoom)
     }
 end
 
--- the xml ScrollChild hangs its parentKey on the scroll frame, not on the stats box
-local function SetupStatsScroll(stats)
-    stats.tiles = stats.scroll.tiles or stats.scroll:GetScrollChild()
-    stats.gwTileParent = stats.tiles
-    ScrollUtil.InitScrollFrameWithScrollBar(stats.scroll, stats.scrollBar)
-    GW.SkinSlimScrollBar(stats.scrollBar)
-    return stats.tiles
-end
-
 local function LoadPDBagList(fmMenu, parent)
     -- paladins, shamans and druids carry a relic instead of a ranged weapon and have no ammo
     local hasRelicSlot = UnitHasRelicSlot("player")
@@ -272,7 +214,6 @@ local function LoadPDBagList(fmMenu, parent)
         characterSlots = CharacterSlots,
         slotBackground = SLOT_BACKGROUND,
         playerSlots = PlayerSlots,
-        statsTileParent = SetupStatsScroll,
         updateStats = updateStats,
         updateUnitData = updateUnitData,
         onGrabSlot = HideAzeriteOverlay,

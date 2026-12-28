@@ -564,39 +564,26 @@ function PDE.GetStatListFrame(dressingRoom)
     local frame = dressingRoom.statsFramePool:Acquire()
 
     if not frame.initialized then
-        frame.Value:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
-        frame.Value:SetText("")
-        frame.Label:SetFont(UNIT_NAME_FONT, 1)
-        frame.Label:SetTextColor(0, 0, 0, 0)
-        frame.icon:SetSize(30, 30)
-        frame.icon:SetPoint("TOPLEFT")
-
+        GW.StatsPicker.SetupRow(frame)
         frame:SetScript("OnEnter", Stat_OnEnter)
         frame:SetScript("OnLeave", GameTooltip_Hide)
         GW.StatsPicker.RegisterTile(dressingRoom.stats, frame)
-
-        -- text glyph used instead of the icon by the set and mythic+ tiles
-        frame.glyph = frame:CreateFontString(nil, "OVERLAY")
-        frame.glyph:SetPoint("CENTER", frame.icon, "CENTER")
-        frame.glyph:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Header)
-        frame.glyph:Hide()
         frame.initialized = true
     end
 
     return frame
 end
 
--- a tile that is not a character stat (set bonus, mythic+ rating): text glyph instead of an icon
-function PDE.AddSpecialTile(dressingRoom, entries, editMode, key, glyphText, valueText, color, onEnter, sets)
+-- a tile that is not a character stat (set bonus, mythic+ rating)
+function PDE.AddSpecialTile(dressingRoom, entries, editMode, key, name, valueText, color, onEnter, sets)
     local visible = GW.StatsPicker.IsVisible(key, true)
     if not (visible or editMode) then return end
 
     local frame = PDE.GetStatListFrame(dressingRoom)
     frame.stat = key
     frame.gwStatVisible = visible
-    frame.icon:Hide()
-    frame.glyph:SetText(glyphText)
-    frame.glyph:Show()
+    frame.group = STAT_CATEGORY_GENERAL
+    frame.Label:SetText(name)
     frame.Value:SetText(valueText)
     frame.Value:SetTextColor(color.r, color.g, color.b)
     frame.tooltip = nil
@@ -611,9 +598,8 @@ function PDE.AddDurabilityTile(dressingRoom, entries)
     durabilityFrame.gwStatVisible = true
     tinsert(entries, durabilityFrame)
     durabilityFrame.onEnterFunc = nil
-    durabilityFrame.icon:SetTexture("Interface/AddOns/GW2_UI/textures/globe/repair.png")
-    durabilityFrame.icon:SetTexCoord(0, 1, 0, 0.5)
-    durabilityFrame.icon:SetDesaturated(true)
+    durabilityFrame.group = STAT_CATEGORY_GENERAL
+    durabilityFrame.Label:SetText(DURABILITY)
     durabilityFrame:SetScript("OnEvent", GW.DurabilityOnEvent)
     durabilityFrame:RegisterEvent("UPDATE_INVENTORY_DURABILITY")
     durabilityFrame:RegisterEvent("MERCHANT_SHOW")
@@ -701,40 +687,17 @@ function PDE.AddSetBonusTile(dressingRoom, entries, editMode)
     local set = sets[1]
     if set then
         local color = not set.anyBonusActive and GRAY_FONT_COLOR or set.allBonusesActive and GREEN_FONT_COLOR or YELLOW_FONT_COLOR
-        PDE.AddSpecialTile(dressingRoom, entries, editMode, "SETBONUS", "Set", set.worn .. "/" .. set.total, color, PDE.SetBonus_OnEnter, sets)
+        PDE.AddSpecialTile(dressingRoom, entries, editMode, "SETBONUS", set.name, set.worn .. "/" .. set.total, color, PDE.SetBonus_OnEnter, sets)
     elseif editMode then
-        PDE.AddSpecialTile(dressingRoom, entries, editMode, "SETBONUS", "Set", "-", GRAY_FONT_COLOR, PDE.SetBonus_OnEnter)
+        PDE.AddSpecialTile(dressingRoom, entries, editMode, "SETBONUS", WARDROBE_SETS, "-", GRAY_FONT_COLOR, PDE.SetBonus_OnEnter)
     end
 end
 
 ---------- item level ----------
 
 function PDE.UpdateItemLevel(dressingRoom)
-    local average, equipped = GW.GetPlayerItemLevel()
-    local itemLevelText = math.floor(equipped)
-    if equipped < average then
-        itemLevelText = itemLevelText .. "(" .. math.floor(average) .. ")"
-    end
-    dressingRoom.itemLevel:SetText(itemLevelText)
+    GW.UpdatePaperDollItemLevel(dressingRoom)
     dressingRoom.itemLevel:SetTextColor(GetItemLevelColor())
-end
-
-local function ItemLevelTooltip(self)
-    local average, equipped, _, averageLocal, equippedLocal, pvpItemLevelLocal = GW.GetPlayerItemLevel()
-    local displayItemLevel = math.max(C_PaperDollInfo.GetMinItemLevel() or 0, equipped)
-
-    local tooltip = HIGHLIGHT_FONT_COLOR_CODE .. format(PAPERDOLLFRAME_TOOLTIP_FORMAT, STAT_AVERAGE_ITEM_LEVEL) .. " " .. averageLocal
-    if displayItemLevel ~= average then
-        tooltip = tooltip .. "  " .. format(STAT_AVERAGE_ITEM_LEVEL_EQUIPPED:gsub("%%d", "%%s"), equippedLocal)
-    end
-    local tooltip2 = STAT_AVERAGE_ITEM_LEVEL_TOOLTIP
-    if pvpItemLevelLocal and STAT_AVERAGE_PVP_ITEM_LEVEL then
-        tooltip2 = tooltip2 .. "\n\n" .. STAT_AVERAGE_PVP_ITEM_LEVEL:gsub("%%d", "%%s"):format(pvpItemLevelLocal)
-    end
-    GameTooltip:SetOwner(self, "ANCHOR_TOP")
-    GameTooltip:SetText(tooltip .. FONT_COLOR_CODE_CLOSE, 1, 1, 1, 1, true)
-    GameTooltip:AddLine(tooltip2, NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true)
-    GameTooltip:Show()
 end
 
 ---------- pools ----------
@@ -771,10 +734,6 @@ end
 local function ResetStatsFrame(_, f)
     f:SetScript("OnUpdate", nil)
     f:SetAlpha(1)
-    f.icon:Show()
-    if f.glyph then -- the pool resets new frames before they are initialized
-        f.glyph:Hide()
-    end
     f.gwStatVisible = nil
     f.sets = nil
     f.Value:SetTextColor(1, 1, 1)
@@ -795,7 +754,6 @@ end
 -- options:
 --   characterSlots(dressingRoom) -> {{slot, anchorParent, point, relativePoint, x, y, size}, ...}
 --   slotBackground, playerSlots  -> empty slot art and its tex coords per slot name
---   statsTileParent(stats)       -> parent of the stat tiles, defaults to the stats box
 --   updateStats(dressingRoom)    -> fills the stat tiles
 --   updateUnitData(dressingRoom) -> name and level line
 --   onGrabSlot, styleBagItem, onBagItemUpdated -> client specific extras on the buttons
@@ -808,8 +766,7 @@ function PDE.CreateBagList(fmMenu, parent, flavorOptions)
     local fmGPDS = fmGDR.stats
     local fmGPDBIL = CreateFrame("Frame", "GwPaperDollBagItemList", parent, "GwPaperDollBagItemList")
 
-    local tileParent = options.statsTileParent and options.statsTileParent(fmGPDS) or fmGPDS
-    fmGDR.statsFramePool = CreateFramePool("Frame", tileParent, "GwPaperDollStat", ResetStatsFrame)
+    fmGDR.statsFramePool = CreateFramePool("Frame", fmGPDS, "GwPaperDollStat", ResetStatsFrame)
     bagSlotFramePool = CreateFramePool("ItemButton", fmGPDBIL, "GwPaperDollBagItem", ResetBagSlotFrame)
 
     parent.CharWindow.dressingRoom = fmGDR
@@ -860,8 +817,7 @@ function PDE.CreateBagList(fmMenu, parent, flavorOptions)
     GW.SetClassIcon(fmGDR.classIcon, GW.myClassID)
     fmGDR.classIcon:SetVertexColor(color.r, color.g, color.b, color.a)
     fmGDR:SetScript("OnClick", ResetBagInventory)
-    fmGDR.itemLevelFrame:SetScript("OnEnter", ItemLevelTooltip)
-    fmGDR.itemLevelFrame:SetScript("OnLeave", GameTooltip_Hide)
+    GW.SetupPaperDollItemLevel(fmGDR)
 
     GW.StatsPicker.Setup(fmGPDS, fmGDR, function() options.updateStats(fmGDR) end)
 

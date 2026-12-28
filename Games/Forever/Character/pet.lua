@@ -66,10 +66,8 @@ local function petStats_OnEvent(self, event, ...)
     elseif event == "PET_UI_UPDATE" or event == "PET_BAR_UPDATE" or event == "PET_UI_CLOSE" or (event == "UNIT_PET" and unit == "player") then
         UpdatePetMenuState(self.petMenu)
     end
-    local dressingRoom = self:GetParent()
-    if dressingRoom:IsVisible() then
-        UpdatePetPanel(dressingRoom)
-    end
+    -- also while the page is closed, in combat it can not be filled anymore
+    UpdatePetPanel(self:GetParent())
 end
 
 function GW.SetupPetMenuButton(petMenu)

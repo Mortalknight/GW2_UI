@@ -28,51 +28,6 @@ HeroPanel.PlayerSlots = {
     ["CharacterAmmoSlot"] = {0.75, 1, 0.375, 0.5},
 }
 
-HeroPanel.statsIconsSprite = {
-    width = 256,
-    height = 512,
-    colums = 4,
-    rows = 8
-}
-
-HeroPanel.STATS_ICONS = {
-    STRENGTH = {x = 1, y = 5},
-    AGILITY = {x = 2, y = 5},
-    INTELLECT = {x = 3, y = 5},
-    SPIRIT= {x = 4, y = 2},
-    STAMINA = {x = 1, y = 2},
-    ARMOR = {x = 3, y = 1},
-    CRITCHANCE = {x = 2, y = 2},
-    HASTE = {x = 1, y = 3},
-    MASTERY = {x = 1, y = 1},
-    --Needs icon
-    MANAREGEN = {x = 4, y = 2},
-    VERSATILITY = {x = 2, y = 3},
-    LIFESTEAL = {x = 2, y = 4},
-    --Needs icon
-    AVOIDANCE = {x =4 , y = 1},
-    --DODGE needs icon
-    DODGE = {x = 3, y = 3},
-    DEFENSE = {x = 4, y = 3},
-    PARRY = {x = 1, y = 1},
-    MOVESPEED = {x = 3, y = 2},
-    ATTACKRATING = {x = 4, y = 5},
-    DAMAGE = {x = 4, y = 4},
-    ATTACKPOWER = {x = 1, y = 6},
-    RANGEDATTACK = {x = 2, y = 6},
-    RANGEDDAMAGE = {x = 3, y = 6},
-    RANGEDATTACKPOWER = {x = 4, y = 6},
-    Holy = {x = 1, y = 7},
-    Fire = {x = 2, y = 7},
-    Nature = {x = 3, y = 7},
-    Frost = {x = 4, y = 7},
-    Shadow = {x = 1, y = 8},
-    Arcane = {x = 2, y = 8},
-}
-
--- player stat tiles of the current update, the stats picker lays them out
-HeroPanel.statTiles = {}
-
 function HeroPanel.SetupBackButton(_, fmBtn, key)
     GW.CharacterMenuButtonBack_OnLoad(fmBtn, key, true)
     GW.SetCharacterWindowOpenAttribute(fmBtn, "paperdoll", false)
@@ -81,6 +36,12 @@ end
 local function StatOnEnter(self)
     if self.stat == "DURABILITY" then
         GW.DurabilityTooltip(self)
+        return
+    elseif self.stat == "MASTERY" then
+        Mastery_OnEnter(self)
+        return
+    elseif self.stat == "MOVESPEED" then
+        MovementSpeed_OnEnter(self)
         return
     end
     if not self.tooltip then
@@ -94,85 +55,93 @@ local function StatOnEnter(self)
     GameTooltip:Show()
 end
 
-local function GetStatListFrame(self, i)
-    local frameName = "GwPaperDollStat" .. i
-    local frame = _G[frameName]
-    if frame then
-        return frame
+local statRows, statTiles = {}, {}
+
+local function AddStat(group, stat, name, text, tooltip, tooltip2)
+    local stats = GwDressingRoom.stats
+    local row = statRows[stat]
+    if not row then
+        row = CreateFrame("Frame", nil, stats, "GwPaperDollStat")
+        row:SetScript("OnEnter", StatOnEnter)
+        row:SetScript("OnLeave", GameTooltip_Hide)
+        GW.StatsPicker.SetupRow(row)
+        GW.StatsPicker.RegisterTile(stats, row)
+        row.stat = stat
+        row.group = group
+        statRows[stat] = row
     end
-    frame = CreateFrame("Frame", frameName, self, "GwPaperDollStat")
-
-    frame:SetScript("OnEnter", StatOnEnter)
-    frame:SetScript("OnLeave", GameTooltip_Hide)
-    frame.Value:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
-    frame.Label:SetFont(UNIT_NAME_FONT, 1, "")
-    frame.Label:SetTextColor(0, 0, 0, 0)
-    frame.Value:SetText("")
-    frame.icon:SetTexture("Interface/AddOns/GW2_UI/textures/character/statsicon-classic.png")
-
-    return frame
+    row.Label:SetText(name)
+    row.Value:SetText(text)
+    row.tooltip, row.tooltip2 = tooltip, tooltip2
+    row.gwStatVisible = GW.StatsPicker.IsVisible(stat, true)
+    tinsert(statTiles, row)
+    return row
 end
 
-local function SetStatIcon(self, stat)
-    local newTexture = "Interface/AddOns/GW2_UI/textures/character/statsicon-classic.png"
+function HeroPanel.UpdateStats()
+    wipe(statTiles)
 
-    if stat == "DURABILITY" then
-        newTexture = "Interface/AddOns/GW2_UI/textures/globe/repair.png"
-    elseif HeroPanel.STATS_ICONS[stat] then
-        self.icon:SetTexCoord(GW.getSprite(HeroPanel.statsIconsSprite, HeroPanel.STATS_ICONS[stat].x, HeroPanel.STATS_ICONS[stat].y))
+    for i = 1, 5 do
+        AddStat(PLAYERSTAT_BASE_STATS, GW.stats.PRIMARY_STATS[i], GW.stats.getPrimary(i))
+    end
+    if GW.Mists then
+        AddStat(PLAYERSTAT_BASE_STATS, "MASTERY", STAT_MASTERY, GW.stats.getMastery())
     end
 
-    if newTexture ~= self.icon:GetTexture() then
-        self.icon:SetTexture(newTexture)
-        if stat == "DURABILITY" then
-            self.icon:SetTexCoord(0, 1, 0, 0.5)
+    if GW.Classic then
+        AddStat(STAT_CATEGORY_MELEE, "ATTACKRATING", ATTACK_TOOLTIP, GW.stats.getAttackBothHands())
+    end
+    AddStat(STAT_CATEGORY_MELEE, "DAMAGE", DAMAGE, GW.stats.getDamage())
+    AddStat(STAT_CATEGORY_MELEE, "ATTACKPOWER", ATTACK_POWER_TOOLTIP, GW.stats.getAttackPower())
+
+    if GW.Classic and GW.stats.getRangedAttack() then
+        AddStat(STAT_CATEGORY_RANGED, "RANGEDATTACK", RANGED_ATTACK_TOOLTIP, GW.stats.getRangedAttack())
+    end
+    if GW.stats.getRangedDamage() then
+        AddStat(STAT_CATEGORY_RANGED, "RANGEDDAMAGE", RANGED_DAMAGE_TOOLTIP, GW.stats.getRangedDamage())
+        AddStat(STAT_CATEGORY_RANGED, "RANGEDATTACKPOWER", RANGED_ATTACK_POWER, GW.stats.getRangedAttackPower())
+    end
+
+    AddStat(STAT_CATEGORY_DEFENSE, "ARMOR", ARMOR, GW.stats.getArmor())
+    if GW.Mists then
+        local speedRow = AddStat(STAT_CATEGORY_GENERAL, "MOVESPEED", STAT_MOVEMENT_SPEED)
+        speedRow.wasSwimming = nil
+        speedRow.unit = "player"
+        speedRow:SetScript("OnUpdate", MovementSpeed_OnUpdate)
+        MovementSpeed_OnUpdate(speedRow)
+    else
+        -- before wrath only for the tank classes
+        if GW.Wrath or GW.myClassID == 1 or GW.myClassID == 2 or GW.myClassID == 11 then
+            AddStat(STAT_CATEGORY_DEFENSE, "DEFENSE", DEFENSE, GW.stats.getDefense())
+        end
+        for i = 2, 6 do
+            AddStat(STAT_CATEGORY_RESISTANCE, GW.stats.RESITANCE_STATS[i], GW.stats.getResitance(i))
         end
     end
-    self.icon:SetDesaturated(stat == "DURABILITY")
-end
+    GW.WatchDurability(AddStat(STAT_CATEGORY_GENERAL, "DURABILITY", DURABILITY))
 
-function HeroPanel.SetStatFrame(stat, index, statText, tooltip, tooltip2, grid, x, y)
-    local statFrame = GetStatListFrame(GwDressingRoom.stats, index)
-    statFrame.tooltip = tooltip
-    statFrame.tooltip2 = tooltip2
-    statFrame.stat = stat
-    statFrame.Value:SetText(statText)
-    SetStatIcon(statFrame, stat)
-
-    statFrame.icon:ClearAllPoints()
-    if stat == "DURABILITY" then
-        statFrame.icon:SetSize(25, 25)
-        statFrame.icon:SetPoint("LEFT", 5, 0)
-        GW.WatchDurability(statFrame)
-    else
-        statFrame.icon:SetSize(35, 35)
-        statFrame.icon:SetPoint("LEFT")
-    end
-    GW.StatsPicker.RegisterTile(GwDressingRoom.stats, statFrame)
-    statFrame.gwStatVisible = GW.StatsPicker.IsVisible(stat, true)
-    tinsert(HeroPanel.statTiles, statFrame)
-    return grid, x, y, index + 1
+    GW.StatsPicker.Layout(GwDressingRoom.stats, statTiles)
 end
 
 function HeroPanel.UpdatePetStats(stats)
     local numRows = 0
-    local function AddStat(name, text, tooltip, tooltip2)
+    local function AddPetStat(name, text, tooltip, tooltip2)
         numRows = numRows + 1
         local row = GW.PetPage.GetStatRow(stats, numRows)
-        row.Label:SetText(name .. ":")
+        row.Label:SetText(name)
         row.Value:SetText(text)
         row.tooltip, row.tooltip2 = tooltip, tooltip2
     end
 
     for i = 1, 5 do
-        AddStat(GW.stats.getPrimary(i, "pet"))
+        AddPetStat(GW.stats.getPrimary(i, "pet"))
     end
-    AddStat(ATTACK_POWER_TOOLTIP, GW.stats.getAttackPower("pet"))
-    AddStat(DAMAGE, GW.stats.getDamage("pet"))
-    AddStat(ARMOR, GW.stats.getArmor("pet"))
+    AddPetStat(ATTACK_POWER_TOOLTIP, GW.stats.getAttackPower("pet"))
+    AddPetStat(DAMAGE, GW.stats.getDamage("pet"))
+    AddPetStat(ARMOR, GW.stats.getArmor("pet"))
     if not GW.Mists then
         for i = 2, 6 do
-            AddStat(GW.stats.getResitance(i, "pet"))
+            AddPetStat(GW.stats.getResitance(i, "pet"))
         end
     end
     GW.PetPage.FinishStats(stats, numRows)

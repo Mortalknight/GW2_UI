@@ -1,5 +1,6 @@
 ---@class GW2
 local GW = select(2, ...)
+local L = GW.L
 
 local modelPositions = {
     Human = {0.4, 0, -0.05},
@@ -66,4 +67,46 @@ function GW.SetPaperDollModelPosition(model)
     model:SetScript("OnReceiveDrag", EquipCursorItem)
     model:HookScript("OnMouseDown", EquipCursorItem)
     GW.UpdatePaperDollModelScale(model)
+end
+
+local function ItemLevel_OnEnter(self)
+    local average, _, pvp, averageLocal, equippedLocal, pvpLocal = GW.GetPlayerItemLevel()
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOMRIGHT")
+    GameTooltip:SetText(STAT_AVERAGE_ITEM_LEVEL, 1, 1, 1)
+    GameTooltip:AddDoubleLine(CURRENTLY_EQUIPPED, equippedLocal, nil, nil, nil, 1, 1, 1)
+    GameTooltip:AddDoubleLine(L["With your bags"], averageLocal, nil, nil, nil, 1, 1, 1)
+    if pvp ~= average then
+        GameTooltip:AddLine(STAT_AVERAGE_PVP_ITEM_LEVEL:gsub("%%d", "%%s"):format(pvpLocal))
+    end
+    GameTooltip:Show()
+end
+
+-- the equipped item level, the best possible one only if it is at least a whole level higher
+function GW.UpdatePaperDollItemLevel(dressingRoom)
+    local average, equipped = GW.GetPlayerItemLevel()
+    average, equipped = math.floor(average), math.floor(equipped)
+    dressingRoom.itemLevel:SetText(equipped)
+    dressingRoom.bestItemLevel:SetText(average > equipped and "/ " .. average or "")
+end
+
+function GW.SetupPaperDollItemLevel(dressingRoom)
+    local itemLevel, hover = dressingRoom.itemLevel, dressingRoom.itemLevelFrame
+    itemLevel:ClearAllPoints()
+    itemLevel:SetSize(0, 0)
+    itemLevel:SetPoint("BOTTOMLEFT", dressingRoom.classIcon, "RIGHT", 10, -6)
+
+    dressingRoom.bestItemLevel = dressingRoom:CreateFontString(nil, "OVERLAY")
+    dressingRoom.bestItemLevel:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
+    dressingRoom.bestItemLevel:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+    dressingRoom.bestItemLevel:SetPoint("BOTTOMLEFT", itemLevel, "BOTTOMRIGHT", 5, 3)
+
+    local label = dressingRoom:CreateFontString(nil, "OVERLAY")
+    label:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+    label:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+    label:SetPoint("TOPLEFT", itemLevel, "BOTTOMLEFT")
+    label:SetText(STAT_AVERAGE_ITEM_LEVEL)
+
+    hover:SetSize(125, 40)
+    hover:SetScript("OnEnter", ItemLevel_OnEnter)
+    hover:SetScript("OnLeave", GameTooltip_Hide)
 end

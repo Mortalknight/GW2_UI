@@ -2,30 +2,65 @@
 ..\FrameXML\UI.xsd">
 
     <Frame name="GwPaperDollStat" enableMouse="true" virtual="true">
-        <Size x="92" y="30"></Size>
-        <Anchors>
-            <Anchor point="TOPLEFT"></Anchor>
-        </Anchors>
+        <Size x="168" y="18"></Size>
         <Layers>
-            <Layer level="OVERLAY">
-                <Texture name="$parentIcon" parentKey="icon" file="Interface\AddOns\GW2_UI\textures\character\statsicon.png">
-                    <Size x="35" y="35"></Size>
+            <Layer level="BACKGROUND">
+                <Texture parentKey="stripe" hidden="true">
                     <Anchors>
-                        <Anchor point="LEFT" relativeTo="$parent" relativePoint="LEFT"></Anchor>
+                        <Anchor point="TOPLEFT" x="-4"></Anchor>
+                        <Anchor point="BOTTOMRIGHT" x="4"></Anchor>
                     </Anchors>
                 </Texture>
-                <FontString parentKey="Value" text="Not Loaded" justifyV="MIDDLE" justifyH="LEFT">
-                    <Size x="72" y="35"></Size>
+            </Layer>
+            <Layer level="OVERLAY">
+                <Texture parentKey="icon" hidden="true">
+                    <Size x="28" y="28"></Size>
                     <Anchors>
-                        <Anchor point="LEFT" x="35"></Anchor>
+                        <Anchor point="LEFT"></Anchor>
+                    </Anchors>
+                </Texture>
+                <FontString parentKey="glyph">
+                    <Anchors>
+                        <Anchor point="CENTER" relativeKey="$parent.icon"></Anchor>
                     </Anchors>
                 </FontString>
-                <FontString parentKey="Label" text="" justifyH="LEFT">
-                    <Size x="72" y="20"></Size>
+                <FontString parentKey="Value" justifyH="RIGHT">
+                    <Anchors>
+                        <Anchor point="RIGHT"></Anchor>
+                    </Anchors>
+                </FontString>
+                <FontString parentKey="Label" justifyH="LEFT" wordwrap="false">
+                    <Anchors>
+                        <Anchor point="LEFT"></Anchor>
+                        <Anchor point="RIGHT" relativeKey="$parent.Value" relativePoint="LEFT" x="-4"></Anchor>
+                    </Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+    </Frame>
+
+    <Frame name="GwPaperDollStatGroup" enableMouse="true" virtual="true">
+        <Size x="168" y="18"></Size>
+        <Layers>
+            <Layer level="OVERLAY">
+                <FontString parentKey="Label">
                     <Anchors>
                         <Anchor point="LEFT"></Anchor>
                     </Anchors>
                 </FontString>
+                <Texture parentKey="arrow">
+                    <Size x="14" y="14"></Size>
+                    <Anchors>
+                        <Anchor point="RIGHT"></Anchor>
+                    </Anchors>
+                </Texture>
+                <Texture parentKey="line">
+                    <Size y="1"></Size>
+                    <Anchors>
+                        <Anchor point="BOTTOMLEFT"></Anchor>
+                        <Anchor point="BOTTOMRIGHT"></Anchor>
+                    </Anchors>
+                </Texture>
             </Layer>
         </Layers>
     </Frame>

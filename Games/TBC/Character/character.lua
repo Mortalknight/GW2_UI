@@ -2,8 +2,6 @@
 local GW = select(2, ...)
 local GWGetClassColor = GW.GWGetClassColor
 local HeroPanel = GW.HeroPanel
-local statTiles = HeroPanel.statTiles
-local setStatFrame = HeroPanel.SetStatFrame
 local PaperDollSlotButton_Update = HeroPanel.SlotButton_Update
 
 local TOGGLE_PANELS = {
@@ -15,7 +13,7 @@ local TOGGLE_PANELS = {
 
 local function PaperDollStats_QueuedUpdate(self)
     self:SetScript("OnUpdate", nil)
-    GW.PaperDollUpdateStats(self:GetParent())
+    GW.PaperDollUpdateStats()
 end
 
 local function PaperDollUpdateUnitData(dressingRoom)
@@ -94,67 +92,15 @@ local function PaperDollStats_OnEvent(self, event, ...)
         PaperDollUpdateUnitData(parent)
         self:SetScript("OnUpdate", PaperDollStats_QueuedUpdate)
     elseif event == "ACTIVE_TALENT_GROUP_CHANGED" then
-        GW.PaperDollUpdateStats(parent)
+        GW.PaperDollUpdateStats()
     elseif event == "SPELL_POWER_CHANGED" then
         self:SetScript("OnUpdate", PaperDollStats_QueuedUpdate)
     end
 end
 
-local function PaperDollUpdateStats(dressingRoom)
-    wipe(statTiles)
+local function PaperDollUpdateStats()
     HeroPanel.UpdateItemLevel()
-    local statText, tooltip1, tooltip2
-
-    local numShownStats = 1
-    local grid = 1
-    local x = 0
-    local y = 0
-
-    for primaryStatIndex = 1, 5 do
-        _, statText, tooltip1, tooltip2 = GW.stats.getPrimary(primaryStatIndex)
-        grid, x, y, numShownStats = setStatFrame(GW.stats.PRIMARY_STATS[primaryStatIndex], numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    -- Armor
-    statText, tooltip1, tooltip2 = GW.stats.getArmor()
-    grid, x, y, numShownStats = setStatFrame("ARMOR", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    -- Defense only for Tanksclasses
-    if GW.myClassID == 1 or GW.myClassID == 2 or GW.myClassID == 11 then
-        statText, tooltip1, tooltip2 = GW.stats.getDefense()
-        grid, x, y, numShownStats = setStatFrame("DEFENSE", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --damage
-    statText, tooltip1, tooltip2 = GW.stats.getDamage()
-    grid, x, y, numShownStats = setStatFrame("DAMAGE", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    --attack power
-    statText, tooltip1, tooltip2 = GW.stats.getAttackPower()
-    grid, x, y, numShownStats = setStatFrame("ATTACKPOWER", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    --ranged damage
-    statText, tooltip1, tooltip2 = GW.stats.getRangedDamage()
-    if statText then
-        grid, x, y, numShownStats = setStatFrame("RANGEDDAMAGE", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --ranged attack power
-    if statText then
-        statText, tooltip1, tooltip2 = GW.stats.getRangedAttackPower()
-        grid, x, y, numShownStats = setStatFrame("RANGEDATTACKPOWER", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --resitance
-    for resistanceIndex = 2, 6 do
-        _, statText, tooltip1, tooltip2 = GW.stats.getResitance(resistanceIndex)
-        grid, x, y, numShownStats = setStatFrame(GW.stats.RESITANCE_STATS[resistanceIndex], numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --durability
-    grid, x, y, numShownStats = setStatFrame("DURABILITY", numShownStats, "DURABILITY", nil, nil, grid, x, y)
-
-    GW.StatsPicker.Layout(dressingRoom.stats, statTiles, 30)
+    HeroPanel.UpdateStats()
 end
 GW.PaperDollUpdateStats = PaperDollUpdateStats
 
@@ -256,8 +202,8 @@ local function LoadPaperDoll(tabContainer)
     HeroPanel.SetupFonts(dressingRoom)
     GW.PetPage.Setup(dressingRoomPet)
 
-    GW.StatsPicker.Setup(dressingRoom.stats, dressingRoom, function() PaperDollUpdateStats(dressingRoom) end)
-    PaperDollUpdateStats(dressingRoom)
+    GW.StatsPicker.Setup(dressingRoom.stats, dressingRoom, PaperDollUpdateStats)
+    PaperDollUpdateStats()
     PaperDollUpdatePetStats(dressingRoomPet)
 
     local titelFrame = GW.LoadPDTitles(tabContainer, heroPanelMenu)

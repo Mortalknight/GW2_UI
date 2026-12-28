@@ -298,11 +298,6 @@ local function getMastery()
 end
 GW.stats.getMastery = getMastery
 
-local function getMovementSpeed()
-    return format(STAT_FORMAT, STAT_MOVEMENT_SPEED), nil, nil
-end
-GW.stats.getMovementSpeed = getMovementSpeed
-
 local function getAttackPower(unit)
     if not unit then
         unit = "player"

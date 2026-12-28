@@ -2,8 +2,6 @@
 local GW = select(2, ...)
 local GWGetClassColor = GW.GWGetClassColor
 local HeroPanel = GW.HeroPanel
-local statsIconsSprite = HeroPanel.statsIconsSprite
-local STATS_ICONS = HeroPanel.STATS_ICONS
 
 local TOGGLE_PANELS = {
     PaperDollFrame = {"GwHeroPanelMenu", "paperdoll"},
@@ -99,143 +97,13 @@ local function PaperDollStats_OnEvent(self, event, ...)
     end
 end
 
-local function StatOnEnter(self)
-    if self.stat == "MASTERY" then
-        Mastery_OnEnter(self)
-        return
-    elseif self.stat == "MOVESPEED" then
-        MovementSpeed_OnEnter(self)
-        return
-    elseif self.stat == "DURABILITY" then
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-        GW.DurabilityTooltip()
-        return
-    end
-    if not self.tooltip then
-        return
-    end
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(self.tooltip)
-    if self.tooltip2 then
-        GameTooltip:AddLine(self.tooltip2, NORMAL_FONT_COLOR.r, NORMAL_FONT_COLOR.g, NORMAL_FONT_COLOR.b, true)
-    end
-    GameTooltip:Show()
-end
-
-local function PaperDollGetStatListFrame(self, i)
-    local frameName = "GwPaperDollStat" .. i
-    local frame = _G[frameName]
-    if frame then
-        return frame
-    end
-    frame = CreateFrame("Frame", frameName, self, "GwPaperDollStat")
-
-    frame:SetScript("OnEnter", StatOnEnter)
-    frame:SetScript("OnLeave", GameTooltip_Hide)
-    frame.Value:SetFont(UNIT_NAME_FONT, 14, "")
-    frame.Label:SetFont(UNIT_NAME_FONT, 1, "")
-    frame.Label:SetTextColor(0, 0, 0, 0)
-    frame.Value:SetText("")
-
-    return frame
-end
-
--- player stat tiles of the current update, the stats picker lays them out
-local statTiles = {}
-
-local function setStatFrame(stat, index, statText, tooltip, tooltip2, grid, x, y)
-    local statFrame = PaperDollGetStatListFrame(GwDressingRoom.stats, index)
-    statFrame.tooltip = tooltip
-    statFrame.tooltip2 = tooltip2
-    statFrame.stat = stat
-    GW.PaperDollSetStatIcon(statFrame, stat)
-
-    statFrame.icon:ClearAllPoints()
-    if stat == "DURABILITY" then
-        statFrame.icon:SetSize(25, 25)
-        statFrame.icon:SetPoint("LEFT", 5, 0)
-        GW.WatchDurability(statFrame)
-    else
-        statFrame.icon:SetSize(35, 35)
-        statFrame.icon:SetPoint("LEFT")
-        statFrame.Value:SetText(statText)
-    end
-    -- placed by the stats picker at the end of the update
-    GW.StatsPicker.RegisterTile(GwDressingRoom.stats, statFrame)
-    statFrame.gwStatVisible = GW.StatsPicker.IsVisible(stat, true)
-    tinsert(statTiles, statFrame)
-
-    if stat == "MOVESPEED" then
-        statFrame.wasSwimming = nil;
-        statFrame.unit = "player";
-        MovementSpeed_OnUpdate(statFrame);
-        statFrame:SetScript("OnUpdate", MovementSpeed_OnUpdate)
-    else
-        statFrame:SetScript("OnUpdate", nil)
-    end
-
-    return grid, x, y, index + 1
-end
-
 local function UpdateItemLevelAndGearScore()
-    local average, equipped = GW.GetPlayerItemLevel()
-    local itemLevelText = math.floor(equipped)
-    if equipped < average then
-        itemLevelText = itemLevelText .. "(" .. math.floor(average) .. ")"
-    end
-    GwDressingRoom.itemLevel:SetText(itemLevelText)
+    GW.UpdatePaperDollItemLevel(GwDressingRoom)
     GwDressingRoom.itemLevel:SetTextColor(1, 1, 1)
 end
 
 local function PaperDollUpdateStats()
-    wipe(statTiles)
-    local statText, tooltip1, tooltip2
-    local numShownStats = 1
-    local grid = 1
-    local x = 0
-    local y = 0
-
-    for primaryStatIndex = 1, 5 do
-        _, statText, tooltip1, tooltip2 = GW.stats.getPrimary(primaryStatIndex)
-        grid, x, y, numShownStats = setStatFrame(GW.stats.PRIMARY_STATS[primaryStatIndex], numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --Mastery
-    statText, tooltip1, tooltip2 = GW.stats.getMastery()
-    grid, x, y, numShownStats = setStatFrame("MASTERY", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    -- Armor
-    statText, tooltip1, tooltip2 = GW.stats.getArmor()
-    grid, x, y, numShownStats = setStatFrame("ARMOR", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    --damage
-    statText, tooltip1, tooltip2 = GW.stats.getDamage()
-    grid, x, y, numShownStats = setStatFrame("DAMAGE", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    --attack power
-    statText, tooltip1, tooltip2 = GW.stats.getAttackPower()
-    grid, x, y, numShownStats = setStatFrame("ATTACKPOWER", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    --ranged damage
-    statText, tooltip1, tooltip2 = GW.stats.getRangedDamage()
-    if statText then
-        grid, x, y, numShownStats = setStatFrame("RANGEDDAMAGE", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --ranged attack power
-    if statText then
-        statText, tooltip1, tooltip2 = GW.stats.getRangedAttackPower()
-        grid, x, y, numShownStats = setStatFrame("RANGEDATTACKPOWER", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-    end
-
-    --movement speed
-    statText, tooltip1, tooltip2 = GW.stats.getMovementSpeed()
-    grid, x, y, numShownStats = setStatFrame("MOVESPEED", numShownStats, statText, tooltip1, tooltip2, grid, x, y)
-
-    --durability
-    grid, x, y, numShownStats = setStatFrame("DURABILITY", numShownStats, "DURABILITY", nil, nil, grid, x, y)
-
-    GW.StatsPicker.Layout(GwDressingRoom.stats, statTiles, 30)
+    HeroPanel.UpdateStats()
     UpdateItemLevelAndGearScore()
 end
 GW.PaperDollUpdateStats = PaperDollUpdateStats
@@ -248,28 +116,6 @@ local function PaperDollUpdatePetStats()
     HeroPanel.UpdatePetStats(GwDressingRoomPet.stats)
 end
 GW.PaperDollUpdatePetStats = PaperDollUpdatePetStats
-
-local function PaperDollSetStatIcon(self, stat)
-    local newTexture = "Interface/AddOns/GW2_UI/textures/character/statsicon-cata.png"
-
-    if stat == "DURABILITY" then
-        newTexture = "Interface/AddOns/GW2_UI/textures/globe/repair.png"
-    elseif stat == "MASTERY" then
-        GW.SetClassIcon(self.icon, GW.myClassID)
-        newTexture = "Interface/AddOns/GW2_UI/textures/party/classicons.png"
-    elseif STATS_ICONS[stat] then
-        self.icon:SetTexCoord(GW.getSprite(statsIconsSprite,STATS_ICONS[stat].x,STATS_ICONS[stat].y))
-    end
-
-    if newTexture ~= self.icon:GetTexture() then
-        self.icon:SetTexture(newTexture)
-        if stat == "DURABILITY" then
-            self.icon:SetTexCoord(0, 1, 0, 0.5)
-        end
-    end
-    self.icon:SetDesaturated(stat == "DURABILITY")
-end
-GW.PaperDollSetStatIcon = PaperDollSetStatIcon
 
 local function PaperDollSlotButton_Update(self)
     local slot = self:GetID()
@@ -483,6 +329,7 @@ local function LoadPaperDoll(tabContainer)
     HeroPanel.HookToggleCharacter(TOGGLE_PANELS)
 
     HeroPanel.SetupFonts(dressingRoom)
+    GW.SetupPaperDollItemLevel(dressingRoom)
     GW.PetPage.Setup(dressingRoomPet)
 
     local titelFrame = GW.LoadPDTitles(tabContainer, heroPanelMenu)

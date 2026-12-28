@@ -217,6 +217,7 @@ local function UpdateTrees(self, currentSpec)
                 spellButton.isPassive = isPassive
                 spellButton:ClearAllPoints()
 
+                GW.SetSpellHover(spellButton, isPassive)
                 if isPassive then
                     spellButton.icon:AddMaskTexture(spellButton.mask)
                     spellButton.border:SetTexture(passiveOutline)
@@ -339,6 +340,7 @@ local function updateActiveSpec(self)
                     button.isOffGcd = GW.IsOffGcdSpell(talentInfo.spellID, isPassive)
                     button.gwBarSpellID = not isPassive and not isPetTalents and isActiveSpec and isCurrentSpec and talentInfo.selected and talentInfo.spellID or nil
                     GW.UpdateTalentBadges(button)
+                    GW.SetSpellHover(button, isPassive)
                     if isPassive then
                         button.legendaryHighlight:SetTexture(passiveHighlight)
                         button.highlight:SetTexture(passiveHighlight)

@@ -1,5 +1,6 @@
 ---@class GW2
 local GW = select(2, ...)
+local L = GW.L
 local f = CreateFrame("Frame")
 
 -- slots that should carry an enchant, only known for Retail
@@ -15,8 +16,8 @@ local SHIELD_SUBCLASS = 6
 local SCOPED_WEAPONS = {[2] = true, [3] = true, [18] = true}
 local MISSING_COLOR = {1, 0.3, 0.3}
 
-local function SlotTakesEnchant(slotId)
-    if not MISSING_ENCHANT_SLOTS[slotId] then
+local function NeedsEnchant(slotId)
+    if not MISSING_ENCHANT_SLOTS[slotId] or GW.mylevel < GetMaxLevelForPlayerExpansion() then
         return false
     end
     if slotId ~= 17 and slotId ~= 18 then
@@ -131,6 +132,22 @@ local function CreateSlotStrings()
             end
             slot.enchantTextBg = bg
 
+            local marker, border = CreateInspectTexture(slot, 0, 0)
+            marker:SetParent(border)
+            marker:SetTexture("Interface/Icons/Trade_Engraving")
+            marker:SetDesaturated(true)
+            marker:ClearAllPoints()
+            marker:SetPoint(stacked and "CENTER" or "LEFT", slot.enchantText, stacked and 0 or 2, 0)
+            border:SetBackdropBorderColor(unpack(MISSING_COLOR))
+            border:SetFrameLevel(slot:GetFrameLevel() + 2)
+            border:SetScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:SetText(L["Missing enchant"], unpack(MISSING_COLOR))
+                GameTooltip:Show()
+            end)
+            border:SetScript("OnLeave", GameTooltip_Hide)
+            slot.missingEnchant = border
+
             if stacked then
                 local enchantHoverFrame = CreateFrame("Button", nil, slot)
                 enchantHoverFrame:SetAllPoints(slot.enchantText)
@@ -166,21 +183,13 @@ end
 local function UpdatePageStrings(inspectItem, slotInfo, slotId)
     local showMissing = GW.settings.windows.character.itemInfoMissing
     local width = GW.RoundInt(inspectItem.enchantText:GetWidth())
-    if showMissing and slotInfo.iLvl and not slotInfo.enchantText and SlotTakesEnchant(slotId) then
-        -- item without enchant on an enchantable slot
-        inspectItem.enchantText:SetText(ADDON_MISSING)
-        inspectItem.enchantText:SetTextColor(unpack(MISSING_COLOR))
-        inspectItem.tooltipText = nil
-        inspectItem.enchantColors = nil
-        inspectItem.enchantTextBg:Show()
-    else
-        inspectItem.enchantText:SetText(width == 40 and slotInfo.enchantTextShort2 or slotInfo.enchantText or "")
-        inspectItem.tooltipText = width == 40 and slotInfo.enchantText or nil
-        inspectItem.enchantTextBg:SetShown(slotInfo.enchantTextShort2 or slotInfo.enchantText)
-        if slotInfo.enchantColors and next(slotInfo.enchantColors) then
-            inspectItem.enchantColors = width == 40 and slotInfo.enchantColors or nil
-            inspectItem.enchantText:SetTextColor(unpack(slotInfo.enchantColors))
-        end
+    inspectItem.missingEnchant:SetShown(showMissing and slotInfo.iLvl and not slotInfo.enchantText and NeedsEnchant(slotId))
+    inspectItem.enchantText:SetText(width == 40 and slotInfo.enchantTextShort2 or slotInfo.enchantText or "")
+    inspectItem.tooltipText = width == 40 and slotInfo.enchantText or nil
+    inspectItem.enchantTextBg:SetShown(slotInfo.enchantTextShort2 or slotInfo.enchantText)
+    if slotInfo.enchantColors and next(slotInfo.enchantColors) then
+        inspectItem.enchantColors = width == 40 and slotInfo.enchantColors or nil
+        inspectItem.enchantText:SetTextColor(unpack(slotInfo.enchantColors))
     end
 
     local gemStep = 1
@@ -313,6 +322,7 @@ local function ToggleCharacterItemInfo(setup)
             if inspectItem then
                 inspectItem.enchantText:SetText("")
                 inspectItem.enchantTextBg:Hide()
+                inspectItem.missingEnchant:Hide()
                 inspectItem.itemlevel:SetText("")
                 if inspectItem.StopSetIndicatorAnimation then
                     inspectItem:StopSetIndicatorAnimation()

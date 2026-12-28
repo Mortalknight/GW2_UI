@@ -901,11 +901,13 @@ function GW.SkinHelpIconButton(button, size)
     -- some templates inset their hit rect by 20 on every side, at our size nothing would be left
     button:SetHitRectInsets(0, 0, 0, 0)
     button:SetSize(size, size)
+    local texture = "Interface/AddOns/GW2_UI/textures/icons/helpmicrobutton-up.png"
     local icon = button:CreateTexture(nil, "ARTWORK")
-    icon:SetTexture("Interface/AddOns/GW2_UI/textures/icons/helpmicrobutton-up.png")
+    icon:SetTexture(texture)
     icon:SetAllPoints(button)
     button.gwIcon = icon
-    button:GwStyleButton(nil, true)
+    button:SetHighlightTexture(texture, "ADD")
+    button:GetHighlightTexture():SetAllPoints(button)
 end
 
 -- the gold line of our popups on top, so a help box stands out from the window under it
@@ -968,6 +970,7 @@ local function StyleHelpTipFrame(frame)
     end
     frame.Arrow:SetAlpha(0)
 end
+GW.StyleHelpTipFrame = StyleHelpTipFrame
 
 local function HookHelpTips()
     if HelpTip.gwHooked then return end

@@ -1,7 +1,6 @@
 ---@class GW2
 local GW = select(2, ...)
 local PDE = GW.PaperDollEquipment
-local SetClassIcon = GW.SetClassIcon
 local IsIn = GW.IsIn
 
 local SLOT_BACKGROUND = "Interface/AddOns/GW2_UI/textures/character/slot-bg.png"
@@ -26,31 +25,9 @@ local PlayerSlots = {
     ["CharacterSecondaryHandSlot"] = {0, 0.25, 0.25, 0.5},
 }
 
-local STATS_ICONS = {
-    STRENGTH = {l = 0.75, r = 1, t = 0.75, b = 1},
-    AGILITY = {l = 0.75, r = 1, t = 0.75, b = 1},
-    INTELLECT = {l = 0.75, r = 1, t = 0.75, b = 1},
-    STAMINA = {l = 0, r = 0.25, t = 0.25, b = 0.5},
-    ARMOR = {l = 0.5, r = 0.75, t = 0, b = 0.25},
-    CRITCHANCE = {l = 0.25, r = 0.5, t = 0.25, b = 0.5},
-    HASTE = {l = 0, r = 0.25, t = 0.5, b = 0.75},
-    MASTERY = {l = 0.75, r = 1, t = 0.25, b = 0.5},
-    --Needs icon
-    MANAREGEN = {l = 0.75, r = 1, t = 0.25, b = 0.5},
-    VERSATILITY = {l = 0.25, r = 0.5, t = 0.5, b = 0.75},
-    LIFESTEAL = {l = 0.25, r = 0.5, t = 0.75, b = 1},
-    --Needs icon
-    AVOIDANCE = {l = 0, r = 0.25, t = 0.75, b = 1},
-    --DODGE needs icon
-    DODGE = {l = 0.5, r = 0.75, t = 0.5, b = 0.75},
-    BLOCK = {l = 0.75, r = 1, t = 0.5, b = 0.75},
-    PARRY = {l = 0, r = 0.25, t = 0, b = 0.25},
-    MOVESPEED = {l = 0.5, r = 0.75, t = 0.75, b = 1},
-}
-
 local PAPERDOLL_STATCATEGORIES = {
     [1] = {
-        categoryFrame = "AttributesCategory",
+        name = PLAYERSTAT_BASE_STATS,
         stats = {
             [1] = {stat = "STRENGTH", primary = LE_UNIT_STAT_STRENGTH},
             [2] = {stat = "AGILITY", primary = LE_UNIT_STAT_AGILITY},
@@ -61,7 +38,7 @@ local PAPERDOLL_STATCATEGORIES = {
         }
     },
     [2] = {
-        categoryFrame = "EnhancementsCategory",
+        name = STAT_CATEGORY_ENHANCEMENTS,
         stats = {
             [1] = {stat = "CRITCHANCE", hideAt = 0},
             [2] = {stat = "HASTE", hideAt = 0},
@@ -182,23 +159,6 @@ end
 
 ---------- stats ----------
 
-local function setStatIcon(self, stat)
-    local newTexture = "Interface/AddOns/GW2_UI/textures/character/statsicon.png"
-    if STATS_ICONS[stat] then
-        -- If mastery we use need to use class icon
-        if stat == "MASTERY" then
-            SetClassIcon(self.icon, GW.myClassID)
-            newTexture = "Interface/AddOns/GW2_UI/textures/party/classicons.png"
-        else
-            self.icon:SetTexCoord(STATS_ICONS[stat].l, STATS_ICONS[stat].r, STATS_ICONS[stat].t, STATS_ICONS[stat].b)
-        end
-    end
-
-    if newTexture ~= self.icon:GetTexture() then
-        self.icon:SetTexture(newTexture)
-    end
-end
-
 local function updateStats(self)
     PDE.UpdateItemLevel(self)
 
@@ -221,9 +181,9 @@ local function updateStats(self)
     local dungeonScore = C_ChallengeMode.GetOverallDungeonScore() or 0
     if dungeonScore > 0 then
         local color = C_ChallengeMode.GetDungeonScoreRarityColor(dungeonScore) or HIGHLIGHT_FONT_COLOR
-        PDE.AddSpecialTile(self, entries, editMode, "DUNGEONSCORE", "M+", dungeonScore, color, dungeonScore_OnEnter)
+        PDE.AddSpecialTile(self, entries, editMode, "DUNGEONSCORE", DUNGEON_SCORE, dungeonScore, color, dungeonScore_OnEnter)
     elseif editMode then
-        PDE.AddSpecialTile(self, entries, editMode, "DUNGEONSCORE", "M+", "-", GRAY_FONT_COLOR, dungeonScore_OnEnter)
+        PDE.AddSpecialTile(self, entries, editMode, "DUNGEONSCORE", DUNGEON_SCORE, "-", GRAY_FONT_COLOR, dungeonScore_OnEnter)
     end
 
     for _, category in ipairs(PAPERDOLL_STATCATEGORIES) do
@@ -243,8 +203,8 @@ local function updateStats(self)
             local visible = GW.StatsPicker.IsVisible(stat.stat, not stat.hideAt or stat.hideAt ~= frame.numericValue)
             if showStat and (visible or editMode) then
                 frame.stat = stat.stat
+                frame.group = category.name
                 frame.gwStatVisible = visible
-                setStatIcon(frame, stat.stat)
                 tinsert(entries, frame)
             else
                 self.statsFramePool:Release(frame)
@@ -254,8 +214,7 @@ local function updateStats(self)
 
     PDE.AddDurabilityTile(self, entries)
 
-    -- 301 is the box size from the xml, it grows when the edit mode shows every stat
-    GW.StatsPicker.Layout(self.stats, entries, 35, 301)
+    GW.StatsPicker.Layout(self.stats, entries)
 end
 
 local function stats_QueuedUpdate(self)
