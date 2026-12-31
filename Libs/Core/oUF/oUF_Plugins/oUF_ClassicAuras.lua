@@ -35,9 +35,6 @@ At least one of the above widgets must be present for the element to work.
 .reanchorIfVisibleChanged - Reanchors aura buttons when the number of visible auras has changed (boolean)
 
 --RETAIL ones:
-.showType                 - Show Overlay texture colored by oUF.colors.dispel (boolean)
-.showDebuffType           - Show Overlay texture colored by oUF.colors.dispel when it's a debuff. Exclusive with .showType (boolean)
-.showBuffType             - Show Overlay texture colored by oUF.colors.dispel when it's a buff. Exclusive with .showType (boolean)
 .minCount                 - Minimum number of aura applications for the Count text to be visible. Defaults to 2 (number)
 .maxCount                 - Maximum number of aura applications for the Count text, anything above renders "*". Defaults to 999 (number)
 
@@ -58,10 +55,6 @@ At least one of the above widgets must be present for the element to work.
 ## Options Debuffs
 
 .num - Number of debuffs to display. Defaults to 40 (number)
-
-## Attributes
-
-.dispelColorCurve - Curve object with points defined for each index in oUF.colors.dispel -- Retail only
 
 ## Button Attributes
 
@@ -228,14 +221,7 @@ local function updateAura(element, unit, data, position)
     end
 
     if(button.Overlay) then
-        if((data.isHarmfulAura and element.showDebuffType) or (not data.isHarmfulAura and element.showBuffType) or element.showType) then
-            local color = element.__owner.colors.debuff[data.dispelName] or element.__owner.colors.debuff.none
-
-            button.Overlay:SetVertexColor(color[1], color[2], color[3])
-            button.Overlay:Show()
-        else
-            button.Overlay:Hide()
-        end
+        button.Overlay:Hide()
     end
 
     if(button.Stealable) then
@@ -890,16 +876,6 @@ local function Enable(self)
             auras.tooltipAnchor = auras.tooltipAnchor or 'ANCHOR_BOTTOMRIGHT'
             auras.needFullUpdate = true
 
-            if(not auras.dispelColorCurve and C_CurveUtil) then
-				auras.dispelColorCurve = C_CurveUtil.CreateColorCurve()
-				auras.dispelColorCurve:SetType(Enum.LuaCurveType.Step)
-				for _, dispelIndex in next, oUF.Enum.DispelType do
-					if(self.colors.dispel[dispelIndex]) then
-						auras.dispelColorCurve:AddPoint(dispelIndex, self.colors.dispel[dispelIndex])
-					end
-				end
-			end
-
             auras:Show()
         end
 
@@ -916,16 +892,6 @@ local function Enable(self)
             buffs.tooltipAnchor = buffs.tooltipAnchor or 'ANCHOR_BOTTOMRIGHT'
             buffs.needFullUpdate = true
 
-            if(not buffs.dispelColorCurve and C_CurveUtil) then
-				buffs.dispelColorCurve = C_CurveUtil.CreateColorCurve()
-				buffs.dispelColorCurve:SetType(Enum.LuaCurveType.Step)
-				for _, dispelIndex in next, oUF.Enum.DispelType do
-					if(self.colors.dispel[dispelIndex]) then
-						buffs.dispelColorCurve:AddPoint(dispelIndex, self.colors.dispel[dispelIndex])
-					end
-				end
-			end
-
             buffs:Show()
         end
 
@@ -941,16 +907,6 @@ local function Enable(self)
             debuffs.visibleButtons = 0
             debuffs.tooltipAnchor = debuffs.tooltipAnchor or 'ANCHOR_BOTTOMRIGHT'
             debuffs.needFullUpdate = true
-
-            if(not debuffs.dispelColorCurve and C_CurveUtil) then
-				debuffs.dispelColorCurve = C_CurveUtil.CreateColorCurve()
-				debuffs.dispelColorCurve:SetType(Enum.LuaCurveType.Step)
-				for _, dispelIndex in next, oUF.Enum.DispelType do
-					if(self.colors.dispel[dispelIndex]) then
-						debuffs.dispelColorCurve:AddPoint(dispelIndex, self.colors.dispel[dispelIndex])
-					end
-				end
-			end
 
             debuffs:Show()
         end

@@ -1093,16 +1093,6 @@ local function Construct_Auras(frame)
     indicatorBar.bg:SetVertexColor(0, 0, 0, 1)
     auras.indicatorBAR = indicatorBar
 
-    if C_CurveUtil then
-        auras.dispelColorCurve = C_CurveUtil.CreateColorCurve()
-        auras.dispelColorCurve:SetType(Enum.LuaCurveType.Step)
-        for _, dispelIndex in next, GW.Enum.DispelType do
-            if GW.Colors.DebuffColors[dispelIndex] then
-                auras.dispelColorCurve:AddPoint(dispelIndex, GW.Colors.DebuffColors[dispelIndex])
-            end
-        end
-    end
-
 	return auras
 end
 GW.Construct_Auras = Construct_Auras

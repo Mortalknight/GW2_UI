@@ -1,4 +1,5 @@
 <Ui xmlns='http://www.blizzard.com/wow/ui/'>
+	<Script file='oUF_ClassicAuras.lua'/>
 	<Script file='oUF_FrameFader.lua'/>
 	<Script file='oUF_RaidFrameMiddleIcon.lua'/>
 	<Script file='oUF_HighlightUnitFrame.lua'/>
