@@ -65,7 +65,7 @@
                 <Texture parentKey="castingbar" file="Interface/AddOns/GW2_UI/textures/units/castingbarshield.png">
                     <Size x="213" y="12"/>
                     <Anchors>
-                        <Anchor point="LEFT" relativeKey="$parent.castingbarBackground" relativePoint="LEFT" x="4" y="0"></Anchor>
+                        <Anchor point="LEFT" relativeKey="$parent.castingbarBackground" relativePoint="LEFT" x="2" y="0"></Anchor>
                     </Anchors>
                 </Texture>
             </Layer>
@@ -134,7 +134,7 @@
                 <BarTexture parentkey="internalBar" file="Interface/AddOns/GW2_UI/textures/units/castingbars/yellow-norm.png"/>
                 <Size x="213" y="13"/>
                 <Anchors>
-                    <Anchor point="LEFT" relativeKey="$parent.castingbarBackground" relativePoint="LEFT" x="4" y="0"></Anchor>
+                    <Anchor point="LEFT" relativeKey="$parent.castingbarBackground" relativePoint="LEFT" x="2" y="0"></Anchor>
                 </Anchors>
                 <Layers>
                     <Layer textureSubLevel="2">
@@ -209,7 +209,7 @@
                 <Texture parentKey="castingbar" file="Interface/AddOns/GW2_UI/textures/units/castingbarshield.png">
                     <Size x="148" y="12"/>
                     <Anchors>
-                        <Anchor point="LEFT" relativeKey="$parent.castingbarBackground" relativePoint="LEFT" x="1" y="0"></Anchor>
+                        <Anchor point="LEFT" relativeKey="$parent.castingbarBackground" relativePoint="LEFT" x="0" y="0"></Anchor>
                     </Anchors>
                 </Texture>
             </Layer>
@@ -239,7 +239,7 @@
                 <BarTexture parentkey="internalBar" file="Interface/AddOns/GW2_UI/textures/units/castingbars/yellow-norm.png"/>
                 <Size x="148" y="13"/>
                 <Anchors>
-                    <Anchor point="LEFT" relativeKey="$parent.castingbarBackground" relativePoint="LEFT" x="1" y="0"></Anchor>
+                    <Anchor point="LEFT" relativeKey="$parent.castingbarBackground" relativePoint="LEFT" x="0" y="0"></Anchor>
                 </Anchors>
                 <Layers>
                     <Layer textureSubLevel="2">
@@ -337,7 +337,7 @@
                 <Texture parentKey="castingbar" file="Interface/AddOns/GW2_UI/textures/units/castingbarshield.png">
                     <Size x="213" y="12"/>
                     <Anchors>
-                        <Anchor point="LEFT" relativeKey="$parent.castingbarBackground" relativePoint="RIGHT" x="-4" y="0"></Anchor>
+                        <Anchor point="LEFT" relativeKey="$parent.castingbarBackground" relativePoint="RIGHT" x="2" y="0"></Anchor>
                     </Anchors>
                 </Texture>
             </Layer>
