@@ -124,7 +124,7 @@ local function comboBarOnEvent(self, event, ...)
 end
 
 local function UpdateSettings(targetFrame)
-    local castBar = targetFrame.castingbar or targetFrame.castingbarNormal
+    local castBar = targetFrame.castingbarNormal
     comboBar:ClearAllPoints()
     if targetFrame.frameInvert then
         comboBar:SetPoint("TOPRIGHT", castBar, "TOPRIGHT", 0, -13)

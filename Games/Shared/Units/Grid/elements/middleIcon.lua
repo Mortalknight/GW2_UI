@@ -9,3 +9,11 @@ local function Construct_MiddleIcon(frame)
 	return middleIcon
 end
 GW.Construct_MiddleIcon = Construct_MiddleIcon
+
+-- the other icons in the middle call this after their update, the middle icon steps aside while one of them shows
+function GW.RefreshMiddleIcon(element)
+    local frame = element.__owner
+    if frame:IsElementEnabled("MiddleIcon") then
+        frame.MiddleIcon:ForceUpdate()
+    end
+end

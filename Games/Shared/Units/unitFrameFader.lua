@@ -2,7 +2,6 @@
 local GW = select(2, ...)
 
 local MIN_ALPHA, MAX_ALPHA = 0.35, 1
-local onRangeObjects, onRangeFrame = {}, nil
 local pendingFrameHooks = {}
 local createFrameHooked = false
 
@@ -28,38 +27,6 @@ local function ClearTimers(element)
     if element.configTimer then
         element.configTimer:Cancel()
         element.configTimer = nil
-    end
-end
-local function UpdateRange(self, unit)
-    local element = self.Fader
-    local isEligible = UnitIsConnected(unit) and UnitInParty(unit)
-    local inRange
-    if GW.isModern then element.RangeAlpha = nil end
-    if isEligible then
-        inRange = UnitInRange(unit)
-        if GW.isModern then
-            self:SetAlphaFromBoolean(inRange, element.MaxAlpha, element.MinAlpha)
-            if element.correspondingFrames then
-                for _, frameName in ipairs(element.correspondingFrames) do
-                    local frame = _G[frameName]
-                    if frame and frame.shouldShow then
-                        frame:SetAlphaFromBoolean(inRange, element.MaxAlpha, element.MinAlpha)
-                    end
-                end
-            end
-        else
-            if not inRange then
-                element.RangeAlpha = element.MinAlpha
-            else
-                element.RangeAlpha = element.MaxAlpha
-            end
-        end
-    else
-        if GW.isModern then
-            self:SetAlphaFromBoolean(isEligible, element.MaxAlpha, element.MaxAlpha)
-        else
-            element.RangeAlpha = element.MaxAlpha
-        end
     end
 end
 
@@ -116,8 +83,6 @@ local function Update(self, event, unit)
             end
         end
         return
-    elseif element.Range and (event ~= "OnRangeUpdate" and event ~= "UNIT_IN_RANGE_UPDATE") then
-        return
     end
 
     -- stuff for Skyriding
@@ -132,16 +97,6 @@ local function Update(self, event, unit)
     -- try to get the unit from the parent
     if not unit or type(unit) ~= "string" then
         unit = self.gwUnit
-    end
-
-    -- range fader
-    if element.Range then
-        UpdateRange(self, unit)
-        if element.RangeAlpha then
-            ToggleAlpha(self, element, element.RangeAlpha)
-        end
-
-        return
     end
 
     local currentHealth = UnitHealth(unit)
@@ -170,20 +125,6 @@ local function ForceUpdate(element, event)
     return Update(element.__owner, event or "ForceUpdate", element.__owner.gwUnit)
 end
 
-local function OnRangeUpdate(frame, elapsed)
-    frame.timer = (frame.timer or 0) + elapsed
-
-    if (frame.timer >= .20) then
-        for _, object in next, onRangeObjects do
-            if object:IsVisible() then
-                object.Fader:ForceUpdate('OnRangeUpdate')
-            end
-        end
-
-        frame.timer = 0
-    end
-end
-
 local function HoverScript(self)
     local fader = self.Fader
     if fader and fader.HoverHooked == 1 then
@@ -210,40 +151,6 @@ local function TargetScript(self)
 end
 
 local options = {
-    Range = {
-        enable = function(self)
-            --if GW.Retail then
-            --    self:RegisterEvent("UNIT_IN_RANGE_UPDATE", Update)
-            --else
-                if not onRangeFrame then
-                    onRangeFrame = CreateFrame('Frame')
-                    onRangeFrame:SetScript('OnUpdate', OnRangeUpdate)
-                end
-
-                onRangeFrame:Show()
-                tinsert(onRangeObjects, self)
-            --end
-        end,
-        disable = function(self)
-            --if GW.Retail then
-            --    self:UnregisterEvent('UNIT_IN_RANGE_UPDATE', Update)
-            --else
-                if onRangeFrame then
-                    for idx, obj in next, onRangeObjects do
-                        if obj == self then
-                            self.Fader.RangeAlpha = nil
-                            tremove(onRangeObjects, idx)
-                            break
-                        end
-                    end
-
-                    if #onRangeObjects == 0 then
-                        onRangeFrame:Hide()
-                    end
-                end
-            --end
-        end,
-    },
     Hover = {
         enable = function(self)
             if not self.HoverHooked then

@@ -5,6 +5,8 @@ local function Construct_ReadyCheck(frame)
     local readyCheckTexture = frame.RaisedElementParent.TextureParent:CreateTexture(nil, "ARTWORK")
 	readyCheckTexture:SetSize(25, 25)
 	readyCheckTexture:SetPoint('CENTER', frame, 'CENTER')
+	readyCheckTexture.PostUpdate = GW.RefreshMiddleIcon
+	readyCheckTexture.PostUpdateFadeOut = GW.RefreshMiddleIcon
 
 	return readyCheckTexture
 end

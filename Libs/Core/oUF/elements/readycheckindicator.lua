@@ -59,15 +59,6 @@ local function OnFinished(self)
 	if(element.PostUpdateFadeOut) then
 		element:PostUpdateFadeOut()
 	end
-
-	element.__owner.readyCheckInProgress = false
-
-	-- check if the middle icon was shown
-	if element.__owner:IsElementEnabled("MiddleIcon") then
-		if element.__owner._middleIconIsShown then
-			element.__owner.MiddleIcon:Show()
-		end
-	end
 end
 
 local function Update(self, event)
@@ -83,16 +74,8 @@ local function Update(self, event)
 		element:PreUpdate()
 	end
 
-	-- check if the middle icon was shown
-	if self:IsElementEnabled("MiddleIcon") then
-		if self._middleIconIsShown then
-			self.MiddleIcon:Hide()
-		end
-	end
-
 	local status = GetReadyCheckStatus(unit)
 	if(unitExists(unit) and status) then
-		self.readyCheckInProgress = true
 		if(status == 'ready') then
 			element:SetTexCoord(0, 1, 0.50, 0.75)
 		elseif(status == 'notready') then
@@ -106,7 +89,6 @@ local function Update(self, event)
 	elseif(event ~= 'READY_CHECK_FINISHED') then
 		element.status = nil
 		element:Hide()
-		self.readyCheckInProgress = false
 	end
 
 	if(event == 'READY_CHECK_FINISHED') then

@@ -24,6 +24,17 @@ local function GetState(self)
     return "none"
 end
 
+local COVERING_ICONS = {"ReadyCheckIndicator", "SummonIndicator", "ResurrectIndicator", "PhaseIndicator"}
+
+local function IsCovered(self)
+    for _, name in ipairs(COVERING_ICONS) do
+        if self[name] and self[name]:IsShown() then
+            return true
+        end
+    end
+    return false
+end
+
 local function Update(self)
     local element = self.MiddleIcon
     local state, markerIndex = GetState(self)
@@ -56,9 +67,7 @@ local function Update(self)
         SetRaidTargetIconTexture(element, markerIndex)
     end
 
-    local shouldShowIcon = state ~= "none"
-    element:SetShown(shouldShowIcon and not self.readyCheckInProgress and not self.summonInProgress and not self.resurrectionInProgress and not self.phaseInProgress)
-    self._middleIconIsShown = shouldShowIcon
+    element:SetShown(state ~= "none" and not IsCovered(self))
 end
 
 local function ForceUpdate(element)

@@ -5,6 +5,7 @@ local function Construct_SummonIcon(frame)
     local summonIcon = frame.RaisedElementParent.TextureParent:CreateTexture(nil, "ARTWORK")
 	summonIcon:SetSize(25, 25)
 	summonIcon:SetPoint('CENTER', frame, 'CENTER')
+	summonIcon.PostUpdate = GW.RefreshMiddleIcon
 
 	return summonIcon
 end
