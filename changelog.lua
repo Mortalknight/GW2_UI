@@ -22,6 +22,7 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.change, [=[Character page (Forever, Retail and Mists): the item level has a name, the best possible one from your bags only shows if it is higher]=]},
     {GW.Enum.ChangelogType.change, [=[Talents (all but Retail and Mists): passive talents are real hexagons at every window size, started talents have a green border and the lines are calmer]=]},
     {GW.Enum.ChangelogType.change, [=[Boss times (Forever): moved from the currency to the statistics tab]=]},
+    {GW.Enum.ChangelogType.feature, [=[Tooltips: an option shows who cast a buff or debuff, always or while a modifier key is held]=]},
 })
 
 addChange("13.3.1", {

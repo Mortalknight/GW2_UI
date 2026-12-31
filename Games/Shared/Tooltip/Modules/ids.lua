@@ -83,32 +83,32 @@ local function HookMethod(object, name, func)
     end
 end
 
--- the secure aura tooltips take no lines from addons, blizzard shows their ids through this cvar;
+-- the secure aura tooltips take no lines from addons, blizzard shows the ids and casters through these cvars;
 -- the settings panel calls it too
--- every modifier key press lands here, the cvar is only written when its value changes; with the ids off the
+-- every modifier key press lands here, a cvar is only written when its value changes; with the setting off the
 -- cvar belongs to the player and other addons again, only a 1 of ours is taken back once
-local cvarSetByUs = false
-function GW.UpdateAuraTooltipIDCVar()
+local auraCVars = {tooltipShowAuraSpellIDs = "idModifier", tooltipShowAuraCasterNames = "auraCasterModifier"}
+local cvarSetByUs = {}
+function GW.UpdateAuraTooltipCVars()
     if not GW.isModern then return end
-    local value
-    if GW.settings.tooltip.idModifier == "NONE" then
-        if not cvarSetByUs then return end
-        value = "0"
-    else
-        value = Tooltip.IsModifierDown() and "1" or "0"
-    end
-    cvarSetByUs = value == "1"
-    if C_CVar.GetCVar("tooltipShowAuraSpellIDs") ~= value then
-        C_CVar.SetCVar("tooltipShowAuraSpellIDs", value)
+    for cvar, setting in pairs(auraCVars) do
+        local key = GW.settings.tooltip[setting]
+        if key ~= "NONE" or cvarSetByUs[cvar] then
+            local value = Tooltip.IsModifierDown(key) and "1" or "0"
+            cvarSetByUs[cvar] = value == "1"
+            if C_CVar.GetCVar(cvar) ~= value then
+                C_CVar.SetCVar(cvar, value)
+            end
+        end
     end
 end
 
 GW.RegisterTooltipModule({
     onLoad = function()
-        GW.UpdateAuraTooltipIDCVar()
+        GW.UpdateAuraTooltipCVars()
         local watcher = CreateFrame("Frame")
         watcher:RegisterEvent("MODIFIER_STATE_CHANGED")
-        watcher:SetScript("OnEvent", GW.UpdateAuraTooltipIDCVar)
+        watcher:SetScript("OnEvent", GW.UpdateAuraTooltipCVars)
 
         Tooltip.OnTooltipData("Spell", AddSpellID)
         Tooltip.OnTooltipData("Macro", AddSpellID)

@@ -32,12 +32,8 @@ local function LoadTooltipPanel()
         checkbox = true,
         dependence = {["tooltip.enabled"] = true, ["tooltip.hideInCombat.enabled"] = true}
     })
-    p:AddOptionDropdown(L["Modifier for IDs"], nil, { getterSetter = "tooltip.idModifier", callback = function()
-        -- keeps the tooltipShowAuraSpellIDs CVar (secure aura tooltips) in sync
-        if GW.UpdateAuraTooltipIDCVar then
-            GW.UpdateAuraTooltipIDCVar()
-        end
-    end, optionsList = {"NONE", "ALWAYS", "SHIFT", "CTRL", "ALT"}, dependence = {["tooltip.enabled"] = true}, optionNames = {NONE, ALWAYS, SHIFT_KEY, CTRL_KEY, ALT_KEY}})
+    p:AddOptionDropdown(L["Modifier for IDs"], nil, { getterSetter = "tooltip.idModifier", callback = GW.UpdateAuraTooltipCVars, optionsList = {"NONE", "ALWAYS", "SHIFT", "CTRL", "ALT"}, dependence = {["tooltip.enabled"] = true}, optionNames = {NONE, ALWAYS, SHIFT_KEY, CTRL_KEY, ALT_KEY}})
+    p:AddOptionDropdown(L["Modifier for Aura Caster"], L["Shows in the tooltip of a buff or debuff who cast it."], { getterSetter = "tooltip.auraCasterModifier", callback = GW.UpdateAuraTooltipCVars, optionsList = {"NONE", "ALWAYS", "SHIFT", "CTRL", "ALT"}, dependence = {["tooltip.enabled"] = true}, optionNames = {NONE, ALWAYS, SHIFT_KEY, CTRL_KEY, ALT_KEY}})
     p:AddOptionDropdown(L["Item Count"], L["Display how many of a certain item you have in your possession."], { getterSetter = "tooltip.item.count", optionsList = {"Bag", "Bank", "Stack"}, optionNames = {INVTYPE_BAG, BANK, L["Stack Size"]}, dependence = {["tooltip.enabled"] = true}, checkbox = true})
     p:AddOption(L["Include Reagents"], nil, {getterSetter = "tooltip.item.countIncludeReagents", dependence = {["tooltip.enabled"] = true}, hidden = not GW.Retail})
     p:AddOption(L["Include Warband"], nil, {getterSetter = "tooltip.item.countIncludeWarband", dependence = {["tooltip.enabled"] = true}, hidden = not GW.Retail})

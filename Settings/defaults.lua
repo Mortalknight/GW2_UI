@@ -399,6 +399,7 @@ GW.globalDefault = {
                 premadeGroupInfo = true,
             },
             idModifier = "NONE",
+            auraCasterModifier = "NONE",
         },
 
         chat = {

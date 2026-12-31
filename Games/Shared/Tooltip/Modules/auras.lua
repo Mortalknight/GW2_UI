@@ -1,8 +1,9 @@
 ---@class GW2
 local GW = select(2, ...)
+local L = GW.L
 local Tooltip = GW.Tooltip
 
--- where a mount comes from, and with the id modifier the spell id and who cast the aura
+-- where a mount comes from, and with their modifiers the spell id and who cast the aura
 local function AddAuraInfo(tooltip, aura)
     local mountSource = Tooltip.GetMountSource(aura.spellId)
     if mountSource then
@@ -10,17 +11,20 @@ local function AddAuraInfo(tooltip, aura)
         tooltip:AddLine(mountSource, 1, 1, 1)
     end
 
-    if Tooltip.IsModifierDown() and GW.NotSecretValue(aura.spellId) then
-        if mountSource then
+    -- the modern clients show both through their cvars
+    if not GW.isModern then
+        local showID = Tooltip.IsModifierDown()
+        local caster = Tooltip.IsModifierDown(GW.settings.tooltip.auraCasterModifier) and aura.sourceUnit
+        if mountSource and (showID or caster) then
             tooltip:AddLine(" ")
         end
-        local caster = GW.NotSecretValue(aura.sourceUnit) and aura.sourceUnit
+        if showID then
+            tooltip:AddLine(Tooltip.FormatID(aura.spellId))
+        end
         if caster then
             local _, class = UnitClass(caster)
             local color = GW.GWGetClassColor(class, GW.settings.tooltip.unit.classColor)
-            tooltip:AddDoubleLine(Tooltip.FormatID(aura.spellId), color:WrapTextInColorCode(GW.GetUnitDisplayName(caster) or UNKNOWN))
-        else
-            tooltip:AddLine(Tooltip.FormatID(aura.spellId))
+            tooltip:AddLine(L["Cast by %s"]:format(color:WrapTextInColorCode(GW.GetUnitDisplayName(caster) or UNKNOWN)))
         end
     end
     tooltip:Show()
