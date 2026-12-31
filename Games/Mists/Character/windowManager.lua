@@ -111,6 +111,18 @@ local windowsList = {
         OnClick = [=[
             self:GetFrameRef("GwCharacterWindow"):SetAttribute("windowpanelopen", "professions")
         ]=]
+    },
+    {
+        OnLoad = "LoadBossTimes",
+        FrameName = "GwBossTimesFrame",
+        window = "character",
+        RefName = "GwBossTimesFrame",
+        TabIcon = "tabicon_statistics",
+        HeaderIcon = "Interface/AddOns/GW2_UI/textures/character/statistics-window-icon.png",
+        HeaderText = GW.L["Boss Times"],
+        OnClick = [=[
+            self:GetFrameRef("GwCharacterWindow"):SetAttribute("windowpanelopen", "bosstimes")
+        ]=]
     }
 }
 
@@ -145,8 +157,14 @@ local charSecure_OnAttributeChanged = GW.BuildCharacterWindowAttributeChangedHan
         "GwGlyphsFrame",
         "GwCurrencyFrame",
         "GwProfessionsFrame",
+        "GwBossTimesFrame",
     },
     states = {
+        {
+            value = "bosstimes",
+            toggleRef = "GwBossTimesFrame",
+            showRefs = {"GwBossTimesFrame"},
+        },
         {
             value = "talents",
             toggleRef = "GwTalentsFrame",

@@ -1182,6 +1182,7 @@ L["%s under the timer"] = true
 L["%s over the timer"] = true
 L["Delete the boss times of %s?"] = true
 L["Bars compared to the own best time"] = true
+L["Boss fights only"] = true
 L["  /gw2 test bosstimes -> Add two test Mythic+ dungeons to the boss times"] = true
 L["No Mythic+ dungeons this season."] = true
 L["Design Texts"] = true

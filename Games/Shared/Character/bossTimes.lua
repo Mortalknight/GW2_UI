@@ -2,7 +2,7 @@
 local GW = select(2, ...)
 local L = GW.L
 
--- boss times page in the currency tab, filled from GW.private.encounterTimes (Objectives/encounterTimes.lua):
+-- boss times page of the character window (own tab, Forever: statistics tab), filled from GW.private.encounterTimes (Objectives/encounterTimes.lua):
 local Colors = GW.Colors.SkinColors
 local WHITE = "Interface/Buttons/WHITE8x8"
 local LIST_WIDTH = 196
@@ -10,6 +10,27 @@ local CARD_HEIGHT, KIND_HEIGHT, ROW_HEIGHT = 48, 22, 32
 local BAR_WIDTH = 56
 local BEST_MARK = 0.6
 local DELVE_ART = {card = "Interface/AddOns/GW2_UI/textures/questview/backgrounds/TWW/ringing_deeps.jpg"}
+-- loading screen per instance map, for the clients without a dungeon journal
+local LOADING_SCREENS = {
+    [33] = 131869, [34] = 131870, [36] = 131833, [43] = 131882, [47] = 131865, [48] = 131823, [70] = 131876,
+    [90] = 131841, [109] = 131872, [129] = 131864, [189] = 131852, [209] = 131885, [229] = 131825, [230] = 131824,
+    [249] = 131863, [269] = 131830, [289] = 131868, [309] = 131886, [329] = 131871, [349] = 131850, [389] = 131862,
+    [409] = 131851, [429] = 131835, [469] = 131827, [509] = 131818, [531] = 131819, [532] = 131849, [533] = 131854,
+    [534] = 131830, [540] = 131844, [542] = 131844, [543] = 131844, [544] = 131846, [545] = 131832, [546] = 131832,
+    [547] = 131832, [548] = 131832, [550] = 131875, [552] = 131875, [553] = 131875, [554] = 131875, [555] = 131821,
+    [556] = 131821, [557] = 131821, [558] = 131821, [560] = 131830, [564] = 131826, [565] = 131842, [568] = 131884,
+    [574] = 131880, [575] = 131881, [576] = 131856, [578] = 131857, [580] = 131873, [585] = 131874, [595] = 131859,
+    [599] = 131877, [600] = 131836, [601] = 131822, [602] = 131878, [603] = 131879, [604] = 236061, [608] = 236058,
+    [615] = 236057, [616] = 236062, [619] = 236056, [624] = 236065, [631] = 318964, [632] = 317257, [649] = 310729,
+    [650] = 311102, [658] = 335909, [668] = 336388, [724] = 365622, [2720] = 131839, [2784] = 6213069,
+    [2789] = 6213071, [2791] = 6213070, [2804] = 6650900, [2806] = 131848, [2807] = 131866, [2817] = 131848,
+    [2832] = 6730949, [2853] = 131839, [2856] = 6422642, [2875] = 6514589, [2921] = 131854,
+}
+local WIDE_LOADING_SCREENS = {
+    [2959] = 7963775, [2970] = 7963741, [2974] = 7963784, [2981] = 7963778, [2994] = 7963734, [2998] = 7963777,
+    [2999] = 7963782, [3001] = 7963783, [3039] = 7963780, [3049] = 7963778, [3052] = 7963774, [3065] = 7963781,
+    [3109] = 7963776,
+}
 local DETAIL_WIDTH = 346
 local BANNER_HEIGHT = 86
 local ART_RIGHT, ART_BOTTOM = 174 / 256, 96 / 128
@@ -69,6 +90,12 @@ local function GetInstanceArt(instanceMapID)
             end
         end
     end
+    if not instanceArt[instanceMapID] then
+        local screen, wideScreen = LOADING_SCREENS[instanceMapID], WIDE_LOADING_SCREENS[instanceMapID]
+        if screen or wideScreen then
+            instanceArt[instanceMapID] = {card = screen or wideScreen, aspect = screen and 4 / 3 or 16 / 9}
+        end
+    end
     return instanceArt[instanceMapID]
 end
 
@@ -113,13 +140,14 @@ local function CreateEntry(key, kind, value, store)
     end
     sort(entry.bosses, SortBosses)
 
-    -- raids and dungeons have no run time, their fights add up instead
+    -- raids and dungeons have no run time, their fights add up instead; the splits of an unfinished key all count from its start
     entry.summary = type(store.total) == "table" and store.total or nil
     if not entry.summary and #entry.bosses > 0 then
-        local summary = {best = 0, last = 0, kills = 0}
+        local summary = {best = 0, last = 0, kills = 0, note = kind == "mplus" and INCOMPLETE or L["Boss fights only"]}
+        local add = kind == "mplus" and math.max or function(a, b) return a + b end
         for _, boss in ipairs(entry.bosses) do
-            summary.best = summary.best + boss.data.best
-            summary.last = summary.last + (boss.data.last or boss.data.best)
+            summary.best = add(summary.best, boss.data.best)
+            summary.last = add(summary.last, boss.data.last or boss.data.best)
             summary.kills = math.max(summary.kills, boss.data.kills or 0)
             summary.lastDate = math.max(summary.lastDate or 0, boss.data.lastDate or 0)
         end
@@ -176,11 +204,11 @@ local function GetSelectedEntry(instance)
     return instance.entries[1]
 end
 
--- the middle of the art in the shape of the frame; other art than the journal's is taken as 2:1
+-- the middle of the art in the shape of the frame; art without an aspect is taken as 2:1
 local function SetArt(texture, art, width, height)
     texture:SetTexture(art and art.card or nil)
     if not art then return end
-    local right, bottom, aspect = 1, 1, 2
+    local right, bottom, aspect = 1, 1, art.aspect or 2
     if art.journal then
         right, bottom, aspect = ART_RIGHT, ART_BOTTOM, 174 / 96
     end
@@ -303,8 +331,9 @@ end
 
 local function UpdateTiles(instance, entry)
     local detail, summary = page.detail, entry.summary
-    local bestSub = summary.bestDate and Colors.SubText:WrapTextInColorCode(FormatDate(summary.bestDate))
-    if instance.timeLimit and instance.timeLimit > 0 then
+    local bestSub = summary.note or summary.bestDate and FormatDate(summary.bestDate)
+    bestSub = bestSub and Colors.SubText:WrapTextInColorCode(bestSub)
+    if not summary.note and instance.timeLimit and instance.timeLimit > 0 then
         local left = instance.timeLimit - summary.best
         local color = left >= 0 and Colors.Positive or Colors.Negative
         bestSub = color:WrapTextInColorCode((left >= 0 and L["%s under the timer"] or L["%s over the timer"]):format(GW.FormatEncounterTime(math.abs(left))))
@@ -449,7 +478,7 @@ local function UpdateDetail(instance)
 end
 
 function GW.UpdateBossTimesPage()
-    if not (page and page:IsShown()) then return end
+    if not (page and page:IsVisible()) then return end
     page.searchText = strtrim(page.search:GetText()):lower()
     local instances = BuildInstances(page.searchText, page.filter)
 
@@ -701,4 +730,23 @@ function GW.CreateBossTimesPage(parent)
 
     page:SetScript("OnShow", GW.UpdateBossTimesPage)
     return page
+end
+
+function GW.LoadBossTimes(tabContainer)
+    local window = CreateFrame("Frame", nil, tabContainer)
+    window:SetSize(608, 621)
+    window:SetPoint("TOPLEFT", 245, -5)
+    local background = window:CreateTexture(nil, "ARTWORK")
+    background:SetTexture("Interface/AddOns/GW2_UI/textures/character/paperdollbg.png")
+    background:SetAllPoints()
+    GW.CreateBossTimesPage(window):Show()
+
+    local menu = CreateFrame("Frame", nil, tabContainer, "GwCharacterPanelMenuTemplate")
+    local item = CreateFrame("Button", nil, menu, "GwCharacterPanelMenuButtonTemplate")
+    item:SetText(L["Boss Times"])
+    item:GetFontString():GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Header)
+    item:ClearAllPoints()
+    item:SetPoint("TOPLEFT", menu, "TOPLEFT")
+    GW.CharacterMenuButton_OnLoad(item)
+    item.activeTexture:Show()
 end
