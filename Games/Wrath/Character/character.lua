@@ -190,7 +190,7 @@ local function LoadPaperDoll(tabContainer)
     -- setup gearscore
     HeroPanel.UpdateItemLevel()
 
-    local skillsFrame = GW.LoadPDSkills(tabContainer, heroPanelMenu)
+    local skillsFrame = GW.LoadSkillsPanel(tabContainer, heroPanelMenu)
     local titleFrame = GW.LoadPDTitles(tabContainer, heroPanelMenu)
     local gearSetsFrame = GW.LoadGearSets(tabContainer, heroPanelMenu)
     heroPanelMenu:SetupBackButton(dressingRoomPet.backButton, CHARACTER .. ": " .. PET)

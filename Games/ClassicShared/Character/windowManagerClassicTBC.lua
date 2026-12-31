@@ -134,7 +134,7 @@ local charSecure_OnAttributeChanged = GW.BuildCharacterWindowAttributeChangedHan
         {
             value = "paperdollskills",
             toggleRef = "GwPaperSkills",
-            showRefs = {"GwPaperDoll", "GwPaperSkills", "GwDressingRoom"},
+            showRefs = {"GwPaperDoll", "GwPaperSkills"},
         },
         {
             value = "paperdollhonor",

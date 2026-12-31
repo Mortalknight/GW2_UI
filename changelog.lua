@@ -21,6 +21,7 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.change, [=[Character page (Forever and Retail): a missing enchant shows as a small icon and only at max level]=]},
     {GW.Enum.ChangelogType.change, [=[Character page (Forever, Retail and Mists): the item level has a name, the best possible one from your bags only shows if it is higher]=]},
     {GW.Enum.ChangelogType.change, [=[Talents (all but Retail and Mists): passive talents are real hexagons at every window size, started talents have a green border and the lines are calmer]=]},
+    {GW.Enum.ChangelogType.change, [=[Skills (all but Retail and Mists): the value stands above a slim bar and is easier to read, maxed skills are gold; the Classic clients get the page with the description on the right]=]},
     {GW.Enum.ChangelogType.change, [=[Boss times (Forever): moved from the currency to the statistics tab]=]},
     {GW.Enum.ChangelogType.feature, [=[Tooltips: an option shows who cast a buff or debuff, always or while a modifier key is held]=]},
     {GW.Enum.ChangelogType.bug, [=[Group and raid frames (all but Retail): the icons for a summon and another phase show, on Forever also those for PvP objectives like a flag carrier]=]},

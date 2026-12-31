@@ -207,7 +207,7 @@ local function LoadPaperDoll(tabContainer)
     PaperDollUpdatePetStats(dressingRoomPet)
 
     local titelFrame = GW.LoadPDTitles(tabContainer, heroPanelMenu)
-    local skillsFrame = GW.LoadPDSkills(tabContainer, heroPanelMenu)
+    local skillsFrame = GW.LoadSkillsPanel(tabContainer, heroPanelMenu)
     LoadPVPTab(honorFrame)
     heroPanelMenu:SetupBackButton(honorFrame.backButton, CHARACTER .. ": " .. HONOR)
     heroPanelMenu:SetupBackButton(dressingRoomPet.backButton, CHARACTER .. ": " .. PET)

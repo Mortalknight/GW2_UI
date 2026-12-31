@@ -7,6 +7,38 @@ local SAME_LEVEL_OFFSET, BOSS_LEVEL_OFFSET = 0, 3
 local HIDDEN_SKILL_LINE_CATEGORIES = {[7] = true}
 local skillsPanel
 
+-- the classic clients have the old global functions, there a skill has no ids
+local Skills = GW.Forever and C_SkillInfo or {
+    GetNumSkillLines = GetNumSkillLines,
+    GetSelectedSkill = GetSelectedSkill,
+    SetSelectedSkill = SetSelectedSkill,
+    ExpandSkillHeader = ExpandSkillHeader,
+    CollapseSkillHeader = CollapseSkillHeader,
+    -- by name, the index moves when a header is collapsed while the popup is open
+    AbandonSkill = function(name)
+        for index = 1, GetNumSkillLines() do
+            if GetSkillLineInfo(index) == name then
+                AbandonSkill(index)
+                return
+            end
+        end
+    end,
+    GetSkillLineInfo = function(index)
+        local name, isHeader, isExpanded, rank, tempPoints, modifier, maxRank, isAbandonable, _, _, _, _, description = GetSkillLineInfo(index)
+        return {
+            name = name,
+            isHeader = isHeader,
+            isCollapsed = not isExpanded,
+            rank = rank + tempPoints,
+            modifier = modifier,
+            maxRank = maxRank,
+            isAbandonable = isAbandonable,
+            description = description,
+            parentSkillLineID = 0,
+        }
+    end,
+}
+
 local WEAPON_SKILL_LINES = {
     [43] = false, [44] = false, [54] = false, [55] = false, [136] = false, [160] = false, [172] = false,
     [173] = false, [229] = false, [162] = false, [3014] = false,
@@ -51,7 +83,7 @@ local function FormatPercent(value)
 end
 
 local function GetSkillInfo(index)
-    local info = C_SkillInfo.GetSkillLineInfo(index)
+    local info = Skills.GetSkillLineInfo(index)
     if info and info.skillID == DEFENSE_SKILL_ID then
         local modifier = select(2, UnitDefenseSkill("player"))
         if GW.NotSecretValue(modifier) then
@@ -69,15 +101,24 @@ local function ShouldShowSkillLine(info)
 end
 
 local function SetBarValues(bar, info)
-    local maxRank = math.max(info.maxRank, 1)
-    bar:SetMinMaxValues(0, maxRank)
+    local isMaxed = info.rank >= info.maxRank
+    bar:SetShown(info.maxRank > 1) -- a skill with one rank is just known
+    bar:SetMinMaxValues(0, math.max(info.maxRank, 1))
     bar:SetValue(info.rank)
-    if info.modifier == 0 then
-        bar.text:SetText(info.rank .. " / " .. info.maxRank)
-    else
-        local color = info.modifier > 0 and GREEN_FONT_COLOR_CODE .. "+" or RED_FONT_COLOR_CODE
-        bar.text:SetText(info.rank .. " (" .. color .. info.modifier .. FONT_COLOR_CODE_CLOSE .. ") / " .. info.maxRank)
+    bar:SetStatusBarColor((isMaxed and GW.Colors.SkinColors.TalentGold or GW.Colors.Accent):GetRGB())
+    bar.text:SetTextColor((isMaxed and GW.Colors.SkinColors.TalentGold or GW.Colors.FallbackWhite):GetRGB())
+
+    local modifier = ""
+    if info.modifier ~= 0 then
+        modifier = " (" .. (info.modifier > 0 and GREEN_FONT_COLOR_CODE .. "+" or RED_FONT_COLOR_CODE) .. info.modifier .. FONT_COLOR_CODE_CLOSE .. ")"
     end
+    local maxRank = " / " .. info.maxRank
+    bar.text:SetText(info.rank .. modifier .. (isMaxed and maxRank or GW.Colors.SkinColors.SubText:WrapTextInColorCode(maxRank)))
+end
+
+local function SetupBar(bar)
+    bar.text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal, "SHADOW")
+    bar.track:SetVertexColor(GW.Colors.SkinColors.StatusBarTrack:GetRGBA())
 end
 
 ---------- details ----------
@@ -174,7 +215,7 @@ local function AddWeaponSkillRows(details, info)
 end
 
 local function GetSelectedSkillInfo()
-    local index = C_SkillInfo.GetSelectedSkill()
+    local index = Skills.GetSelectedSkill()
     if not index or index <= 0 then return end
     local info = GetSkillInfo(index)
     if info and not info.isHeader then
@@ -182,9 +223,16 @@ local function GetSelectedSkillInfo()
     end
 end
 
+local function Unlearn_OnClick()
+    local info = GetSelectedSkillInfo()
+    if not info then return end
+    GW.ShowPopup({text = UNLEARN_SKILL:format(info.name), OnAccept = function() Skills.AbandonSkill(info.skillID or info.name) end})
+end
+
 local function RefreshDetails(details)
     ResetSections(details)
     local info = GetSelectedSkillInfo()
+    details.Unlearn:SetShown(info ~= nil and info.isAbandonable)
     if not info then
         details.Title:SetText("")
         details.Description:SetText("")
@@ -194,7 +242,6 @@ local function RefreshDetails(details)
     end
 
     details.Empty:Hide()
-    details.RankBar:Show()
     details.Title:SetText(info.name)
     SetBarValues(details.RankBar, info)
     details.Description:SetText(info.description or "")
@@ -207,27 +254,16 @@ end
 
 ---------- list ----------
 
-local function abandon_OnClick(self)
-    local entry = self:GetParent()
-    GW.ShowPopup({text = UNLEARN_SKILL:format(entry.info.name), OnAccept = function() C_SkillInfo.AbandonSkill(entry.info.skillID) end})
-end
-
-local function abandon_OnEnter(self)
-    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip:SetText(UNLEARN_SKILL_TOOLTIP, 1, 1, 1)
-    GameTooltip:Show()
-end
-
 local function header_OnClick(self)
     if self.info.isCollapsed then
-        C_SkillInfo.ExpandSkillHeader(self.skillIndex)
+        Skills.ExpandSkillHeader(self.skillIndex)
     else
-        C_SkillInfo.CollapseSkillHeader(self.skillIndex)
+        Skills.CollapseSkillHeader(self.skillIndex)
     end
 end
 
 local function entry_OnClick(self)
-    C_SkillInfo.SetSelectedSkill(self.skillIndex)
+    Skills.SetSelectedSkill(self.skillIndex)
     GW.UpdateSkillsPanel(skillsPanel)
 end
 
@@ -246,14 +282,8 @@ end
 local function InitEntry(button, elementData)
     if not button.gwSkinned then
         button.Name:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Normal)
-        button.Bar.text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "OUTLINE")
-        button.Bar.text:SetTextColor(GW.Colors.FallbackWhite:GetRGB())
-        button.Bar:SetStatusBarColor(240 / 255, 240 / 255, 155 / 255)
-        GW.AddStatusBarFrame(button.Bar)
+        SetupBar(button.Bar)
         button:SetScript("OnClick", entry_OnClick)
-        button.abandon:SetScript("OnClick", abandon_OnClick)
-        button.abandon:SetScript("OnEnter", abandon_OnEnter)
-        button.abandon:SetScript("OnLeave", GameTooltip_Hide)
         GW.AddListItemChildHoverTexture(button)
         button.gwSkinned = true
     end
@@ -262,16 +292,15 @@ local function InitEntry(button, elementData)
     button.Name:SetText(elementData.name)
     SetBarValues(button.Bar, elementData)
     button.zebra:SetVertexColor(1, 1, 1, elementData.zebra and 1 or 0)
-    button.selected:SetShown(C_SkillInfo.GetSelectedSkill() == elementData.skillIndex)
-    button.abandon:SetShown(elementData.isAbandonable)
+    button.selected:SetShown(Skills.GetSelectedSkill() == elementData.skillIndex)
 end
 
 local function SelectFirstSkillIfNoneSelected()
     if GetSelectedSkillInfo() then return end
-    for index = 1, C_SkillInfo.GetNumSkillLines() do
+    for index = 1, Skills.GetNumSkillLines() do
         local info = GetSkillInfo(index)
         if info and info.parentSkillLineID == 0 and not info.isHeader and ShouldShowSkillLine(info) then
-            C_SkillInfo.SetSelectedSkill(index)
+            Skills.SetSelectedSkill(index)
             return
         end
     end
@@ -282,7 +311,7 @@ function GW.UpdateSkillsPanel(panel)
 
     local dataProvider = CreateDataProvider()
     local zebra = false
-    for index = 1, C_SkillInfo.GetNumSkillLines() do
+    for index = 1, Skills.GetNumSkillLines() do
         local info = GetSkillInfo(index)
         if info and info.parentSkillLineID == 0 and ShouldShowSkillLine(info) then
             info.skillIndex = index
@@ -331,17 +360,15 @@ function GW.LoadSkillsPanel(tabContainer, fmMenu)
     details.Description:SetPoint("TOP", details.RankBar, "BOTTOM", 0, -14)
     details.Description:SetPoint("LEFT", details, "LEFT", 10, 0)
     details.Description:SetPoint("RIGHT", details, "RIGHT", -10, 0)
-    details.RankBar:SetStatusBarColor(240 / 255, 240 / 255, 155 / 255)
-    GW.AddStatusBarFrame(details.RankBar)
+    SetupBar(details.RankBar)
     details.Title:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Header)
     details.Title:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    details.RankBar.text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "OUTLINE")
-    details.RankBar.text:SetTextColor(GW.Colors.FallbackWhite:GetRGB())
     details.Description:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
     details.Description:SetTextColor(1, 1, 1)
     details.Empty:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Normal)
     details.Empty:SetTextColor(0.6, 0.6, 0.6)
     details.Empty:SetText(SKILL_DETAIL_SELECT_PROMPT)
+    details.Unlearn:SetScript("OnClick", Unlearn_OnClick)
 
     panel:RegisterEvent("SKILL_LINES_CHANGED")
     panel:RegisterUnitEvent("UNIT_LEVEL", "player")

@@ -366,7 +366,7 @@ local function LoadPaperDoll(tabContainer)
     PaperDollUpdateStats()
     PaperDollUpdatePetStats()
 
-    local skillsFrame = GW.LoadPDSkills(tabContainer, heroPanelMenu)
+    local skillsFrame = GW.LoadSkillsPanel(tabContainer, heroPanelMenu)
     local engravingFrame = GW.LoadEngravingFrame(tabContainer, heroPanelMenu)
     LoadHonorTab(honorFrame)
     heroPanelMenu:SetupBackButton(honorFrame.backButton, CHARACTER .. ": " .. HONOR)

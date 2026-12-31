@@ -24,6 +24,22 @@
         </Layers>
     </Button>
 
+    <StatusBar name="GwSkillsRankBarTemplate" virtual="true">
+        <BarTexture file="Interface\AddOns\GW2_UI\textures\uistuff\gwstatusbar.png"/>
+        <Layers>
+            <Layer level="BACKGROUND">
+                <Texture parentKey="track" file="Interface\AddOns\GW2_UI\textures\uistuff\gwstatusbar.png" setAllPoints="true"/>
+            </Layer>
+            <Layer level="OVERLAY">
+                <FontString parentKey="text" justifyH="RIGHT">
+                    <Anchors>
+                        <Anchor point="BOTTOMRIGHT" relativePoint="TOPRIGHT" x="0" y="3"/>
+                    </Anchors>
+                </FontString>
+            </Layer>
+        </Layers>
+    </StatusBar>
+
     <Button name="GwSkillsEntryTemplate" virtual="true">
         <Size x="330" y="44"/>
         <Layers>
@@ -41,26 +57,12 @@
             </Layer>
         </Layers>
         <Frames>
-            <StatusBar parentKey="Bar" minValue="0" maxValue="1" defaultValue="0">
-                <Size x="140" y="16"/>
+            <StatusBar parentKey="Bar" inherits="GwSkillsRankBarTemplate">
+                <Size x="140" y="6"/>
                 <Anchors>
-                    <Anchor point="RIGHT" x="-8" y="0"/>
+                    <Anchor point="RIGHT" x="-18" y="-8"/>
                 </Anchors>
-                <BarTexture file="Interface\AddOns\GW2_UI\textures\uistuff\gwstatusbar.png"/>
-                <Layers>
-                    <Layer level="OVERLAY">
-                        <FontString parentKey="text" justifyH="CENTER" setAllPoints="true"/>
-                    </Layer>
-                </Layers>
             </StatusBar>
-            <Button parentKey="abandon" hidden="true">
-                <Size x="18" y="18"/>
-                <Anchors>
-                    <Anchor point="RIGHT" relativeKey="$parent.Bar" relativePoint="LEFT" x="-10" y="0"/>
-                </Anchors>
-                <NormalTexture file="Interface\AddOns\GW2_UI\textures\uistuff\window-close-button-normal.png"/>
-                <HighlightTexture file="Interface\AddOns\GW2_UI\textures\uistuff\window-close-button-hover.png"/>
-            </Button>
         </Frames>
     </Button>
 
@@ -118,18 +120,17 @@
                     </Layer>
                 </Layers>
                 <Frames>
-                    <StatusBar parentKey="RankBar" minValue="0" maxValue="1" defaultValue="0">
-                        <Size x="200" y="18"/>
+                    <StatusBar parentKey="RankBar" inherits="GwSkillsRankBarTemplate">
+                        <Size x="215" y="6"/>
                         <Anchors>
-                            <Anchor point="TOP" relativeKey="$parent.Title" relativePoint="BOTTOM" x="0" y="-8"/>
+                            <Anchor point="TOP" relativeKey="$parent.Title" relativePoint="BOTTOM" x="0" y="-14"/>
                         </Anchors>
-                        <BarTexture file="Interface\AddOns\GW2_UI\textures\uistuff\gwstatusbar.png"/>
-                        <Layers>
-                            <Layer level="OVERLAY">
-                                <FontString parentKey="text" justifyH="CENTER" setAllPoints="true"/>
-                            </Layer>
-                        </Layers>
                     </StatusBar>
+                    <Button parentKey="Unlearn" inherits="GwStandardButton" text="UNLEARN" hidden="true">
+                        <Anchors>
+                            <Anchor point="BOTTOMRIGHT" x="-10" y="10"/>
+                        </Anchors>
+                    </Button>
                     <Frame parentKey="Rows">
                         <Size x="215" y="1"/>
                         <Anchors>
