@@ -95,12 +95,6 @@ function GW.SkinWhoList()
         for _,c in pairs(r) do
             if c:GetObjectType() == "FontString" then
                 c:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-                -- the button sets its own font again when its state changes
-                local fontObject = c:GetFontObject()
-                if fontObject then
-                    frame:SetNormalFontObject(fontObject)
-                    frame:SetHighlightFontObject(fontObject)
-                end
             end
         end
     end

@@ -441,7 +441,9 @@ local function FadeChatFrame(chatFrame, fadeIn)
         end
     end
     local partAlpha = fadeIn and 1 or 0
-    local backgroundAlpha = fadeIn and 1 or select(6, GetChatWindowInfo(chatFrame:GetID()))
+    -- all windows of the dock share the background of the first one
+    local owner = chatFrame.isDocked and ChatFrame1 or chatFrame
+    FadeTo(owner.Container, fadeIn and 1 or select(6, GetChatWindowInfo(owner:GetID())))
     local frameName = chatFrame:GetName()
 
     for _, v in pairs(CHAT_FRAME_TEXTURES) do
@@ -459,11 +461,6 @@ local function FadeChatFrame(chatFrame, fadeIn)
                 FadeTo(v, partAlpha)
             end
         end
-        if fadeIn or chatFrame.Container then
-            FadeTo(ChatFrame1.Container, backgroundAlpha)
-        end
-    elseif chatFrame.isDocked == nil then
-        FadeTo(chatFrame.Container, backgroundAlpha)
     end
     if not ChatFrameMenuButton.gwInChatControlsBar and (not fadeIn or chatFrame.isDocked == 1) then
         FadeTo(ChatFrameMenuButton, partAlpha)
@@ -509,15 +506,6 @@ local function handleChatFrameFadeOut(chatFrame, force)
     end
     chatFrame:SetFading(GW.settings.chat.fade)
     FadeChatFrame(chatFrame, false)
-
-    -- the backgrounds of the other tabs in the same dock go with it
-    local chatAlpha = select(6, GetChatWindowInfo(chatFrame:GetID()))
-    for i = 1, FCF_GetNumActiveChatFrames() do
-        local other = _G["ChatFrame" .. i]
-        if other.hasContainer and other.isDocked == chatFrame.isDocked and chatFrame:GetID() ~= i then
-            UIFrameFadeOut(other.Container, 2, other.Container:GetAlpha(), chatAlpha)
-        end
-    end
 end
 
 
@@ -747,13 +735,9 @@ local function styleChatWindow(frame)
     if not tab.Left then tab.Left = _G[name .. "TabLeft"] or _G[name .. "Tab"].Left end
 
     hooksecurefunc(tab, "SetAlpha", function(t, alpha)
-        if t.gwDockHidden then
-            return
-        end
-        if alpha ~= 1 and (not t.isDocked or GeneralDockManager.selected:GetID() == t:GetID()) then
+        -- docked tabs fade with the dock, only floating ones fade on their own
+        if alpha ~= 1 and not t.gwDockHidden and (frame.isDocked or not GW.settings.chat.fade) then
             t:SetAlpha(1)
-        elseif alpha < 0.6 then
-            t:SetAlpha(0.6)
         end
     end)
 
@@ -1094,8 +1078,9 @@ local function LoadChat()
             ApplyChatFrameFading(frame)
             if not EnsureChatContainer(frame, isDocked) then
                 if frame.hasContainer then
-                    frame.Container:SetShown(frame:IsShown())
-                elseif frame.isDocked and frame:IsShown() and frame:GetID() > 1 then
+                    frame.Container:SetShown(frame:IsShown() and (frame == ChatFrame1 or not frame.isDocked))
+                end
+                if frame.isDocked and frame:IsShown() then
                     ChatFrame1.Container:Show()
                 end
             end
@@ -1137,8 +1122,9 @@ local function LoadChat()
         local _, _, _, _, _, _, _, _, isDocked = GetChatWindowInfo(frame:GetID())
 
         ApplyChatFrameFading(frame)
-        if not EnsureChatContainer(frame, isDocked) and frame.hasContainer then
+        if not EnsureChatContainer(frame, isDocked) and frame.hasContainer and not frame.isDocked then
             frame.Container:Show()
+            frame.Container:SetAlpha(1)
         end
         --Set Button and container position after drag for every container
         for _, frameName in ipairs(CHAT_FRAMES) do
@@ -1158,6 +1144,12 @@ local function LoadChat()
     if FCF_UpdateScrollbarAnchors then
         hooksecurefunc("FCF_UpdateScrollbarAnchors", AlignScrollBar)
     end
+    -- blizzard leaves the tab of a faded floating window half visible
+    hooksecurefunc("FCFTab_UpdateAlpha", function(chatFrame)
+        if GW.settings.chat.fade and not chatFrame.isDocked and not chatFrame.hasBeenFaded then
+            GetTab(chatFrame):SetAlpha(0)
+        end
+    end)
     hooksecurefunc("FCF_FadeOutChatFrame", handleChatFrameFadeOut)
     hooksecurefunc("FCF_FadeInChatFrame", handleChatFrameFadeIn)
 
@@ -1185,9 +1177,6 @@ local function LoadChat()
         ChatFrame3Tab:SetShown(showVoice)
         FloatingChatFrame_Update(self:GetID())
         FCF_DockUpdate()
-        if ChatFrame3.hasContainer then
-            ChatFrame3.Container:SetShown(showVoice)
-        end
     end)
 
     -- set custom textures for chat channel buttons (chats/voice, mute mic/sound)

@@ -35,6 +35,7 @@ end
 local function HandleSocialCard(card)
     if not card or card.gwSkinned then return end
     card.gwSkinned = true
+    if not card:IsObjectType("Button") then return end
 
     card:GwStripTextures()
     -- the hover kit used to come from HandleItemListScrollBoxHover, which now skips rows marked as skinned

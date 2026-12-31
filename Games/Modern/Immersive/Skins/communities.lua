@@ -201,12 +201,10 @@ end
 
 local function SkinColumnHeaders(columnDisplay)
     for header in columnDisplay.columnHeaders:EnumerateActive() do
-        GW.HandleScrollFrameHeaderButton(header)
-
         local text = header:GetFontString()
         text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+        GW.HandleScrollFrameHeaderButton(header)
         text:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-        header:GetHighlightTexture():SetColorTexture(1, 1, 1, 0.08)
     end
 end
 
@@ -253,6 +251,8 @@ local function SkinChat(chat)
 
     CommunitiesFrame.StreamDropdown:ClearAllPoints()
     CommunitiesFrame.StreamDropdown:SetPoint("BOTTOMLEFT", chat, "TOPLEFT", -DETAILS_OFFSET - 3, DETAILS_OFFSET + 2)
+    CommunitiesFrame.VoiceChatHeadset:ClearAllPoints()
+    CommunitiesFrame.VoiceChatHeadset:SetPoint("BOTTOMRIGHT", chat, "TOPRIGHT", DETAILS_OFFSET, DETAILS_OFFSET + 2)
 
     local addToChat = CommunitiesFrame.AddToChatButton
     GW.SkinArrowDropdown(addToChat)
@@ -873,6 +873,8 @@ local function SkinTicketEntry(scrollBox, entry, ticketInfo)
         entry:SetHighlightTexture(ROW_HOVER)
         entry:GetHighlightTexture():SetBlendMode("BLEND")
         entry.CopyLinkButton:GwSkinButton(false, true)
+        entry.RevokeButton:GwSkinButton(true)
+        entry.RevokeButton:SetSize(16, 16)
     end
     local index = scrollBox:FindElementDataIndex(ticketInfo)
     entry.Stripe:SetShown(index ~= nil and index % 2 == 1)

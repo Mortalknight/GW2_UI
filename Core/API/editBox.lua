@@ -105,6 +105,7 @@ local function CreateClearButton(box)
 end
 
 local function Update(box)
+    if box:IsSecureText() then return end
     local isEmpty = box:GetText() == ""
     box.Instructions:SetShown(isEmpty)
     if box.clearButton then

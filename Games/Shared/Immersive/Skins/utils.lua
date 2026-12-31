@@ -1188,6 +1188,20 @@ local function HandleScrollFrameHeaderButton(button, isLastButton)
             button.backdrop:SetFrameLevel(button:GetFrameLevel())
         end
 
+        local highlight = button:GetHighlightTexture()
+        if highlight then
+            highlight:SetColorTexture(1, 1, 1, 0.08)
+            highlight:SetAllPoints(button.backdrop)
+        end
+
+        -- the button sets its own font again when its state changes
+        local text = button:GetFontString()
+        local fontObject = text and text:GetFontObject()
+        if fontObject then
+            button:SetNormalFontObject(fontObject)
+            button:SetHighlightFontObject(fontObject)
+        end
+
         button.gwSkinned = true
     end
 

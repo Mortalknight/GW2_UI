@@ -25,6 +25,8 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.change, [=[Boss times: an own tab in the character window, now also on Classic Era and TBC; on Forever they are part of the statistics tab; every instance has its picture]=]},
     {GW.Enum.ChangelogType.feature, [=[Tooltips: an option shows who cast a buff or debuff, always or while a modifier key is held]=]},
     {GW.Enum.ChangelogType.bug, [=[Group and raid frames (all but Retail): the icons for a summon and another phase show, on Forever also those for PvP objectives like a flag carrier]=]},
+    {GW.Enum.ChangelogType.bug, [=[Chat: windows that were undocked or docked again fade out completely, together with their tab]=]},
+    {GW.Enum.ChangelogType.bug, [=[Guild and communities window (Forever and Retail): the voice chat button is back, inviting to a community no longer throws an error]=]},
 })
 
 addChange("13.3.1", {
