@@ -36,8 +36,6 @@ OnEnter and/or OnLeave handlers.
 local _, ns = ...
 local oUF = ns.oUF
 
--- gw2 modified: ns.IsSecretValue, the classic clients have no issecretvalue
-
 --[[ Override: PhaseIndicator:UpdateTooltip()
 Used to populate the tooltip when the widget is hovered.
 
@@ -83,7 +81,7 @@ local function Update(self, event, unit)
 	-- BUG: UnitPhaseReason returns wrong data for friendly NPCs in phased scenarios like WM or Chromie Time
 	-- https://github.com/Stanzilla/WoWUIBugs/issues/49
 	local phaseReason = UnitIsPlayer(unit) and UnitIsConnected(unit) and UnitPhaseReason(unit)
-	if(ns.IsSecretValue(phaseReason)) then
+	if(issecretvalue(phaseReason)) then
 		phaseReason = nil
 	end
 

@@ -41,25 +41,16 @@ local function Update(self, event)
 		element:PreUpdate()
 	end
 
-	-- GW2 modiefied
 	local inRange
 	local isEligible = UnitIsConnected(unit) and UnitPlayerOrPetInParty(unit)
 	if(isEligible) then
 		inRange = UnitInRange(unit)
-        if ns.isModern then
-			self:SetAlphaFromBoolean(inRange, element.insideAlpha, element.outsideAlpha)
-        else
-			if inRange then
-				self:SetAlpha(element.outsideAlpha)
-			else
-				self:SetAlpha(element.insideAlpha)
-			end
-        end
+		self:SetAlphaFromBoolean(inRange, element.insideAlpha, element.outsideAlpha)
 	else
 		self:SetAlpha(element.insideAlpha)
 	end
 
-	--[[ Callback: Range:PostUpdate(object, inRange, checkedRange, isConnected)
+	--[[ Callback: Range:PostUpdate(object, inRange, isEligible)
 	Called after the element has been updated.
 
 	* self       - the Range element
@@ -82,8 +73,7 @@ local function Path(self, ...)
 	return (self.Range.Override or Update) (self, ...)
 end
 
-
-local function Enable(self)
+local function Enable(self, unit)
 	local element = self.Range
 	if(element) then
 		element.__owner = self
@@ -91,6 +81,12 @@ local function Enable(self)
 		element.outsideAlpha = element.outsideAlpha or 0.55
 
 		self:RegisterEvent('UNIT_IN_RANGE_UPDATE', Path)
+		self:RegisterEvent('UNIT_CONNECTION', Path)
+
+		if(unit == 'party' or unit == 'raid') then
+			self:RegisterEvent('PARTY_MEMBER_ENABLE', Path)
+			self:RegisterEvent('PARTY_MEMBER_DISABLE', Path)
+		end
 
 		return true
 	end
@@ -102,6 +98,9 @@ local function Disable(self)
 		self:SetAlpha(element.insideAlpha)
 
 		self:UnregisterEvent('UNIT_IN_RANGE_UPDATE', Path)
+		self:UnregisterEvent('UNIT_CONNECTION', Path)
+		self:UnregisterEvent('PARTY_MEMBER_ENABLE', Path)
+		self:UnregisterEvent('PARTY_MEMBER_DISABLE', Path)
 	end
 end
 

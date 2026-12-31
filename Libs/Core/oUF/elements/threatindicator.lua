@@ -1,12 +1,12 @@
 --[[
 # Element: Threat Indicator
 
-Handles the visibility and updating of an indicator based on the unit's current threat level.
+Handles the visibility and updating of an indicator based on the unit's current threat level.  
+The element works by changing the texture's vertex color.
 
 ## Widget
 
 ThreatIndicator - A `Texture` used to display the current threat level.
-The element works by changing the texture's vertex color.
 
 ## Notes
 
@@ -72,15 +72,13 @@ local function Update(self, event, unit)
 		element:Hide()
 	end
 
-	--[[ Callback: ThreatIndicator:PostUpdate(unit, status, r, g, b)
+	--[[ Callback: ThreatIndicator:PostUpdate(unit, status, color)
 	Called after the element has been updated.
 
 	* self   - the ThreatIndicator element
 	* unit   - the unit for which the update has been triggered (string)
 	* status - the unit's threat status (see [UnitThreatSituation](https://warcraft.wiki.gg/wiki/API_UnitThreatSituation))
-	* r      - the red color component based on the unit's threat status (number?)[0-1]
-	* g      - the green color component based on the unit's threat status (number?)[0-1]
-	* b      - the blue color component based on the unit's threat status (number?)[0-1]
+	* color  - the used ColorMixin-based object (table?)
 	--]]
 	if(element.PostUpdate) then
 		return element:PostUpdate(unit, status, color)

@@ -4,7 +4,6 @@
 	<Script file="private.lua"/>
 	<Script file="ouf.lua"/>
 	<Script file="events.lua"/>
-	<Script file="combatevents.lua"/>
 	<Script file="factory.lua"/>
 	<Script file="blizzard.lua"/>
 	<Script file="units.lua"/>
@@ -12,10 +11,13 @@
 
 	<Script file="elements\auras.lua"/>
 	<Script file="elements\health.lua"/>
+	<Script file="elements\phaseindicator.lua"/>
 	<Script file="elements\power.lua"/>
+	<Script file="elements\pvpclassificationindicator.lua"/>
 	<Script file="elements\range.lua"/>
 	<Script file="elements\readycheckindicator.lua"/>
 	<Script file="elements\resurrectindicator.lua"/>
+	<Script file="elements\summonindicator.lua"/>
 	<Script file="elements\tags.lua"/>
 	<Script file="elements\threatindicator.lua"/>
 
