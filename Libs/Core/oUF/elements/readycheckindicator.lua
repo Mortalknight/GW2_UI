@@ -117,7 +117,7 @@ end
 local function Enable(self, unit)
 	local element = self.ReadyCheckIndicator
 	unit = unit and unit:match('(%a+)%d*$')
-	if(element and (unit == 'party' or unit == 'raid')) then
+	if(element and (unit == 'party' or unit == 'raid' or unit == 'maintank')) then -- gw2: maintank
 		element.__owner = self
 		element.ForceUpdate = ForceUpdate
 

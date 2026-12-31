@@ -6,7 +6,7 @@ local function Construct_ReadyCheck(frame)
 	readyCheckTexture:SetTexture("Interface/AddOns/GW2_UI/textures/party/readycheck.png")
 	readyCheckTexture:SetSize(25, 25)
 	readyCheckTexture:SetPoint('CENTER', frame, 'CENTER')
-	readyCheckTexture:Hide() -- tank and pet frames never turn the element on
+	readyCheckTexture:Hide() -- pet frames never turn the element on
 	readyCheckTexture.finishedTime = 1.5
 	readyCheckTexture.PostUpdate = GW.RefreshMiddleIcon
 	readyCheckTexture.PostUpdateFadeOut = GW.RefreshMiddleIcon
