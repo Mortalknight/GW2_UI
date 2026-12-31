@@ -259,6 +259,10 @@ local function DisableBlizzardFrames()
         for _, event in ipairs({ "PLAYER_ENTERING_WORLD", "UNIT_ENTERING_VEHICLE", "UNIT_ENTERED_VEHICLE", "UNIT_EXITING_VEHICLE", "UNIT_EXITED_VEHICLE" }) do
             PlayerFrame:RegisterEvent(event)
         end
+        -- blizzard plays the sound for turning pvp on in it
+        if GW.isModern then
+            PlayerFrame:RegisterEvent("PLAYER_PVP_FLAG_CHANGED")
+        end
         PlayerFrame:SetMovable(true)
         PlayerFrame:SetUserPlaced(true)
         PlayerFrame:SetDontSavePosition(true)

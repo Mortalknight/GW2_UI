@@ -43,12 +43,7 @@
 ## AddonCompartmentFuncOnLeave: GW2_ADDON_OnAddonCompartmentLeave
 ## AddonCompartmentFunc: GW2_ADDON_AddonCompartmentOnClickFunc
 
-Libs\Mainline\Load.xml [AllowLoadGameType standard]
-Libs\Wrath\Load.xml [AllowLoadGameType wrath]
-Libs\Classic\Load.xml [AllowLoadGameType vanilla]
-Libs\TBC\Load.xml [AllowLoadGameType tbc]
-Libs\Mists\Load.xml [AllowLoadGameType mists]
-Libs\Forever\Load.xml [AllowLoadGameType camelot][ExcludeLoadGameType standard, classic]
+Libs\Load.xml
 
 Core\Load.xml
 

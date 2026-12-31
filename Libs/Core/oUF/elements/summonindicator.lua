@@ -24,14 +24,12 @@ This element updates by changing the texture.
 
 local _, ns = ...
 local oUF = ns.oUF
-local GameVersion = oUF.Private.GameVersion
 
 -- sourced from Blizzard_APIDocumentationGenerated/IncomingSummonDocumentation.lua
 local SUMMON_STATUS_NONE = Enum.SummonStatus.None or 0
 local SUMMON_STATUS_PENDING = Enum.SummonStatus.Pending or 1
 local SUMMON_STATUS_ACCEPTED = Enum.SummonStatus.Accepted or 2
 local SUMMON_STATUS_DECLINED = Enum.SummonStatus.Declined or 3
-local SUMMON_ICON_PREFIX = (GameVersion.Retail or GameVersion.Forever) and 'RaidFrame-Icon-' or 'Raid-Icon-'
 
 -- gw2 modified
 local function Update(self, event, unit)
@@ -51,11 +49,11 @@ local function Update(self, event, unit)
 	local status = C_IncomingSummon.IncomingSummonStatus(unit)
 	if(status ~= SUMMON_STATUS_NONE) then
 		if(status == SUMMON_STATUS_PENDING) then
-			element:SetAtlas(SUMMON_ICON_PREFIX .. 'SummonPending')
+			element:SetAtlas('RaidFrame-Icon-SummonPending')
 		elseif(status == SUMMON_STATUS_ACCEPTED) then
-			element:SetAtlas(SUMMON_ICON_PREFIX .. 'SummonAccepted')
+			element:SetAtlas('RaidFrame-Icon-SummonAccepted')
 		elseif(status == SUMMON_STATUS_DECLINED) then
-			element:SetAtlas(SUMMON_ICON_PREFIX .. 'SummonDeclined')
+			element:SetAtlas('RaidFrame-Icon-SummonDeclined')
 		end
 
 		element:Show()

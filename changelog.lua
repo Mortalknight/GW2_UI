@@ -23,7 +23,7 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.change, [=[Talents (all but Retail and Mists): passive talents are real hexagons at every window size, started talents have a green border and the lines are calmer]=]},
     {GW.Enum.ChangelogType.change, [=[Boss times (Forever): moved from the currency to the statistics tab]=]},
     {GW.Enum.ChangelogType.feature, [=[Tooltips: an option shows who cast a buff or debuff, always or while a modifier key is held]=]},
-    {GW.Enum.ChangelogType.bug, [=[Group and raid frames (Forever): the icons for a summon, another phase and PvP objectives like a flag carrier show]=]},
+    {GW.Enum.ChangelogType.bug, [=[Group and raid frames (all but Retail): the icons for a summon and another phase show, on Forever also those for PvP objectives like a flag carrier]=]},
 })
 
 addChange("13.3.1", {
