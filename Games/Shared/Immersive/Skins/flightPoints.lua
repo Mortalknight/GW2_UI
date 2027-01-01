@@ -3,6 +3,8 @@ local GW = select(2, ...)
 local L = GW.L
 
 local WAYPOINTS = "Interface/AddOns/GW2_UI/textures/icons/waypoint.png"
+local ROUTE = "Interface/AddOns/GW2_UI/textures/icons/waypoint-route.png"
+local CLOCK = "Interface/AddOns/GW2_UI/textures/icons/clock.png"
 local REACHABLE = {sprite = 1, size = 20, color = GW.Colors.SkinColors.Waypoint}
 local NODES = {
     CURRENT = {sprite = 0, size = 30, color = GW.Colors.SkinColors.QuestGold},
@@ -12,6 +14,7 @@ local NODES = {
 }
 
 local bar
+local routes, flight = {}, {}
 
 local function SetWaypoint(texture, node, isHovered)
     texture:SetTexture(WAYPOINTS)
@@ -32,9 +35,47 @@ end
 local function TintRoutes()
     for i = 1, NUM_TAXI_ROUTES do
         local line = _G["TaxiRoute" .. i]
-        line:SetDesaturated(true)
+        line:SetTexture(ROUTE)
         line:SetVertexColor(GW.Colors.SkinColors.WaypointHover:GetRGB())
     end
+end
+
+-- blizzard tells no flight times, so every flight is measured; the stopovers are part of the key
+local function StoreRoute(index)
+    local stops = ""
+    for i = 1, GetNumRoutes(index) do
+        stops = stops .. TaxiNodeName(TaxiGetNodeSlot(index, i, true)) .. ">"
+    end
+    routes[index] = stops .. TaxiNodeName(index)
+end
+
+local function GetFlightTime(index)
+    local seconds = GW.global.flightTimes and GW.global.flightTimes[routes[index]]
+    return seconds and format("|T%s:14:14|t %s", CLOCK, SecondsToClock(seconds))
+end
+
+local function FlightTimer_OnEvent(_, event)
+    if event == "PLAYER_CONTROL_LOST" then
+        -- a stun on the way or long after a failed start is no take off
+        if flight.route and GetTime() - flight.taken < 5 then
+            flight.start = GetTime()
+        end
+    elseif flight.start then
+        GW.global.flightTimes = GW.global.flightTimes or {}
+        GW.global.flightTimes[flight.route] = Round(GetTime() - flight.start)
+        wipe(flight)
+    end
+end
+
+local function LoadFlightTimer()
+    local timer = CreateFrame("Frame")
+    timer:RegisterEvent("PLAYER_CONTROL_LOST")
+    timer:RegisterEvent("PLAYER_CONTROL_GAINED")
+    timer:SetScript("OnEvent", FlightTimer_OnEvent)
+    hooksecurefunc("TakeTaxiNode", function(index)
+        flight = {route = routes[index], taken = GetTime()}
+    end)
+    hooksecurefunc("TaxiRequestEarlyLanding", function() wipe(flight) end)
 end
 
 local function Node_OnEnter(self)
@@ -46,7 +87,7 @@ local function Node_OnEnter(self)
     elseif nodeType == "REACHABLE" then
         local stopovers = GetNumRoutes(index) - 1
         details = stopovers > 0 and format(L["Stopovers: %d"], stopovers) or L["Direct flight"]
-        cost = GW.FormatMoneyForChat(TaxiNodeCost(index), true)
+        cost = (GetFlightTime(index) or "") .. "   " .. GW.FormatMoneyForChat(TaxiNodeCost(index), true)
     end
     bar.name:SetText(TaxiNodeName(index) .. "  " .. GW.Colors.SkinColors.SubText:WrapTextInColorCode(details))
     bar.cost:SetText(cost)
@@ -56,7 +97,10 @@ local function Node_OnEnter(self)
 end
 
 local function Node_OnLeave(self)
+    if not self:IsVisible() then return end -- the map closes, its nodes are gone
     SetWaypoint(self.gwWaypoint, NODES[TaxiNodeGetType(self:GetID())])
+    DrawOneHopLines()
+    TintRoutes()
     ShowLegend()
 end
 
@@ -74,6 +118,9 @@ local function UpdateNodes()
             end
             button.gwWaypoint:SetSize(node.size, node.size)
             SetWaypoint(button.gwWaypoint, node)
+            if node == REACHABLE then
+                StoreRoute(i)
+            end
         end
     end
     TintRoutes()
@@ -100,6 +147,7 @@ function GW.SkinFlightPoints(map)
     bar.name:SetWordWrap(false)
 
     TaxiFrame:HookScript("OnShow", UpdateNodes)
+    LoadFlightTimer()
 end
 
 -- the zoomable map of retail; special flight points like ferries keep their own icons
@@ -118,7 +166,19 @@ function GW.SkinFlightMapPins()
             pin.Icon:SetVertexColor(GW.Colors.FallbackWhite:GetRGB())
         end
     end
-    hooksecurefunc(FlightMap_FlightPointPinMixin, "SetFlightPathStyle", function(pin) UpdatePin(pin) end)
-    hooksecurefunc(FlightMap_FlightPointPinMixin, "OnMouseEnter", function(pin) UpdatePin(pin, true) end)
+    hooksecurefunc(FlightMap_FlightPointPinMixin, "SetFlightPathStyle", function(pin)
+        UpdatePin(pin)
+        if pin.taxiNodeData.state == Enum.FlightPathState.Reachable then
+            StoreRoute(pin.taxiNodeData.slotIndex)
+        end
+    end)
+    hooksecurefunc(FlightMap_FlightPointPinMixin, "OnMouseEnter", function(pin)
+        UpdatePin(pin, true)
+        local flightTime = pin.taxiNodeData.state == Enum.FlightPathState.Reachable and GetFlightTime(pin.taxiNodeData.slotIndex)
+        if flightTime then
+            GameTooltip:AddLine(flightTime)
+            GameTooltip:Show()
+        end
+    end)
     hooksecurefunc(FlightMap_FlightPointPinMixin, "OnMouseLeave", function(pin) UpdatePin(pin) end)
 end
