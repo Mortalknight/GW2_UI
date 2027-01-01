@@ -309,6 +309,18 @@ GW.globalDefault = {
             scale = 1,
         },
 
+        interactHint = {
+            enabled = true,
+            pos = {
+                point = "CENTER",
+                relativePoint = "CENTER",
+                xOfs = 200,
+                yOfs = -120,
+                hasMoved = false,
+            },
+            scale = 1,
+        },
+
         lootFeed = {
             enabled = true,
             minQuality = 0,
