@@ -260,8 +260,7 @@ local function UpdateFooterTabs()
     end
 end
 
--- the view tabs (bank, logs, info) become text tabs in the footer, the gold sits beside them
-local function SkinFooter()
+local function SkinViewTabs()
     for index = 1, FOOTER_TABS do
         local tab = _G["GuildBankFrameTab" .. index]
         tab:GwStripTextures()
@@ -285,6 +284,18 @@ local function SkinFooter()
         end
     end)
     UpdateFooterTabs()
+end
+
+-- the views (bank, logs, info) sit in the footer beside the gold, 12.2 has a dropdown instead of the tabs
+local function SkinFooter()
+    local dropdown = GuildBankFrame.tabDropdown
+    if dropdown then
+        dropdown:GwHandleDropDownBox()
+        dropdown:ClearAllPoints()
+        dropdown:SetPoint("TOPLEFT", GuildBankFrame, "BOTTOMLEFT", 10, -8)
+    else
+        SkinViewTabs()
+    end
 
     if GuildBankFrame.MoneyFrameBG then
         GuildBankFrame.MoneyFrameBG:GwStripTextures()

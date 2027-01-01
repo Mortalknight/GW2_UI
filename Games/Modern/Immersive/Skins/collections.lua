@@ -472,6 +472,10 @@ local function SkinJournalTabs()
     elseif CollectionsJournal_CheckAndDisplayTabs then
         hooksecurefunc("CollectionsJournal_CheckAndDisplayTabs", LayoutJournalTabs)
     end
+    -- 12.2 places the tabs again on every tab change
+    if _G.CollectionsJournal_UpdateTabPosition then
+        hooksecurefunc("CollectionsJournal_UpdateSelectedTab", LayoutJournalTabs)
+    end
 end
 
 ---------- progress bar and achievement status above the mount and pet lists ----------
