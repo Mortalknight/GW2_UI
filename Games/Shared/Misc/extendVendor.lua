@@ -49,13 +49,16 @@ local function UpdateMerchantPositions()
 end
 
 
+function GW.HasVendorAddon()
+    return C_AddOns.IsAddOnLoaded("ExtVendor") or C_AddOns.IsAddOnLoaded("Krowi_MerchantFrameExtended") or C_AddOns.IsAddOnLoaded("Krowi_ExtendedVendorUI")
+end
+
 function GW.SetUpExtendedVendor()
-    if C_AddOns.IsAddOnLoaded("ExtVendor") or C_AddOns.IsAddOnLoaded("Krowi_MerchantFrameExtended") or C_AddOns.IsAddOnLoaded("Krowi_ExtendedVendorUI") or GW.settings.bags.extendedVendorPages == 1 then
+    if GW.HasVendorAddon() or GW.settings.bags.extendedVendorPages == 1 then
         return
     end
 
     MERCHANT_ITEMS_PER_PAGE = GW.settings.bags.extendedVendorPages * 10
-    MerchantFrame:SetWidth(30 + GW.settings.bags.extendedVendorPages * 330)
 
     for i = 1, MERCHANT_ITEMS_PER_PAGE do
         if not _G["MerchantItem" .. i] then
@@ -66,8 +69,6 @@ function GW.SetUpExtendedVendor()
         end
     end
 
-    MerchantBuyBackItem:ClearAllPoints()
-	MerchantBuyBackItem:SetPoint("TOPLEFT", MerchantItem10, "BOTTOMLEFT", -14,-43)
     MerchantPrevPageButton:ClearAllPoints()
     MerchantPrevPageButton:SetPoint("CENTER", MerchantFrame, "BOTTOM", 30, 55)
     MerchantPageText:ClearAllPoints()
@@ -75,6 +76,11 @@ function GW.SetUpExtendedVendor()
     MerchantNextPageButton:ClearAllPoints()
     MerchantNextPageButton:SetPoint("CENTER", MerchantFrame, "BOTTOM", 290, 55)
 
+    -- our skin places the rows itself
+    if GW.settings.skins.merchant.enabled then return end
+    MerchantFrame:SetWidth(30 + GW.settings.bags.extendedVendorPages * 330)
+    MerchantBuyBackItem:ClearAllPoints()
+    MerchantBuyBackItem:SetPoint("TOPLEFT", MerchantItem10, "BOTTOMLEFT", -14, -43)
     hooksecurefunc("MerchantFrame_UpdateMerchantInfo", UpdateMerchantPositions)
     hooksecurefunc("MerchantFrame_UpdateBuybackInfo", UpdateBuybackPositions)
 end

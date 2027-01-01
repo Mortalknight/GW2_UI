@@ -22,6 +22,7 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.feature, [=[Interaction hint: shows the key and the name of the person or object you can interact with, like in Guild Wars 2; needs the interact key in the game's control settings, can be moved and turned off in the settings]=]},
     {GW.Enum.ChangelogType.change, [=[Flight map: way points like in Guild Wars 2, a bar below the map shows the destination, the stopovers, the price and, once you have flown a route, the flight time; during the flight a bar in place of the cast bar shows the time left]=]},
     {GW.Enum.ChangelogType.change, [=[Loot window: slim rows with the quality at the edge, a mark on quest items and a button that takes everything]=]},
+    {GW.Enum.ChangelogType.change, [=[Merchant: one row per item with the price on the right, the second line shows the item level, the type, the stock or what you lack to use it]=]},
     {GW.Enum.ChangelogType.change, [=[Dungeon finder (Retail, Mists and Wrath): the windows for a ready group and the role check look like our ready check, a bar shows how much time is left to accept]=]},
     {GW.Enum.ChangelogType.change, [=[Group invitation with a role choice (all but Classic Era and TBC): same look, the roles are large fields]=]},
     {GW.Enum.ChangelogType.feature, [=[Pet page (all but Retail): shows the damage bonus, the loyalty trend and the abilities, a click on a food from your bags feeds the pet]=]},
