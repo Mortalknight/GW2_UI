@@ -6,7 +6,8 @@ local PET_CLASSES = {[3] = true, [9] = true}
 
 local function UpdatePetStats(stats)
     local damageModifier = select(7, UnitDamage("pet"))
-    local hasDamageData = GW.NotSecretValue(damageModifier) and damageModifier and damageModifier ~= 0
+    if GW.IsSecretValue(damageModifier) then return end
+    local hasDamageData = damageModifier and damageModifier ~= 0
 
     local index = 0
     for _, category in ipairs(PAPERDOLL_STATCATEGORIES) do
