@@ -322,8 +322,12 @@ local function LoadFriendsButton()
     if not button then
         return
     end
-    -- retail opens the friends list on any click, the right click belongs to our menu
-    button:RegisterForClicks("LeftButtonUp")
+    -- retail opens the friends list on any click and registers them again on every show, the right click belongs to our menu
+    local function RegisterClicks()
+        button:RegisterForClicks("LeftButtonUp")
+    end
+    RegisterClicks()
+    button:HookScript("OnShow", RegisterClicks)
     button:HookScript("OnEnter", Friends_OnEnter)
     button:HookScript("OnMouseUp", Friends_OnMouseUp)
 

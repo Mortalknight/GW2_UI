@@ -816,7 +816,10 @@ local function AdoptProfessionTab(tab)
         if InCombatLockdown() or down ~= GetCVarBool("ActionButtonUseKeyDown") or IsOpenProfession(tab) then return end
         self:SetAttribute("type", C_TradeSkillUI.OpenTradeSkill(tab.skillLine) and "gwnone" or "spell")
     end)
-    tab.gwCast:SetScript("PostClick", function(self)
+    tab.gwCast:SetScript("PostClick", function(self, _, down)
+        if not down then
+            PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
+        end
         if InCombatLockdown() then
             MarkActiveTab(tab.skillLine)
             return
@@ -930,7 +933,10 @@ local function LoadProfessions(tabContainer)
         self:GetFrameRef("overview"):Show()
         self:SetAttribute("gwopenskill", nil)
     ]=])
-    fmMenu.overviewMenu:SetScript("PostClick", function() MarkActiveTab() end)
+    fmMenu.overviewMenu:SetScript("PostClick", function()
+        PlaySound(SOUNDKIT.IG_CHARACTER_INFO_TAB)
+        MarkActiveTab()
+    end)
     for _, fm in ipairs(fmOverview.profs) do
         for _, btn in ipairs({fm.btn1, fm.btn2}) do
             SecureHandlerWrapScript(btn, "OnClick", fmMenu.overviewMenu, SHOW_CRAFTING)

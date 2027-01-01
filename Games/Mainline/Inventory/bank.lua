@@ -227,6 +227,11 @@ local function OnShow(self)
     UpdateBankItemButtons(self.BankPanel)
     RefreshBankTabs(self.BankPanel)
     snapFrameSize(self)
+
+    local bankType = self.BankPanel:GetActiveBankType()
+    if GW.settings.bags.bank.autoSortOnOpen and C_Bank.FetchNumPurchasedBankTabs(bankType) > 0 then
+        C_Container.SortBank(bankType)
+    end
 end
 
 
@@ -492,6 +497,8 @@ local function LoadBank(helpers)
         inv.addItemSizeMenuEntries(rootDescription, "BANK")
 
         local check = rootDescription:CreateCheckbox(L["Show Quality Color"], function() return GW.settings.bags.items.qualityBorder end, function() GW.settings.bags.items.qualityBorder = not GW.settings.bags.items.qualityBorder; f.BankPanel:Reset() end)
+        check:AddInitializer(GW.BlizzardDropdownCheckButtonInitializer)
+        check = rootDescription:CreateCheckbox(L["Sort when opening"], function() return GW.settings.bags.bank.autoSortOnOpen end, function() GW.settings.bags.bank.autoSortOnOpen = not GW.settings.bags.bank.autoSortOnOpen end)
         check:AddInitializer(GW.BlizzardDropdownCheckButtonInitializer)
     end)
 

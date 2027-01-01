@@ -206,9 +206,14 @@ local function UpdateHighlight(frame, enabled)
     if fontString then
         local r, g, b = fontString:GetTextColor()
         local text = fontString:GetText()
-        local hex = text and not GW.IsSecretValue(text) and strmatch(text, "^|c(%x%x%x%x%x%x%x%x)")
-        if hex then
-            r, g, b = CreateColorFromHexString(hex):GetRGB()
+        if text and not GW.IsSecretValue(text) then
+            local hex, quality = strmatch(text, "^|c(%x%x%x%x%x%x%x%x)"), strmatch(text, "^|cnIQ(%d+):")
+            if hex then
+                r, g, b = CreateColorFromHexString(hex):GetRGB()
+            elseif quality then
+                local color = GW.GetQualityColor(tonumber(quality))
+                r, g, b = color.r, color.g, color.b
+            end
         end
         if r < 0.99 or g < 0.99 or b < 0.99 then
             highlight:SetVertexColor(r * HOVER_STRENGTH, g * HOVER_STRENGTH, b * HOVER_STRENGTH)
@@ -226,6 +231,11 @@ local function SkinVoiceLevels(frame)
         slider:GwSkinSliderFrame()
         GW.AddSliderValueFill(slider)
     end
+end
+
+local function SkinLevelRange(frame)
+    GW.SkinEditBox(frame.MinLevel, {compact = true})
+    GW.SkinEditBox(frame.MaxLevel, {compact = true})
 end
 
 local function LoadDropDownSkin()
@@ -247,5 +257,6 @@ local function LoadDropDownSkin()
     if UnitPopupVoiceLevelsMixin then
         hooksecurefunc(UnitPopupVoiceLevelsMixin, "OnAttach", SkinVoiceLevels)
     end
+    hooksecurefunc(LevelRangeFrameMixin, "Reset", SkinLevelRange)
 end
 GW.LoadDropDownSkin = LoadDropDownSkin
