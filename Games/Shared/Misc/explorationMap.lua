@@ -118,6 +118,22 @@ local function GetZoneProgress(zoneID, continentName)
     return cached.explored, cached.total, cached.achievementID
 end
 
+local function GetParentOfType(mapInfo, mapType)
+    while mapInfo and mapInfo.mapType > mapType do
+        mapInfo = C_Map.GetMapInfo(mapInfo.parentMapID)
+    end
+    return mapInfo and mapInfo.mapType == mapType and mapInfo or nil
+end
+
+-- the zone a map belongs to with its explored and all areas, counted new
+function GW.GetMapExploration(mapID)
+    local zone = mapID and GetParentOfType(C_Map.GetMapInfo(mapID), Enum.UIMapType.Zone)
+    if not zone then return end
+    local continent = GetParentOfType(zone, Enum.UIMapType.Continent)
+    progressCache[zone.mapID] = nil
+    return zone, GetZoneProgress(zone.mapID, continent and continent.name)
+end
+
 -- KAF's own world map button: it knows the achievement objects of the shown map and opens its category
 local function GetKafMapButton()
     local buttons = LibStub and LibStub("Krowi_WorldMapButtons-1.4", true)
@@ -470,11 +486,8 @@ end
 
 -- the shown zone and its continent; the zone row only on a zone map
 local function UpdatePanel(mapInfo)
-    local continent = mapInfo
-    while continent and continent.mapType > Enum.UIMapType.Continent do
-        continent = C_Map.GetMapInfo(continent.parentMapID)
-    end
-    if not continent or continent.mapType ~= Enum.UIMapType.Continent then
+    local continent = GetParentOfType(mapInfo, Enum.UIMapType.Continent)
+    if not continent then
         if panel then panel:Hide() end
         return
     end

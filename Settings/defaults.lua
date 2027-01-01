@@ -296,6 +296,18 @@ GW.globalDefault = {
             mode = "IN_RAID",
         },
 
+        zoneBanner = {
+            enabled = true,
+            pos = {
+                point = "TOP",
+                relativePoint = "TOP",
+                xOfs = 0,
+                yOfs = -250,
+                hasMoved = false,
+            },
+            scale = 1,
+        },
+
         lootFeed = {
             enabled = true,
             minQuality = 0,

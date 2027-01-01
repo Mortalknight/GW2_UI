@@ -1372,3 +1372,6 @@ L["Shows below the ready check whether food, flask, weapon oil, repair, ammo or 
 L["Flask"] = true
 L["Well prepared"] = true
 L["No suitable food in your bags"] = true
+L["Zone Name"] = true
+L["Shows the name of a zone you enter with its details and celebrates a fully explored zone, like in Guild Wars 2."] = true
+L["Zone fully explored"] = true

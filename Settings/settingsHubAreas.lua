@@ -139,7 +139,7 @@ GW.SettingsHubAreas = {
             {panel = "tooltips_general", name = L["Tooltips"]},
             {panel = "tooltips_general", name = L["Position and Combat"], filter = Keys("tooltip.anchor.toCursor", "tooltip.anchor.cursorType", "tooltip.anchor.cursorOffsetX", "tooltip.anchor.cursorOffsetY", "tooltip.hideInCombat.enabled", "tooltip.hideInCombat.overrideKey", L["Hide Units"])},
             {panel = "notifications_general", name = COMMUNITIES_NOTIFICATION_SETTINGS_DIALOG_SETTINGS_LABEL},
-            {panel = "general_general", name = L["Loot and Errors"], filter = Keys("lootFeed.enabled", "lootFeed.minQuality", "lootFeed.showMoney", "general.hideErrorsInCombat", L["Show Lua errors"])},
+            {panel = "general_general", name = L["Loot and Errors"], filter = Keys("zoneBanner.enabled", "lootFeed.enabled", "lootFeed.minQuality", "lootFeed.showMoney", "general.hideErrorsInCombat", L["Show Lua errors"])},
         },
         top = {{"tooltip.enabled", L["Tooltips"]}, {"notifications.enabled", COMMUNITIES_NOTIFICATION_SETTINGS_DIALOG_SETTINGS_LABEL}, "tooltip.anchor.toCursor", "tooltip.hideInCombat.enabled", "tooltip.unit.dungeonScore", "general.hideErrorsInCombat"},
     },

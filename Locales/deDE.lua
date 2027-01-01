@@ -1379,3 +1379,6 @@ L["Shows below the ready check whether food, flask, weapon oil, repair, ammo or 
 L["Flask"] = "Fläschchen"
 L["Well prepared"] = "Gut vorbereitet"
 L["No suitable food in your bags"] = "Kein passendes Futter in den Taschen"
+L["Zone Name"] = "Gebietsname"
+L["Shows the name of a zone you enter with its details and celebrates a fully explored zone, like in Guild Wars 2."] = "Zeigt beim Betreten einer Zone ihren Namen mit Details und feiert eine vollständig erkundete Zone, wie in Guild Wars 2."
+L["Zone fully explored"] = "Zone vollständig erkundet"

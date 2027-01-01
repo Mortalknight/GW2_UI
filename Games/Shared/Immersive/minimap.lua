@@ -408,6 +408,7 @@ local ZONE_COLORS = {
     arena = HOSTILE_ZONE_COLOR,
     combat = HOSTILE_ZONE_COLOR,
 }
+GW.ZoneColors = ZONE_COLORS
 
 local function GetLocTextColor()
     return (ZONE_COLORS[C_PvP.GetZonePVPInfo()] or NORMAL_FONT_COLOR):GetRGB()
