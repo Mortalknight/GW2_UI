@@ -15,7 +15,7 @@ local function ApplyFlightMapSkin()
         GW.SetHeaderPortrait(TaxiFrame.gwHeader, "NPC")
     end)
 
-    TaxiFrame:SetSize(350, 400)
+    TaxiFrame:SetSize(350, 424)
 
     TaxiRouteMap:ClearAllPoints()
     TaxiRouteMap:SetPoint("TOP", TaxiFrame, 0, -37)
@@ -26,6 +26,8 @@ local function ApplyFlightMapSkin()
     TaxiCloseButton:ClearAllPoints()
     TaxiCloseButton:SetPoint("TOPRIGHT", TaxiFrame, "TOPRIGHT", 0, 4)
     TaxiCloseButton:SetParent(TaxiFrame)
+
+    GW.SkinFlightPoints(TaxiMap)
 end
 
 local function LoadFlightMapSkin()

@@ -22,11 +22,12 @@ local function SkinFlightMapFrame()
     FlightMapFrameCloseButton:SetParent(FlightMapFrame)
 
     FlightMapFrame.BorderFrame:Hide()
+    GW.SkinFlightMapPins()
 end
 
 local function SkinTaxiFrame()
     TaxiFrame:GwStripTextures()
-    TaxiFrame:SetSize(MAP_SIZE + 10, MAP_SIZE + MAP_INSET_TOP + 14)
+    TaxiFrame:SetSize(MAP_SIZE + 10, MAP_SIZE + MAP_INSET_TOP + 30)
 
     -- retail 12.1.7 renamed the map and moved the title
     local mapTexture = TaxiFrame.MapTexture or TaxiFrame.InsetBg
@@ -47,6 +48,8 @@ local function SkinTaxiFrame()
     TaxiFrame:HookScript("OnShow", function()
         GW.SetHeaderPortrait(TaxiFrame.gwHeader, "npc")
     end)
+
+    GW.SkinFlightPoints(mapTexture)
 end
 
 local function LoadFlightMapSkin()

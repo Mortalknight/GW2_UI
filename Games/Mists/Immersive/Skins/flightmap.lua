@@ -20,5 +20,9 @@ local function LoadFlightMapSkin()
     TaxiFrame.CloseButton:ClearAllPoints()
     TaxiFrame.CloseButton:SetPoint("TOPRIGHT", TaxiFrame, "TOPRIGHT", 0, 4)
     TaxiFrame.CloseButton:SetParent(TaxiFrame)
+
+    TaxiFrame:SetHeight(TaxiFrame:GetHeight() + 24)
+    TaxiFrame.InsetBg:SetPoint("BOTTOMRIGHT", -6, 28)
+    GW.SkinFlightPoints(TaxiFrame.InsetBg)
 end
 GW.LoadFlightMapSkin = LoadFlightMapSkin

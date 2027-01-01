@@ -11,4 +11,5 @@
     <Script file ="guildBank.lua"/>
     <Script file ="addins.lua"/>
     <Script file ="autoSell.lua"/>
+    <Script file ="lootHelpers.lua"/>
 </Ui>

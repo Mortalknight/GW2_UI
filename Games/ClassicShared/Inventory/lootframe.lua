@@ -3,12 +3,50 @@ local GW = select(2, ...)
 local RegisterMovableFrame = GW.RegisterMovableFrame
 
 local LOOT_BUTTON_SHIFT = 20
+local FRAME_WIDTH, ROW_WIDTH = 200, 148
 
-local function updateLootFrameButtons()
-    for i = 1, 4 do
-        _G["LootButton" .. i]:ClearNormalTexture()
-        _G["LootButton" .. i].IconBorder:SetTexture("Interface/AddOns/GW2_UI/textures/bag/bagitemborder.png")
+local function UpdateLootRow(index)
+    local button = _G["LootButton" .. index]
+    if not button:IsShown() or not button.quality then return end
+
+    local color = ITEM_QUALITY_COLORS[button.quality]
+    if GetLootSlotType(button.slot) == LOOT_SLOT_MONEY then
+        color = GW.Colors.SkinColors.QuestGold
+        _G["LootButton" .. index .. "Text"]:SetVertexColor(color.r, color.g, color.b)
     end
+    button.gwQuality:SetVertexColor(color.r, color.g, color.b)
+    button.icon.backdrop:SetBackdropBorderColor(color.r, color.g, color.b)
+
+    local isQuestItem, questID = select(7, GetLootSlotInfo(button.slot))
+    button.gwQuestIcon:SetShown(isQuestItem or questID ~= nil)
+end
+
+local function SkinLootRow(index)
+    local button, text = _G["LootButton" .. index], _G["LootButton" .. index .. "Text"]
+    button:ClearNormalTexture()
+    button:SetHitRectInsets(0, -ROW_WIDTH, 0, 0)
+    _G["LootButton" .. index .. "NameFrame"]:SetTexture()
+    GW.HandleIcon(button.icon, true, GW.BackdropTemplates.DefaultWithColorableBorder)
+
+    button.gwQuality = button:CreateTexture(nil, "ARTWORK")
+    button.gwQuality:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/white.png")
+    button.gwQuality:SetPoint("RIGHT", button, "LEFT", -3, 0)
+    button.gwQuality:SetSize(3, button:GetHeight())
+
+    button.gwQuestIcon = button:CreateTexture(nil, "OVERLAY")
+    GW.StyleLootQuestIcon(button.gwQuestIcon, button)
+
+    button:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/character/menu-hover.png", "BLEND")
+    local highlight = button:GetHighlightTexture()
+    highlight:SetVertexColor(GW.Colors.SkinColors.ListHover:GetRGBA())
+    highlight:ClearAllPoints()
+    highlight:SetPoint("TOPLEFT", button, "TOPRIGHT")
+    highlight:SetPoint("BOTTOMRIGHT", ROW_WIDTH, 0)
+
+    text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+    text:SetWidth(ROW_WIDTH - 35)
+    button.Count:ClearAllPoints()
+    button.Count:SetPoint("RIGHT", ROW_WIDTH - 6, 0)
 end
 
 local function LoadLootFrameSkin()
@@ -42,13 +80,17 @@ local function LoadLootFrameSkin()
     GwLootFrameTitle.headerString:SetFont(DAMAGE_TEXT_FONT, 14)
     GwLootFrameTitle.headerString:SetTextColor(255 / 255, 241 / 255, 209 / 255)
 
-    local w, _ = LootFrame:GetSize()
+    LootFrame:SetWidth(FRAME_WIDTH)
+    local w = FRAME_WIDTH
+    GwLootFrameTitle.BG:SetWidth(w)
+    GwLootFrameTitle.headerString:SetText(LOOT_NOUN)
     GwLootFrameTitle:SetWidth(w)
     GwLootFrameTitle.BGLEFT:SetWidth(w)
     GwLootFrameTitle.BGRIGHT:SetWidth(w)
     GwLootFrameTitle.headerString:SetWidth(w)
 
-    LootFrame:SetHeight(LootFrame:GetHeight() + LOOT_BUTTON_SHIFT)
+    local fullHeight = LootFrame:GetHeight() + LOOT_BUTTON_SHIFT
+    LootFrame:SetHeight(fullHeight)
     for i = 1, 4 do
         local button = _G["LootButton" .. i]
         local point, relativeTo, relativePoint, x, y = button:GetPoint(1)
@@ -89,15 +131,16 @@ local function LoadLootFrameSkin()
     LootFrameUpButton:SetPushedTexture("Interface/AddOns/GW2_UI/textures/uistuff/arrowup_down.png")
     LootFrameUpButton:SetHighlightTexture("Interface/AddOns/GW2_UI/textures/uistuff/arrowup_down.png")
 
-    for i = 1, 4 do
-        _G["LootButton" .. i .. "NameFrame"]:SetTexture("Interface/AddOns/GW2_UI/textures/character/menu-hover.png")
-        _G["LootButton" .. i .. "NameFrame"]:SetHeight(_G["LootButton" .. i]:GetHeight())
-        _G["LootButton" .. i .. "NameFrame"]:SetPoint("LEFT", _G["LootButton" .. i], "RIGHT", 0, 0)
-
-        _G["LootButton" .. i .. "IconTexture"]:SetTexCoord(0.1, 0.9, 0.1, 0.9)
-        _G["LootButton" .. i .. "Text"]:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+    for i = 1, LOOTFRAME_NUMBUTTONS do
+        SkinLootRow(i)
     end
+    GW.CreateLootAllButton()
 
-    hooksecurefunc("LootFrame_Update", updateLootFrameButtons)
+    hooksecurefunc("LootFrame_UpdateButton", UpdateLootRow)
+    hooksecurefunc("LootFrame_Update", function()
+        local missingRows = LOOTFRAME_NUMBUTTONS - Clamp(LootFrame.numLootItems, 1, LOOTFRAME_NUMBUTTONS)
+        LootFrame:SetHeight(fullHeight - missingRows * 41)
+        GwLootFrameTitle.BG:SetHeight(fullHeight - missingRows * 41)
+    end)
 end
 GW.LoadLootFrameSkin = LoadLootFrameSkin
