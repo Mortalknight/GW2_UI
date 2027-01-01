@@ -236,9 +236,6 @@ local NEVER_NEW = {header = true, subHeader = true, note = true, tabs = true}
 
 local NEW_SIGN_SPACE = [[|TInterface\Common\spacer:14:14|t]]
 
--- entries that came before they were remembered
-local NEW_ENTRIES = {DAYTIME = true}
-
 -- lists and multiple choices with entries of our own, spell lists and lists built by a function change on their own
 local function HasFixedEntries(opt)
     return type(opt.optionsList) == "table" and (opt.optionType == "list" or opt.hasCheckbox) and opt.tooltipType ~= "spell"
@@ -299,7 +296,7 @@ local function SeedSeenSettings()
             if HasFixedEntries(opt) and not seenEntries[opt.seenKey] then
                 local entries = {}
                 for _, value in ipairs(opt.optionsList) do
-                    entries[value] = isFirstRun or not NEW_ENTRIES[value] or nil
+                    entries[value] = true
                 end
                 seenEntries[opt.seenKey] = entries
             end
