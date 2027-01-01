@@ -1195,7 +1195,8 @@ function GW.SetItemRowClickArea(button, wholeRow)
     end
 end
 
--- item rows of the merchant and the trade window; blizzards button stays in charge, its click area covers the whole row
+-- item rows of the merchant, the trade window and the trainer; blizzards button stays in charge, its click area covers
+-- the whole row unless the row is the button itself
 function GW.SkinItemRow(slot, button, name)
     button:SetSize(30, 30)
     button:ClearAllPoints()
@@ -1231,9 +1232,10 @@ function GW.SkinItemRow(slot, button, name)
         text:SetWordWrap(false)
     end
 
-    button:HookScript("OnEnter", function() slot.gwHover:Show() end)
-    button:HookScript("OnLeave", function() slot.gwHover:Hide() end)
-    button:HookScript("OnHide", function() slot.gwHover:Hide() end)
+    local hoverFrame = slot:IsObjectType("Button") and slot or button
+    hoverFrame:HookScript("OnEnter", function() slot.gwHover:Show() end)
+    hoverFrame:HookScript("OnLeave", function() slot.gwHover:Hide() end)
+    hoverFrame:HookScript("OnHide", function() slot.gwHover:Hide() end)
 end
 
 -- item name and border in quality color, white without one

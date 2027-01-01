@@ -678,11 +678,7 @@ end
 local function SetSummary(text, title, count, cost)
     local money = ""
     if cost > 0 then
-        money = GW.FormatMoneyForChat(cost, true)
-        if GetMoney() < cost then
-            money = GW.Colors.SkinColors.Negative:WrapTextInColorCode((money:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
-        end
-        money = "  " .. money
+        money = "  " .. GW.FormatPrice(cost)
     end
     text:SetText(GW.Colors.SkinColors.Disabled:WrapTextInColorCode(title) .. " " .. format("%d %s", count, SPELLS) .. money)
 end

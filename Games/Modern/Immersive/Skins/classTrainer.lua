@@ -5,7 +5,6 @@ local ARROW = "Interface/AddOns/GW2_UI/textures/uistuff/arrowdown_down.png"
 local STATUSBAR = "Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png"
 local MENU_BG = "Interface/AddOns/GW2_UI/textures/character/menu-bg.png"
 local MENU_HOVER = "Interface/AddOns/GW2_UI/textures/character/menu-hover.png"
-local ROW_HOVER = "Interface/AddOns/GW2_UI/textures/uistuff/achievementhover.png"
 
 local function SkinMoneyFrame(money)
     for _, coin in ipairs({"Gold", "Silver", "Copper"}) do
@@ -48,27 +47,19 @@ local function SkinSkillRow(row)
         texture:SetAlpha(0)
     end
 
-    row.gwBackground = row:CreateTexture(nil, "BACKGROUND")
-    row.gwBackground:SetAllPoints(row)
-    row.gwBackground:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/statusbar.png")
-    row.gwBackground:SetVertexColor(GW.Colors.SkinColors.HeaderBorder:GetRGBA())
+    row.disabledBG:SetAlpha(0)
+
+    row.gwStripe = row:CreateTexture(nil, "BACKGROUND")
+    row.gwStripe:SetAllPoints(row)
+    row.gwStripe:SetColorTexture(GW.Colors.SkinColors.ListStripe:GetRGBA())
 
     row.gwHover = row:CreateTexture(nil, "ARTWORK", nil, 1)
-    row.gwHover:SetTexture(ROW_HOVER)
+    row.gwHover:SetAllPoints(row)
+    row.gwHover:SetTexture(MENU_HOVER)
     row.gwHover:SetVertexColor(GW.Colors.SkinColors.ListHover:GetRGBA())
-    row.gwHover:SetPoint("LEFT", row, "LEFT")
-    row.gwHover:SetPoint("TOP", row, "TOP")
-    row.gwHover:SetPoint("BOTTOM", row, "BOTTOM")
-    row.gwHover:SetPoint("RIGHT", row, "LEFT")
     row.gwHover:Hide()
-    row.limitHoverStripAmount = 1
-    row:HookScript("OnEnter", function(self)
-        self.gwHover:Show()
-        GW.TriggerButtonHoverAnimation(self, self.gwHover)
-    end)
-    row:HookScript("OnLeave", function(self)
-        self.gwHover:Hide()
-    end)
+    row:HookScript("OnEnter", function(self) self.gwHover:Show() end)
+    row:HookScript("OnLeave", function(self) self.gwHover:Hide() end)
 
     row.gwSelected = row:CreateTexture(nil, "ARTWORK", nil, 0)
     row.gwSelected:SetAllPoints(row)
@@ -87,13 +78,12 @@ local function SkinSkillRow(row)
     row.icon.backdrop:SetBackdropBorderColor(GW.Colors.SkinColors.IconBorder:GetRGBA())
 
     row.name:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Normal)
-    row.name:GwLockTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
     -- a new font size needs a new name width
     local function UpdateNameWidth() row:UpdateNameWidth() end
     hooksecurefunc(row.name, "SetFontObject", UpdateNameWidth)
     hooksecurefunc(row.name, "SetFont", UpdateNameWidth)
     row.subText:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-    row.subText:GwLockTextColor(GW.Colors.FallbackWhite:GetRGB())
+    row.subText:GwLockTextColor(GW.Colors.SkinColors.SubText:GetRGB())
     if row.nameSubText then
         row.nameSubText:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
         row.nameSubText:GwLockTextColor(GW.Colors.SkinColors.SubText:GetRGB())
@@ -102,6 +92,15 @@ local function SkinSkillRow(row)
         row.alternateCost:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
     end
     SkinMoneyFrame(row.money)
+end
+
+-- what can not be learned is grey
+local function UpdateSkillRow(row)
+    local _, serviceType = GetTrainerServiceInfo(row:GetID())
+    local isAvailable = serviceType == "available"
+    row.name:SetTextColor((isAvailable and GW.Colors.FallbackWhite or GW.Colors.SkinColors.Disabled):GetRGB())
+    row.icon:SetDesaturated(not isAvailable)
+    row.gwStripe:SetShown((row.displayIndex or 0) % 2 == 0)
 end
 
 -- skinned on acquire, before blizzard fits the name to the row with the font it has
@@ -179,6 +178,7 @@ local function ApplyClassTrainerSkin()
 
     GW.HideScrollBarWhenUnscrollable(ClassTrainerFrame.ScrollBar)
 
+    hooksecurefunc("ClassTrainerFrame_InitServiceButton", UpdateSkillRow)
     SkinSkillRow(ClassTrainerFrame.skillStepButton)
     ClassTrainerFrame.skillStepButton.gwSkinned = true
 end

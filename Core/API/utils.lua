@@ -348,6 +348,15 @@ local function FormatMoneyForChat(amount, hideEmptyUnits)
 end
 GW.FormatMoneyForChat = FormatMoneyForChat
 
+-- red while the player can not afford it
+function GW.FormatPrice(cost)
+    local text = FormatMoneyForChat(cost, true)
+    if GetMoney() < cost then
+        text = GW.Colors.SkinColors.Negative:WrapTextInColorCode((text:gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", "")))
+    end
+    return text
+end
+
 -- Returns a ColorMixin, never a color string: both sources hold mixins, so callers use
 -- :GetRGB() for widgets and :WrapTextInColorCode() for text. Nothing is written back into the
 -- color tables, which is why the class color settings no longer have to invalidate cached fields

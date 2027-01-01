@@ -45,8 +45,8 @@ local function CreateTrainAllButton()
     local button = CreateFrame("Button", "GwTrainAllButton", ClassTrainerFrame, "UIPanelButtonTemplate")
     button:SetText(GW.L["Train all"])
     button:SetSize(ClassTrainerTrainButton:GetWidth(), ClassTrainerTrainButton:GetHeight())
-    -- the old trainer has its money left of the train button, there it goes next to the filter
-    if GW.isModern then
+    -- with the cancel button there is no space left of the train button, then it goes next to the filter
+    if GW.isModern or not ClassTrainerCancelButton:IsShown() then
         button:SetPoint("RIGHT", ClassTrainerTrainButton, "LEFT", -4, 0)
     else
         button:SetPoint("RIGHT", ClassTrainerFrame.FilterDropdown, "LEFT", -5, 0)

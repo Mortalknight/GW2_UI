@@ -1,11 +1,13 @@
 ---@class GW2
 local GW = select(2, ...)
 
--- The trainer of the classic clients (Era, TBC, Wrath, Mists): the old window with its big art, eleven fixed rows
--- and a detail pane below them; the modern clients keep classTrainer.lua
+-- The trainer of the classic clients (Era, TBC, Wrath, Mists): blizzards list buttons as rows with icon and price,
+-- leatrix plus keeps its own taller list with the detail pane; the modern clients keep classTrainer.lua
 if GW.isModern then return end
 
 local MENU_HOVER = "Interface/AddOns/GW2_UI/textures/character/menu-hover.png"
+local ROWS, ROW_HEIGHT = 10, 36
+local isList
 
 local function SkinMoneyFrame(money)
     local name = money:GetName()
@@ -21,6 +23,102 @@ local headerFont = CreateFont("GwClassTrainerHeaderFont")
 headerFont:CopyFontObject(GameFontNormal)
 headerFont:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
 
+local function GetMissingRequirements(index)
+    local missing = {}
+    local level = GetTrainerServiceLevelReq(index)
+    if level and level > UnitLevel("player") then
+        tinsert(missing, format(UNIT_LEVEL_TEMPLATE, level))
+    end
+    local skill, rank, hasSkill = GetTrainerServiceSkillReq(index)
+    if skill and not hasSkill then
+        tinsert(missing, format("%s (%d)", skill, rank))
+    end
+    for i = 1, GetTrainerServiceNumAbilityReq(index) do
+        local ability, hasAbility = GetTrainerServiceAbilityReq(index, i)
+        if ability and not hasAbility then
+            tinsert(missing, ability)
+        end
+    end
+    return #missing > 0 and GW.Colors.SkinColors.Negative:WrapTextInColorCode(REQUIRES_LABEL .. " " .. table.concat(missing, ", ")) or nil
+end
+
+local function ShowRowTooltip(row)
+    if row.gwButton:IsShown() then
+        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+        GameTooltip:SetTrainerService(row:GetID())
+        if row.gwDetails:IsTruncated() then
+            local r, g, b = GW.Colors.SkinColors.SubText:GetRGB()
+            GameTooltip:AddLine(row.gwDetails:GetText(), r, g, b, true)
+        end
+        GameTooltip:Show()
+    else
+        GameTooltip:Hide()
+    end
+end
+
+local function SkinRow(row)
+    row:SetHeight(ROW_HEIGHT)
+    row.gwButton = CreateFrame("Frame", nil, row)
+    row.gwIcon = row.gwButton:CreateTexture(nil, "ARTWORK")
+    row.gwIcon:SetAllPoints()
+    GW.HandleIcon(row.gwIcon, true, GW.BackdropTemplates.ColorableBorderOnly)
+    row.gwIcon.backdrop:SetBackdropBorderColor(GW.Colors.SkinColors.IconBorder:GetRGBA())
+    row.gwName = row:CreateFontString(nil, "ARTWORK")
+    GW.SkinItemRow(row, row.gwButton, row.gwName)
+    row.gwQuality:Hide()
+    row.gwDetails:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+
+    row.gwPrice = row:CreateFontString(nil, "ARTWORK")
+    row.gwPrice:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+    row.gwName:SetPoint("RIGHT", row.gwPrice, "LEFT", -6, 0)
+
+    row:HookScript("OnEnter", ShowRowTooltip)
+    row:HookScript("OnLeave", GameTooltip_Hide)
+    row:HookScript("OnClick", function() HandleModifiedItemClick(GetTrainerServiceItemLink(row:GetID())) end)
+end
+
+local function UpdateRow(row)
+    local index = row:GetID()
+    local name, rank, serviceType = GetTrainerServiceInfo(index)
+    local isHeader, isAvailable = serviceType == "header", serviceType == "available"
+    _G[row:GetName() .. "Text"]:SetText("")
+    _G[row:GetName() .. "SubText"]:Hide()
+
+    row.gwStripe:SetShown(index % 2 == 1)
+    row.gwButton:SetShown(not isHeader)
+    row.gwName:SetText(name or UNKNOWN)
+    row.gwName:SetTextColor((isHeader and GW.Colors.TextColors.LightHeader or isAvailable and GW.Colors.FallbackWhite or GW.Colors.SkinColors.Disabled):GetRGB())
+
+    local details, price = {}, ""
+    if not isHeader then
+        row.gwIcon:SetTexture(GetTrainerServiceIcon(index))
+        row.gwIcon:SetDesaturated(not isAvailable)
+        row.gwIcon:SetVertexColor((isAvailable and GW.Colors.FallbackWhite or GW.Colors.SkinColors.Disabled):GetRGB())
+        if rank and rank ~= "" then
+            tinsert(details, rank)
+        end
+        if serviceType == "used" then
+            tinsert(details, ITEM_SPELL_KNOWN)
+        else
+            tinsert(details, GetMissingRequirements(index))
+            local cost = GetTrainerServiceCost(index)
+            price = cost > 0 and GW.FormatPrice(cost) or ""
+        end
+    end
+    row.gwDetails:SetText(table.concat(details, ", "))
+    row.gwPrice:SetText(price)
+    local y = #details > 0 and 7 or 0
+    row.gwName:SetPoint("LEFT", row, "LEFT", isHeader and 24 or 44, y)
+    row.gwPrice:SetPoint("RIGHT", -6, y)
+
+    if GetTrainerSelectionIndex() == index then
+        ClassTrainerSkillHighlightFrame:SetPoint("BOTTOMRIGHT", row)
+    end
+    if row.gwHover:IsShown() then
+        ShowRowTooltip(row)
+    end
+end
+
 -- leatrix plus adds rows for its taller trainer, every update looks for new ones
 local skinnedRows = {}
 local function SkinRows()
@@ -31,11 +129,19 @@ local function SkinRows()
             skinnedRows[row] = true
             GW.HookClassicCollapseTexture(row)
             _G["ClassTrainerSkill" .. i .. "Highlight"]:SetAlpha(0)
-            GW.AddListItemChildHoverTexture(row)
+            if isList then
+                SkinRow(row)
+            else
+                GW.AddListItemChildHoverTexture(row)
+            end
         end
-        -- blizzard gives the headers its yellow font on every update
-        if row:IsShown() and select(3, GetTrainerServiceInfo(row:GetID())) == "header" then
-            row:SetNormalFontObject(headerFont)
+        if row:IsShown() then
+            if isList then
+                UpdateRow(row)
+            elseif select(3, GetTrainerServiceInfo(row:GetID())) == "header" then
+                -- blizzard gives the headers its yellow font on every update
+                row:SetNormalFontObject(headerFont)
+            end
         end
         i = i + 1
     end
@@ -55,8 +161,37 @@ local function UpdateSkillIcon()
     end
 end
 
+-- the rows tell what the detail pane did, the tooltip has the description
+local function LayoutList(frame, listBg)
+    _G.CLASS_TRAINER_SKILL_HEIGHT = ROW_HEIGHT
+    hooksecurefunc("ClassTrainer_SetToClassTrainer", function() _G.CLASS_TRAINER_SKILLS_DISPLAYED = ROWS end)
+    frame:SetHeight(555)
+    ClassTrainerGreetingText:Hide()
+    ClassTrainerDetailScrollFrame:Hide()
+    ClassTrainerCancelButton:Hide()
+
+    ClassTrainerExpandButtonFrame:SetPoint("TOPLEFT", 15, -49)
+    frame.FilterDropdown:SetPoint("TOPRIGHT", -40, -50)
+    ClassTrainerSkill1:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -82)
+    ClassTrainerListScrollFrame:ClearAllPoints()
+    ClassTrainerListScrollFrame:SetPoint("TOPLEFT", ClassTrainerSkill1)
+    ClassTrainerListScrollFrame:SetPoint("BOTTOMRIGHT", ClassTrainerSkill1, "TOPLEFT", 299, -ROWS * ROW_HEIGHT)
+    listBg:SetPoint("TOPLEFT", ClassTrainerSkill1, "TOPLEFT", -3, 3)
+    listBg:SetPoint("BOTTOMRIGHT", ClassTrainerListScrollFrame, "BOTTOMRIGHT", 27, -3)
+    ClassTrainerTrainButton:ClearAllPoints()
+    ClassTrainerTrainButton:SetPoint("BOTTOMRIGHT", -42, 83)
+
+    frame:RegisterEvent("PLAYER_MONEY")
+    frame:HookScript("OnEvent", function(_, event)
+        if event == "PLAYER_MONEY" and frame:IsVisible() then
+            ClassTrainerFrame_Update()
+        end
+    end)
+end
+
 local function ApplyClassTrainerSkin()
     local frame = ClassTrainerFrame
+    isList = not (_G.LeaPlusDB and _G.LeaPlusDB.EnhanceTrainers == "On")
     frame:GwStripTextures()
     ClassTrainerFramePortrait:Hide()
     ClassTrainerExpandButtonFrame:GwStripTextures()
@@ -96,8 +231,7 @@ local function ApplyClassTrainerSkin()
         frame.FilterDropdown:GwNudgePoint(0, -4)
     end
 
-    -- list and details: our scroll bars, our arrows on the headers, our hover and selection;
-    -- the row colors stay blizzards, they tell what can be learned
+    -- list and details: our scroll bars, our arrows on the headers, our hover and selection
     for _, scrollFrame in ipairs({ClassTrainerListScrollFrame, ClassTrainerDetailScrollFrame}) do
         scrollFrame:GwStripTextures()
         _G[scrollFrame:GetName() .. "ScrollBar"]:GwSkinScrollBar()
@@ -108,9 +242,13 @@ local function ApplyClassTrainerSkin()
     local listBg = GW.CreateDetailsBackgroundTexture(frame)
     listBg:SetPoint("TOPLEFT", ClassTrainerExpandButtonFrame, "TOPLEFT", 0, 0)
     listBg:SetPoint("BOTTOMRIGHT", ClassTrainerListScrollFrame, "BOTTOMRIGHT", 24, -4)
-    local detailBg = GW.CreateDetailsBackgroundTexture(frame)
-    detailBg:SetPoint("TOPLEFT", listBg, "BOTTOMLEFT", 0, -4)
-    detailBg:SetPoint("BOTTOMRIGHT", ClassTrainerDetailScrollFrame, "BOTTOMRIGHT", 24, -4)
+    if isList then
+        LayoutList(frame, listBg)
+    else
+        local detailBg = GW.CreateDetailsBackgroundTexture(frame)
+        detailBg:SetPoint("TOPLEFT", listBg, "BOTTOMLEFT", 0, -4)
+        detailBg:SetPoint("BOTTOMRIGHT", ClassTrainerDetailScrollFrame, "BOTTOMRIGHT", 24, -4)
+    end
     SkinRows()
     hooksecurefunc("ClassTrainerFrame_Update", SkinRows)
     ClassTrainerSkillHighlight:SetTexture(MENU_HOVER)
