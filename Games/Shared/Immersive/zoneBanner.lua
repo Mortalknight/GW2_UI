@@ -111,10 +111,17 @@ local function UpdateZone()
     if isNewZone then
         ShowBanner(zone, details, color)
     elseif banner.isSubZone or not banner:IsShown() or GetTime() > banner.holdEnd then
-        ShowBanner(subZone ~= "" and subZone or zone, "", color, true)
+        if subZone ~= "" then
+            ShowBanner(subZone, "", color, true)
+        end
     elseif not banner.flare:IsShown() then
         banner.details:SetText(details)
     end
+end
+
+-- without it the first sub zone after a login or reload would count as a new zone
+local function RememberZone()
+    lastZone, lastSubZone = GetZoneText(), GetSubZoneText()
 end
 
 local function UpdateExploredAreas()
@@ -221,6 +228,7 @@ function GW.UpdateZoneBanner()
         banner:RegisterEvent("PLAYER_ENTERING_WORLD")
         ZoneTextFrame:Hide()
         SubZoneTextFrame:Hide()
+        C_Timer.After(1, RememberZone)
     else
         banner:UnregisterEvent("MAP_EXPLORATION_UPDATED")
         banner:UnregisterEvent("PLAYER_ENTERING_WORLD")
