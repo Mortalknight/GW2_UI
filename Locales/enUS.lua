@@ -1393,3 +1393,5 @@ L["Shows the name and the rewards of a quest you turn in, like in Guild Wars 2."
 L["Interaction Hint"] = true
 L["Shows the key and the name of what you can interact with, like in Guild Wars 2. Needs \"%s\" and a key for it in the game's control settings."] = true
 L["%d in stock"] = true
+L["Before: %s"] = true
+L["The offer has changed"] = true

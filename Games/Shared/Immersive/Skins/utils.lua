@@ -1187,6 +1187,82 @@ local function SkinSmallWindow(frame, title, icon, closeButton)
 end
 GW.SkinSmallWindow = SkinSmallWindow
 
+function GW.SetItemRowClickArea(button, wholeRow)
+    if wholeRow then
+        button:SetHitRectInsets(-6, 36 - button:GetParent():GetWidth(), -3, -3)
+    else
+        button:SetHitRectInsets(0, 0, 0, 0)
+    end
+end
+
+-- item rows of the merchant and the trade window; blizzards button stays in charge, its click area covers the whole row
+function GW.SkinItemRow(slot, button, name)
+    button:SetSize(30, 30)
+    button:ClearAllPoints()
+    button:SetPoint("LEFT", 6, 0)
+    GW.SetItemRowClickArea(button, true)
+    button:SetFrameLevel(slot:GetFrameLevel() + 3)
+
+    slot.gwStripe = slot:CreateTexture(nil, "BACKGROUND")
+    slot.gwStripe:SetAllPoints()
+    slot.gwStripe:SetColorTexture(GW.Colors.SkinColors.ListStripe:GetRGBA())
+
+    slot.gwHover = slot:CreateTexture(nil, "BACKGROUND", nil, 1)
+    slot.gwHover:SetAllPoints()
+    slot.gwHover:SetTexture("Interface/AddOns/GW2_UI/textures/character/menu-hover.png")
+    slot.gwHover:SetVertexColor(GW.Colors.SkinColors.ListHover:GetRGBA())
+    slot.gwHover:Hide()
+
+    slot.gwQuality = slot:CreateTexture(nil, "ARTWORK")
+    slot.gwQuality:SetTexture("Interface/AddOns/GW2_UI/textures/uistuff/white.png")
+    slot.gwQuality:SetPoint("LEFT")
+    slot.gwQuality:SetSize(3, 30)
+
+    name:SetDrawLayer("ARTWORK")
+    name:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+    slot.gwDetails = slot:CreateFontString(nil, "ARTWORK")
+    slot.gwDetails:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, nil, -1)
+    for text, y in pairs({[name] = 7, [slot.gwDetails] = -7}) do
+        text:ClearAllPoints()
+        text:SetPoint("LEFT", button, "RIGHT", 8, y)
+        text:SetPoint("RIGHT", slot, "RIGHT", -6, y)
+        text:SetHeight(14)
+        text:SetJustifyH("LEFT")
+        text:SetWordWrap(false)
+    end
+
+    button:HookScript("OnEnter", function() slot.gwHover:Show() end)
+    button:HookScript("OnLeave", function() slot.gwHover:Hide() end)
+    button:HookScript("OnHide", function() slot.gwHover:Hide() end)
+end
+
+-- item name and border in quality color, white without one
+function GW.ColorByQuality(item, name, backdrop)
+    local quality = item and C_Item.GetItemQualityByID(item)
+    local r, g, b = GW.Colors.FallbackWhite:GetRGB()
+    if quality then
+        r, g, b = C_Item.GetItemQualityColor(quality)
+    end
+    backdrop:SetBackdropBorderColor(r, g, b)
+    if name then
+        name:SetTextColor(r, g, b)
+    end
+    return r, g, b
+end
+
+-- amount: optional text in front of the item level and the item type
+function GW.GetItemRowDetails(link, amount)
+    local details = {amount}
+    if link and GW.IsItemEligibleForItemLevelDisplay(link) then
+        tinsert(details, format(ITEM_LEVEL, C_Item.GetDetailedItemLevelInfo(link) or 0))
+    end
+    local subType = link and select(3, C_Item.GetItemInfoInstant(link))
+    if subType and subType ~= "" then
+        tinsert(details, subType)
+    end
+    return table.concat(details, ", ")
+end
+
 local function HandleScrollFrameHeaderButton(button, isLastButton)
     if not button.gwSkinned then
         if button.DisableDrawLayer then

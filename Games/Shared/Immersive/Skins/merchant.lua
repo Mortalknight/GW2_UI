@@ -3,7 +3,6 @@ local GW = select(2, ...)
 local L = GW.L
 
 local ROW_WIDTH, ROW_HEIGHT, ROWS = 318, 36, 10
-local WHITE = "Interface/AddOns/GW2_UI/textures/uistuff/white.png"
 local ITEM_BORDER = "Interface/AddOns/GW2_UI/textures/bag/bagitemborder.png"
 
 -- repair and junk buttons: the modern clients have a full icon each, the classic ones a crop of the repair sheet
@@ -34,14 +33,9 @@ local function AnchorTooltip(button)
     GameTooltip:SetAnchorType("ANCHOR_RIGHT", button:GetParent():GetRight() - button:GetRight(), 0)
 end
 
--- blizzards button stays in charge, its click area covers the whole row
 local function SkinRow(slot, button)
     slot:SetSize(ROW_WIDTH, ROW_HEIGHT)
-    button:SetSize(30, 30)
-    button:ClearAllPoints()
-    button:SetPoint("LEFT", 6, 0)
-    button:SetHitRectInsets(-6, 36 - ROW_WIDTH, -3, -3)
-    button:SetFrameLevel(slot:GetFrameLevel() + 3)
+    GW.SkinItemRow(slot, button, slot.Name)
     _G[button:GetName() .. "Stock"]:SetAlpha(0)
 
     if button.IconQuestTexture then
@@ -49,40 +43,8 @@ local function SkinRow(slot, button)
         button.IconQuestTexture:SetAllPoints()
     end
 
-    slot.gwStripe = slot:CreateTexture(nil, "BACKGROUND")
-    slot.gwStripe:SetAllPoints()
-    slot.gwStripe:SetColorTexture(GW.Colors.SkinColors.ListStripe:GetRGBA())
-
-    slot.gwHover = slot:CreateTexture(nil, "BACKGROUND", nil, 1)
-    slot.gwHover:SetAllPoints()
-    slot.gwHover:SetTexture("Interface/AddOns/GW2_UI/textures/character/menu-hover.png")
-    slot.gwHover:SetVertexColor(GW.Colors.SkinColors.ListHover:GetRGBA())
-    slot.gwHover:Hide()
-
-    slot.gwQuality = slot:CreateTexture(nil, "ARTWORK")
-    slot.gwQuality:SetTexture(WHITE)
-    slot.gwQuality:SetPoint("LEFT")
-    slot.gwQuality:SetSize(3, 30)
-
-    slot.Name:SetDrawLayer("ARTWORK")
-    slot.Name:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-    slot.gwDetails = slot:CreateFontString(nil, "ARTWORK")
-    slot.gwDetails:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, nil, -1)
-    for text, y in pairs({[slot.Name] = 7, [slot.gwDetails] = -7}) do
-        text:ClearAllPoints()
-        text:SetPoint("LEFT", button, "RIGHT", 8, y)
-        text:SetHeight(14)
-        text:SetJustifyH("LEFT")
-        text:SetWordWrap(false)
-    end
-
     _G[slot:GetName() .. "AltCurrencyFrame"]:SetFrameLevel(button:GetFrameLevel() + 1)
-    button:HookScript("OnEnter", function()
-        slot.gwHover:Show()
-        AnchorTooltip(button)
-    end)
-    button:HookScript("OnLeave", function() slot.gwHover:Hide() end)
-    button:HookScript("OnHide", function() slot.gwHover:Hide() end)
+    button:HookScript("OnEnter", AnchorTooltip)
     hooksecurefunc(button, "UpdateTooltip", AnchorTooltip)
     -- the rows cover the space where a dragged item could be dropped to sell it
     button:SetScript("OnReceiveDrag", function() MerchantItemButton_OnClick(MerchantFrame, "LeftButton") end)
@@ -157,20 +119,6 @@ local function PlaceRepairButtons()
     end
 end
 
--- item name and border in quality color, white without one
-local function ColorByQuality(item, name, backdrop)
-    local quality = item and C_Item.GetItemQualityByID(item)
-    local r, g, b = GW.Colors.FallbackWhite:GetRGB()
-    if quality then
-        r, g, b = C_Item.GetItemQualityColor(quality)
-    end
-    backdrop:SetBackdropBorderColor(r, g, b)
-    if name then
-        name:SetTextColor(r, g, b)
-    end
-    return r, g, b
-end
-
 local function IsRed(text, color)
     return text and text ~= "" and color and color.r > 0.9 and color.g < 0.2 and color.b < 0.2
 end
@@ -204,21 +152,6 @@ local function CanUse(index)
     end
     local isPurchasable, isUsable = select(6, GetMerchantItemInfo(index))
     return isPurchasable and isUsable
-end
-
-local function GetItemDetails(link, numInStock)
-    local details = {}
-    if numInStock and numInStock >= 0 then
-        tinsert(details, format(L["%d in stock"], numInStock))
-    end
-    if link and GW.IsItemEligibleForItemLevelDisplay(link) then
-        tinsert(details, format(ITEM_LEVEL, C_Item.GetDetailedItemLevelInfo(link) or 0))
-    end
-    local subType = link and select(3, C_Item.GetItemInfoInstant(link))
-    if subType and subType ~= "" then
-        tinsert(details, subType)
-    end
-    return table.concat(details, ", ")
 end
 
 -- the price stands at the right edge, a second currency behind the gold
@@ -255,14 +188,15 @@ local function UpdateRow(slot, button, isBuyback)
         MerchantFrame_RegisterForQualityUpdates()
     end
 
-    slot.gwQuality:SetVertexColor(ColorByQuality(link, slot.Name, button.icon.backdrop))
+    slot.gwQuality:SetVertexColor(GW.ColorByQuality(link, slot.Name, button.icon.backdrop))
     local redText = not isBuyback and GetRedText(index)
     local isKnown = redText == ITEM_SPELL_KNOWN
     if redText and (isKnown or not CanUse(index)) then
         slot.gwDetails:SetText(redText)
         slot.gwDetails:SetTextColor((isKnown and GW.Colors.SkinColors.Disabled or GW.Colors.SkinColors.Negative):GetRGB())
     else
-        slot.gwDetails:SetText(GetItemDetails(link, not isBuyback and button.numInStock))
+        local stock = not isBuyback and button.numInStock
+        slot.gwDetails:SetText(GW.GetItemRowDetails(link, stock and stock >= 0 and format(L["%d in stock"], stock) or nil))
         slot.gwDetails:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
     end
     -- blizzard does not reset it for the buyback
@@ -313,11 +247,11 @@ local function ColorItemsByQuality()
     local firstIndex = (MerchantFrame.page - 1) * MERCHANT_ITEMS_PER_PAGE
     for index = 1, isList and 0 or min(MERCHANT_ITEMS_PER_PAGE, GetMerchantNumItems() - firstIndex) do
         local button = _G["MerchantItem" .. index .. "ItemButton"]
-        ColorByQuality(button.link, _G["MerchantItem" .. index .. "Name"], button.icon.backdrop)
+        GW.ColorByQuality(button.link, _G["MerchantItem" .. index .. "Name"], button.icon.backdrop)
     end
 
     local buybackName = GetBuybackItemInfo(GetNumBuybackItems())
-    ColorByQuality(buybackName, buybackName and MerchantBuyBackItemName, MerchantBuyBackItemItemButtonIconTexture.backdrop)
+    GW.ColorByQuality(buybackName, buybackName and MerchantBuyBackItemName, MerchantBuyBackItemItemButtonIconTexture.backdrop)
 end
 
 local function OnMerchantInfoUpdate()
