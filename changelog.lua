@@ -28,6 +28,7 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.bug, [=[Group and raid frames (all but Retail): the icons for a summon and another phase show, on Forever also those for PvP objectives like a flag carrier]=]},
     {GW.Enum.ChangelogType.bug, [=[Chat: windows that were undocked or docked again fade out completely, together with their tab]=]},
     {GW.Enum.ChangelogType.bug, [=[Chat (Forever and Retail): a right-click on the social button only opens our menu again, also after being away]=]},
+    {GW.Enum.ChangelogType.feature, [=[Minimap (Forever, Classic Era and TBC): an icon for day and night can be turned on in the list of minimap buttons]=]},
     {GW.Enum.ChangelogType.feature, [=[Bank (Retail): the settings menu can sort the bank when opening it]=]},
     {GW.Enum.ChangelogType.bug, [=[Guild and communities window (Forever and Retail): the voice chat button is back, inviting to a community no longer throws an error]=]},
 })

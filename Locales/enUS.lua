@@ -965,6 +965,9 @@ L["The side of the minimap the buttons are on. Automatic puts them away from the
 L["Minimap Buttons"] = true
 L["Set the order of the buttons next to the minimap, uncheck a button to hide it. Hidden buttons leave no gap."] = true
 L["Addon Compartment"] = true
+L["Time of Day"] = true
+L["Day"] = true
+L["Night"] = true
 L["Automatic Bar Layout"] = true
 L["Current Location"] = true
 L["Display additional information (ilvl, pvp level)"] = "Display Additional Information (iLvl, PvP Level)"
