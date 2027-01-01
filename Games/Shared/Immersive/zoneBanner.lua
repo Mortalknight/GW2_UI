@@ -31,9 +31,9 @@ local banner
 local lastZone, lastSubZone
 local knownAreas = {}
 
--- blizzards level up and event toasts use the same place
+-- the level up and blizzards event toasts use the same place
 local function IsToasting()
-    return EventToastManagerFrame and EventToastManagerFrame:IsCurrentlyToasting() or LevelUpDisplay and LevelUpDisplay:IsShown()
+    return GwLevelUpBanner and GwLevelUpBanner:IsShown() or EventToastManagerFrame and EventToastManagerFrame:IsCurrentlyToasting() or LevelUpDisplay and LevelUpDisplay:IsShown()
 end
 
 local function ShowBanner(title, details, color, isSubZone, isComplete)
@@ -191,17 +191,20 @@ function GW.CreateBanner(name)
     return frame
 end
 
+function GW.AddBannerFlare(frame, anchor)
+    frame.flare = CreateFrame("Frame", nil, frame)
+    frame.flare:SetSize(1, 1)
+    frame.flare:SetPoint("CENTER", anchor)
+    frame.flare:SetScale(2)
+    frame.flare:SetAlpha(0.4)
+    frame.flare:SetFrameLevel(4)
+    GW.AddFlareAnimationToObject(frame, frame.flare)
+end
+
 local function CreateZoneBanner()
     banner = GW.CreateBanner("GwZoneBanner")
     banner:SetScript("OnEvent", OnEvent)
-
-    banner.flare = CreateFrame("Frame", nil, banner)
-    banner.flare:SetSize(1, 1)
-    banner.flare:SetPoint("CENTER", banner.title)
-    banner.flare:SetScale(2)
-    banner.flare:SetAlpha(0.4)
-    banner.flare:SetFrameLevel(4)
-    GW.AddFlareAnimationToObject(banner, banner.flare)
+    GW.AddBannerFlare(banner, banner.title)
 
     GW.RegisterMovableFrame(banner, L["Zone Name"], "zoneBanner", nil, nil, {GW.MoverOption.Scale})
     banner:ClearAllPoints()

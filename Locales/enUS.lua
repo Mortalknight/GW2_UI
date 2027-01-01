@@ -1378,5 +1378,6 @@ L["No suitable food in your bags"] = true
 L["Zone Name"] = true
 L["Shows the name of a zone you enter with its details and celebrates a fully explored zone, like in Guild Wars 2."] = true
 L["Zone fully explored"] = true
+L["Level reached"] = true
 L["Death Screen"] = true
 L["Darkens the screen for a moment when you die and shows what killed you, like in Guild Wars 2."] = true

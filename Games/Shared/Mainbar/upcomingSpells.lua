@@ -403,6 +403,20 @@ local function GetRewardDisplay(reward)
     return icon, name, subText
 end
 
+function GW.GetTrainableSpellIcons(level)
+    local icons = {}
+    if not GW.HAS_LEVEL_REWARDS then return icons end
+
+    -- right after a level up the list is not marked dirty yet
+    UpdateUpcomingSpells()
+    for _, reward in ipairs(trainableRewards) do
+        if reward.level == level then
+            tinsert(icons, (GetRewardDisplay(reward)))
+        end
+    end
+    return icons
+end
+
 local function GetRequirementText(requirements)
     local texts = {}
     for _, requirement in ipairs(requirements or {}) do

@@ -563,8 +563,8 @@ local BAGS_PREVIEW = {
 
 local NOTIFICATION_PREVIEW = {
     show = function()
-        if not (GW.AlertPreviews and GW.AlertPreviews.LEVEL_UP) then return false end
-        GW.AlertPreviews.LEVEL_UP()
+        if not (GW.AlertPreviews and GW.AlertPreviews.NEW_MAIL) then return false end
+        GW.AlertPreviews.NEW_MAIL()
     end,
     hide = function() end,
 }

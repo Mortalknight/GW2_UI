@@ -16,6 +16,7 @@
     <Script file ="minimap.lua"/>
     <Script file ="zoneBanner.lua"/>
     <Script file ="deathScreen.lua"/>
+    <Script file ="levelUp.lua"/>
     <Script file ="widgetUI.lua"/>
     <Script file ="minimapInstanceDifficult.lua"/>
 </Ui>

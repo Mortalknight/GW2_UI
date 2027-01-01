@@ -18,6 +18,7 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.change, [=[Reputation: new look with the faction art in color, the standing at a glance and the progress of a category in percent]=]},
     {GW.Enum.ChangelogType.feature, [=[Zone name: a large banner like in Guild Wars 2 with the area, the level range, the PvP status and how much you have explored, a fully explored zone is celebrated; can be moved and turned off in the settings]=]},
     {GW.Enum.ChangelogType.feature, [=[Death screen: the screen darkens for a moment when you die and shows what killed you, if the game tells it; can be turned off in the settings]=]},
+    {GW.Enum.ChangelogType.feature, [=[Level up: a large celebration in the middle of the screen with your gains and the new spells at the trainer replaces our notifications and Blizzard's level banner; can be turned off in the notification settings]=]},
     {GW.Enum.ChangelogType.feature, [=[Pet page (all but Retail): shows the damage bonus, the loyalty trend and the abilities, a click on a food from your bags feeds the pet]=]},
     {GW.Enum.ChangelogType.change, [=[Character page: the stats show their name instead of an icon and are sorted into groups you can collapse and move, a right-click on the cog or the settings switch back to icons]=]},
     {GW.Enum.ChangelogType.change, [=[Character page (Forever and Retail): a missing enchant shows as a small icon and only at max level]=]},

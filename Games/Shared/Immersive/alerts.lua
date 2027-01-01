@@ -887,14 +887,8 @@ local function ShowCalendarAlert(text)
     GW.AlertSystem:AddAlert(text, nil, CALENDAR_STATUS_INVITED, toggleCalendar, ICONS .. "clock.png", false)
 end
 
-local function ShowLevelUpAlert(level, talentPoints, numNewPvpTalentSlots)
-    GW.AlertSystem:AddAlert(LEVEL_UP_YOU_REACHED .. " " .. LEVEL .. " " .. level, nil, PLAYER_LEVEL_UP, false, ICONS .. "icon-levelup.png", true)
-    if talentPoints and talentPoints > 0 then
-        GW.AlertSystem:AddAlert(LEVEL_UP_TALENT_MAIN, nil, LEVEL_UP_TALENT_SUB, false, ICONS .. "talent-icon.png", false)
-    end
-    if GW.Retail and C_SpecializationInfo.CanPlayerUsePVPTalentUI() and numNewPvpTalentSlots and numNewPvpTalentSlots > 0 then
-        GW.AlertSystem:AddAlert(LEVEL_UP_PVP_TALENT_MAIN, nil, BONUS_TALENTS, false, ICONS .. "talent-icon.png", false)
-    end
+local function ShowLevelUpAlert(isPreview, ...)
+    GW.ShowLevelUp(isPreview, ...)
     PlayAlertSound(GW.settings.notifications.levelUp)
 end
 
@@ -961,7 +955,7 @@ local function PlayerName()
     return UnitName("player")
 end
 GW.AlertPreviews = {
-    LEVEL_UP = function() ShowLevelUpAlert(UnitLevel("player"), 1) end,
+    LEVEL_UP = function() ShowLevelUpAlert(true, UnitLevel("player"), 0, 0, 1) end,
     NEW_SPELL = function()
         local spellInfo = C_Spell.GetSpellInfo(8690) -- Hearthstone
         ShowSpellAlert(spellInfo.name, spellInfo.iconID, 8690)
@@ -1108,8 +1102,8 @@ local function CLEUHandling(_, _, subEvent, _, _, srcName, _, _, _, _, _, _, spe
     end
 end
 
-local function OnLevelUp(level, talentPoints, numNewPvpTalentSlots)
-    ShowLevelUpAlert(level, talentPoints, numNewPvpTalentSlots)
+local function OnLevelUp(...)
+    ShowLevelUpAlert(false, ...)
     for _, v in pairs(toastQueue) do
         if v.event == "LEARNED_SPELL_IN_SKILL_LINE" then
             v.event = ""
@@ -1267,8 +1261,7 @@ end
 local function AlertContainerFrameOnEvent(self, event, ...)
     local settings = GW.settings
     if event == "PLAYER_LEVEL_UP" and settings.notifications.levelUp.enabled then
-        local level, _, _, talentPoints, numNewPvpTalentSlots = ...
-        OnLevelUp(level, talentPoints, numNewPvpTalentSlots)
+        OnLevelUp(...)
     elseif event == "LEARNED_SPELL_IN_SKILL_LINE" and settings.notifications.newSpell.enabled and not self.ignoreNewSpells then
         OnSpellLearned(...)
     elseif event == "PLAYER_SPECIALIZATION_CHANGED" and settings.notifications.newSpell.enabled then
@@ -1393,6 +1386,7 @@ function GW.LoadAlertSystem()
     end
     GW.RegisterMovableFrame(container, L["Alert Frames"], "notifications", "Blizzard,Widgets", {300, 5}, nil, nil, postDragFunction)
 
+    GW.ToggleBlizzardLevelUp()
     container:RegisterEvent("PLAYER_LEVEL_UP")
     container:RegisterUnitEvent("PLAYER_SPECIALIZATION_CHANGED", "player")
     container:RegisterEvent("UPDATE_PENDING_MAIL")
