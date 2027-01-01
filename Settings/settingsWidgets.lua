@@ -236,9 +236,24 @@ local NEVER_NEW = {header = true, subHeader = true, note = true, tabs = true}
 
 local NEW_SIGN_SPACE = [[|TInterface\Common\spacer:14:14|t]]
 
+-- entries that came before they were remembered
+local NEW_ENTRIES = {DAYTIME = true}
+
+-- lists and multiple choices with entries of our own, spell lists and lists built by a function change on their own
+local function HasFixedEntries(opt)
+    return type(opt.optionsList) == "table" and (opt.optionType == "list" or opt.hasCheckbox) and opt.tooltipType ~= "spell"
+end
+
 local function IsNewOption(opt)
     local seen = GW.global.seenSettings
-    return seen ~= nil and not NEVER_NEW[opt.optionType] and not seen[opt.seenKey]
+    if not seen or NEVER_NEW[opt.optionType] then return false end
+    if not seen[opt.seenKey] then return true end
+
+    local entries = GW.global.seenEntries[opt.seenKey]
+    for _, value in ipairs(entries and opt.optionsList or {}) do
+        if not entries[value] then return true end
+    end
+    return false
 end
 
 local function IsSeenThisVersion(opt)
@@ -271,13 +286,22 @@ end
 
 -- the first run knows every option, except the ones marked by hand as new in this version
 local function SeedSeenSettings()
-    if not GW.global or GW.global.seenSettings then return end
-    local seen = CopyTable(GW.HiddenSettingKeys)
-    GW.global.seenSettings = seen
+    if not GW.global then return end
+    local isFirstRun = not GW.global.seenSettings
+    local seen = GW.global.seenSettings or CopyTable(GW.HiddenSettingKeys)
+    local seenEntries = GW.global.seenEntries or {}
+    GW.global.seenSettings, GW.global.seenEntries = seen, seenEntries
     for _, panel in ipairs(GW.SettingsPanels) do
         for _, opt in ipairs(panel.gwOptions) do
-            if not opt.legacyNew then
+            if isFirstRun and not opt.legacyNew then
                 seen[opt.seenKey] = true
+            end
+            if HasFixedEntries(opt) and not seenEntries[opt.seenKey] then
+                local entries = {}
+                for _, value in ipairs(opt.optionsList) do
+                    entries[value] = isFirstRun or not NEW_ENTRIES[value] or nil
+                end
+                seenEntries[opt.seenKey] = entries
             end
         end
     end
@@ -290,6 +314,10 @@ local function MarkOptionsSeen(opts)
     for _, opt in ipairs(opts) do
         if IsNewOption(opt) and (not opt.tab or opt.gwPanel.seenTabs[opt.tab]) then
             seen[opt.seenKey] = GW.GetVersionString()
+            local entries = GW.global.seenEntries[opt.seenKey]
+            for _, value in ipairs(entries and opt.optionsList or {}) do
+                entries[value] = true
+            end
             if opt.__widget then
                 SetOptionTitle(opt.__widget)
             end
