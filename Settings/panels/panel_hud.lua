@@ -47,6 +47,7 @@ local function LoadHudPanel()
     general:AddOption(L["Screen border"], L["Shows the frame around the edges of the screen."], {getterSetter = "hud.screenBorder", callback = function() GW.ToggleHudBackground(); GW.UpdateMicroBarOrientation() end})
     general:AddOption(L["Zone Name"], L["Shows the name of a zone you enter with its details and celebrates a fully explored zone, like in Guild Wars 2."], {getterSetter = "zoneBanner.enabled", callback = function() GW.UpdateZoneBanner() end, previewFunc = function() GW.PreviewZoneBanner() end})
     general:AddOption(L["Death Screen"], L["Darkens the screen for a moment when you die and shows what killed you, like in Guild Wars 2."], {getterSetter = "general.deathScreen", previewFunc = function() GW.ShowDeathScreen(true) end})
+    general:AddOption(QUEST_COMPLETE, L["Shows the name and the rewards of a quest you turn in, like in Guild Wars 2."], {getterSetter = "questComplete.enabled", callback = function() GW.UpdateQuestCompleteBanner() end, previewFunc = function() GW.PreviewQuestCompleteBanner() end})
     general:AddOption(L["Interaction Hint"], format(L["Shows the key and the name of what you can interact with, like in Guild Wars 2. Needs \"%s\" and a key for it in the game's control settings."], ENABLE_INTERACT_TEXT), {getterSetter = "interactHint.enabled", callback = function() GW.UpdateInteractHint() end, previewFunc = function() GW.PreviewInteractHint() end})
 
     -- EXPERIENCE BAR

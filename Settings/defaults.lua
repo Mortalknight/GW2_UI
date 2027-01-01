@@ -309,6 +309,18 @@ GW.globalDefault = {
             scale = 1,
         },
 
+        questComplete = {
+            enabled = true,
+            pos = {
+                point = "TOP",
+                relativePoint = "TOP",
+                xOfs = 0,
+                yOfs = -250,
+                hasMoved = false,
+            },
+            scale = 1,
+        },
+
         interactHint = {
             enabled = true,
             pos = {

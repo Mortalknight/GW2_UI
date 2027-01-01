@@ -794,6 +794,7 @@ local function evPlayerLogin(self)
     GW.UpdateCursorGcdRing()
     GW.UpdateLootFeed()
     GW.UpdateZoneBanner()
+    GW.UpdateQuestCompleteBanner()
     GW.UpdateInteractHint()
 
     if not GW.ShouldBlockIncompatibleAddon("DynamicCam") then -- Only touch this setting if no other addon for this is loaded

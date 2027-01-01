@@ -75,6 +75,9 @@ function GW.ShowLevelUp(isPreview, level, ...)
         if GwZoneBanner then
             GwZoneBanner:Hide()
         end
+        if GwQuestCompleteBanner then
+            GwQuestCompleteBanner:Hide()
+        end
         banner:Show()
         banner.flare.animationGroup:Play()
         banner.animation:Stop()

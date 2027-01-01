@@ -31,9 +31,9 @@ local banner
 local lastZone, lastSubZone
 local knownAreas = {}
 
--- the level up and blizzards event toasts use the same place
-local function IsToasting()
-    return GwLevelUpBanner and GwLevelUpBanner:IsShown() or EventToastManagerFrame and EventToastManagerFrame:IsCurrentlyToasting() or LevelUpDisplay and LevelUpDisplay:IsShown()
+-- the level up, a completed quest and blizzards event toasts use the same place
+function GW.IsToasting()
+    return GwLevelUpBanner and GwLevelUpBanner:IsShown() or GwQuestCompleteBanner and GwQuestCompleteBanner:IsShown() or EventToastManagerFrame and EventToastManagerFrame:IsCurrentlyToasting() or LevelUpDisplay and LevelUpDisplay:IsShown()
 end
 
 local function ShowBanner(title, details, color, isSubZone, isComplete)
@@ -93,6 +93,10 @@ local function GetZoneDetails(subZone, pvpType, faction, map, explored, total)
 end
 
 local function UpdateZone()
+    if GW.IsToasting() then
+        C_Timer.After(1, UpdateZone)
+        return
+    end
     local zone, subZone = GetZoneText(), GetSubZoneText()
     local isNewZone = zone ~= lastZone
     if not isNewZone and subZone == lastSubZone then return end
@@ -102,8 +106,6 @@ local function UpdateZone()
     if explored then
         knownAreas[map.mapID] = knownAreas[map.mapID] or explored
     end
-
-    if IsToasting() then return end
 
     local pvpType, _, faction = C_PvP.GetZonePVPInfo()
     local color = GW.ZoneColors[pvpType] or GW.Colors.TextColors.LightHeader
@@ -125,7 +127,7 @@ local function RememberZone()
 end
 
 local function UpdateExploredAreas()
-    if IsToasting() then
+    if GW.IsToasting() then
         C_Timer.After(1, UpdateExploredAreas)
         return
     end

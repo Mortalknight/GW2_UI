@@ -1389,6 +1389,7 @@ L["Waiting for the group"] = true
 L["%d of %d ready"] = true
 L["Death Screen"] = true
 L["Darkens the screen for a moment when you die and shows what killed you, like in Guild Wars 2."] = true
+L["Shows the name and the rewards of a quest you turn in, like in Guild Wars 2."] = true
 L["Interaction Hint"] = true
 L["Shows the key and the name of what you can interact with, like in Guild Wars 2. Needs \"%s\" and a key for it in the game's control settings."] = true
 L["%d in stock"] = true
