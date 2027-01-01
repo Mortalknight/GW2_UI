@@ -202,6 +202,7 @@ GW.globalDefault = {
             lootRollDetails = false,
             readyCheckPreparation = true,
             cursorGcdRing = false,
+            deathScreen = true,
             autoReleasePvP = false,
             trainAllButton = false,
             hideErrorsInCombat = false,

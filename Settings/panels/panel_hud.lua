@@ -45,6 +45,8 @@ local function LoadHudPanel()
     general:AddOptionDropdown(L["HUD background in combat"], L["Death, forms, skyriding and class effects keep their own background."], {getterSetter = "hud.backgroundArtCombat", callback = GW.UpdateHudBackgroundArt, optionsList = select(1, GW.GetHudBackgroundArtOptions()), optionNames = select(2, GW.GetHudBackgroundArtOptions()), dependence = {["hud.background"] = true}})
     general:AddOptionSlider(L["HUD background opacity"], nil, {getterSetter = "hud.backgroundAlpha", callback = GW.UpdateHudBackgroundAlpha, isPercent = true, min = 0, max = 1, decimalNumbers = 2, step = 0.05, dependence = {["hud.background"] = true}})
     general:AddOption(L["Screen border"], L["Shows the frame around the edges of the screen."], {getterSetter = "hud.screenBorder", callback = function() GW.ToggleHudBackground(); GW.UpdateMicroBarOrientation() end})
+    general:AddOption(L["Zone Name"], L["Shows the name of a zone you enter with its details and celebrates a fully explored zone, like in Guild Wars 2."], {getterSetter = "zoneBanner.enabled", callback = function() GW.UpdateZoneBanner() end, previewFunc = function() GW.PreviewZoneBanner() end})
+    general:AddOption(L["Death Screen"], L["Darkens the screen for a moment when you die and shows what killed you, like in Guild Wars 2."], {getterSetter = "general.deathScreen", previewFunc = function() GW.ShowDeathScreen(true) end})
 
     -- EXPERIENCE BAR
     xpBar:AddOption(ENABLE, L["Shows the experience and reputation bar at the bottom of the screen."], {getterSetter = "hud.xpBar", callback = function() GW.ShowRlPopup = true end, isMasterToggle = true, groupHeaderName = XPBAR_LABEL})

@@ -156,27 +156,44 @@ local function CreateAlpha(group, order, from, to)
     return alpha
 end
 
-local function CreateBanner()
-    banner = CreateFrame("Frame", "GwZoneBanner", UIParent)
-    banner:SetSize(600, 80)
-    banner:SetFrameStrata("LOW")
-    banner:SetFrameLevel(5)
-    banner:Hide()
+function GW.CreateBanner(name)
+    local frame = CreateFrame("Frame", name, UIParent)
+    frame:SetSize(600, 80)
+    frame:SetFrameStrata("LOW")
+    frame:SetFrameLevel(5)
+    frame:Hide()
+
+    frame.title = frame:CreateFontString(nil, "OVERLAY")
+    frame.title:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.BigHeader, "SHADOW", 18)
+    frame.title:SetPoint("BOTTOM", frame, "CENTER", 0, 2)
+
+    frame.line = frame:CreateTexture(nil, "ARTWORK")
+    frame.line:SetTexture("Interface/AddOns/GW2_UI/textures/hud/levelreward-sep.png")
+    frame.line:SetSize(450, 2)
+    frame.line:SetPoint("CENTER")
+
+    frame.details = frame:CreateFontString(nil, "OVERLAY")
+    frame.details:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Header, "SHADOW")
+    frame.details:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    frame.details:SetPoint("TOP", frame, "CENTER", 0, -8)
+
+    frame.animation = frame:CreateAnimationGroup()
+    CreateAlpha(frame.animation, 1, 0, 1)
+    local grow = frame.animation:CreateAnimation("Scale")
+    grow:SetTarget(frame.line)
+    grow:SetScaleFrom(0.01, 1)
+    grow:SetScaleTo(1, 1)
+    grow:SetDuration(FADE_TIME)
+    grow:SetSmoothing("OUT")
+    grow:SetOrder(1)
+    frame.fadeOut = CreateAlpha(frame.animation, 2, 1, 0)
+    frame.animation:SetScript("OnFinished", function() frame:Hide() end)
+    return frame
+end
+
+local function CreateZoneBanner()
+    banner = GW.CreateBanner("GwZoneBanner")
     banner:SetScript("OnEvent", OnEvent)
-
-    banner.title = banner:CreateFontString(nil, "OVERLAY")
-    banner.title:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.BigHeader, "SHADOW", 18)
-    banner.title:SetPoint("BOTTOM", banner, "CENTER", 0, 2)
-
-    banner.line = banner:CreateTexture(nil, "ARTWORK")
-    banner.line:SetTexture("Interface/AddOns/GW2_UI/textures/hud/levelreward-sep.png")
-    banner.line:SetSize(450, 2)
-    banner.line:SetPoint("CENTER")
-
-    banner.details = banner:CreateFontString(nil, "OVERLAY")
-    banner.details:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Header, "SHADOW")
-    banner.details:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
-    banner.details:SetPoint("TOP", banner, "CENTER", 0, -8)
 
     banner.flare = CreateFrame("Frame", nil, banner)
     banner.flare:SetSize(1, 1)
@@ -185,18 +202,6 @@ local function CreateBanner()
     banner.flare:SetAlpha(0.4)
     banner.flare:SetFrameLevel(4)
     GW.AddFlareAnimationToObject(banner, banner.flare)
-
-    banner.animation = banner:CreateAnimationGroup()
-    CreateAlpha(banner.animation, 1, 0, 1)
-    local grow = banner.animation:CreateAnimation("Scale")
-    grow:SetTarget(banner.line)
-    grow:SetScaleFrom(0.01, 1)
-    grow:SetScaleTo(1, 1)
-    grow:SetDuration(FADE_TIME)
-    grow:SetSmoothing("OUT")
-    grow:SetOrder(1)
-    banner.fadeOut = CreateAlpha(banner.animation, 2, 1, 0)
-    banner.animation:SetScript("OnFinished", function() banner:Hide() end)
 
     GW.RegisterMovableFrame(banner, L["Zone Name"], "zoneBanner", nil, nil, {GW.MoverOption.Scale})
     banner:ClearAllPoints()
@@ -210,7 +215,7 @@ function GW.UpdateZoneBanner()
     local enabled = GW.settings.zoneBanner.enabled
     if not banner then
         if not enabled then return end
-        CreateBanner()
+        CreateZoneBanner()
     end
 
     GW.ToggleMover(banner.gwMover, enabled)
@@ -238,7 +243,7 @@ end
 
 function GW.PreviewZoneBanner()
     if not banner then
-        CreateBanner()
+        CreateZoneBanner()
         GW.ToggleMover(banner.gwMover, false)
     end
     ShowZoneComplete(GetZoneText())

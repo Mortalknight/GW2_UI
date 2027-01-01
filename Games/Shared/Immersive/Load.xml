@@ -15,6 +15,7 @@
     <Script file ="lootRoll.lua"/>
     <Script file ="minimap.lua"/>
     <Script file ="zoneBanner.lua"/>
+    <Script file ="deathScreen.lua"/>
     <Script file ="widgetUI.lua"/>
     <Script file ="minimapInstanceDifficult.lua"/>
 </Ui>
