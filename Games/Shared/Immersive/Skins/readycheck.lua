@@ -78,6 +78,37 @@ local function CreatePanelTexture(frame, key, layer, subLevel, texture)
     return frame[key]
 end
 
+-- also the panel of the dungeon finder windows
+function GW.CreateReadyCheckPanel(frame, title)
+    local background = CreatePanelTexture(frame, "gwReadyCheckBackground", "BACKGROUND", 0, MANAGE_GROUP_BG)
+    background:SetAllPoints(frame)
+
+    local headerShade = CreatePanelTexture(frame, "gwReadyCheckHeaderShade", "BACKGROUND", 1, STATUS_BAR_TEXTURE)
+    headerShade:SetPoint("TOPLEFT", frame, "TOPLEFT", 5, -5)
+    headerShade:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -5, -5)
+    headerShade:SetHeight(38)
+    headerShade:SetVertexColor(0, 0, 0, 0.55)
+
+    local footerShade = CreatePanelTexture(frame, "gwReadyCheckFooterShade", "BACKGROUND", 1, STATUS_BAR_TEXTURE)
+    footerShade:SetPoint("BOTTOMLEFT", frame, "BOTTOMLEFT", 5, 5)
+    footerShade:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -5, 5)
+    footerShade:SetHeight(42)
+    footerShade:SetVertexColor(0, 0, 0, 0.28)
+
+    local divider = CreatePanelTexture(frame, "gwReadyCheckDivider", "ARTWORK", 2, LEVEL_REWARD_SEPARATOR)
+    divider:SetPoint("TOPLEFT", frame, "TOPLEFT", 18, -43)
+    divider:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -18, -43)
+    divider:SetHeight(2)
+
+    title:SetParent(frame)
+    title:ClearAllPoints()
+    title:SetPoint("TOPLEFT", frame, "TOPLEFT", 58, -12)
+    title:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -18, -12)
+    title:SetJustifyH("LEFT")
+    title:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.BigHeader, "SHADOW", 1)
+    title:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+end
+
 local function GetReadyCheckTitle(listener)
     if GW.isModern then return listener.TitleContainer.TitleText end
 
@@ -100,39 +131,12 @@ local function ApplyReadyCheckLayout()
     listener:ClearAllPoints()
     listener:SetAllPoints(frame)
 
-    local background = CreatePanelTexture(listener, "gwReadyCheckBackground", "BACKGROUND", 0, MANAGE_GROUP_BG)
-    background:SetAllPoints(listener)
-
-    local headerShade = CreatePanelTexture(listener, "gwReadyCheckHeaderShade", "BACKGROUND", 1, STATUS_BAR_TEXTURE)
-    headerShade:SetPoint("TOPLEFT", listener, "TOPLEFT", 5, -5)
-    headerShade:SetPoint("TOPRIGHT", listener, "TOPRIGHT", -5, -5)
-    headerShade:SetHeight(38)
-    headerShade:SetVertexColor(0, 0, 0, 0.55)
-
-    local footerShade = CreatePanelTexture(listener, "gwReadyCheckFooterShade", "BACKGROUND", 1, STATUS_BAR_TEXTURE)
-    footerShade:SetPoint("BOTTOMLEFT", listener, "BOTTOMLEFT", 5, 5)
-    footerShade:SetPoint("BOTTOMRIGHT", listener, "BOTTOMRIGHT", -5, 5)
-    footerShade:SetHeight(42)
-    footerShade:SetVertexColor(0, 0, 0, 0.28)
-
-    local divider = CreatePanelTexture(listener, "gwReadyCheckDivider", "ARTWORK", 2, LEVEL_REWARD_SEPARATOR)
-    divider:SetPoint("TOPLEFT", listener, "TOPLEFT", 18, -43)
-    divider:SetPoint("TOPRIGHT", listener, "TOPRIGHT", -18, -43)
-    divider:SetHeight(2)
-
     if GW.isModern then
         listener.NineSlice:Hide()
         listener.Bg:Hide()
     end
 
-    local title = GetReadyCheckTitle(listener)
-    title:SetParent(listener)
-    title:ClearAllPoints()
-    title:SetPoint("TOPLEFT", listener, "TOPLEFT", 58, -12)
-    title:SetPoint("TOPRIGHT", listener, "TOPRIGHT", -18, -12)
-    title:SetJustifyH("LEFT")
-    title:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.BigHeader, "SHADOW", 1)
-    title:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    GW.CreateReadyCheckPanel(listener, GetReadyCheckTitle(listener))
 
     if GW.isModern then
         listener.TitleContainer:Hide()

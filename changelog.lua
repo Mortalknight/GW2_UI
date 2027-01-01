@@ -21,6 +21,8 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.feature, [=[Level up: a large celebration in the middle of the screen with your gains and the new spells at the trainer replaces our notifications and Blizzard's level banner; can be turned off in the notification settings]=]},
     {GW.Enum.ChangelogType.change, [=[Flight map: way points like in Guild Wars 2, a bar below the map shows the destination, the stopovers, the price and, once you have flown a route, the flight time]=]},
     {GW.Enum.ChangelogType.change, [=[Loot window: slim rows with the quality at the edge, a mark on quest items and a button that takes everything]=]},
+    {GW.Enum.ChangelogType.change, [=[Dungeon finder (Retail, Mists and Wrath): the windows for a ready group and the role check look like our ready check, a bar shows how much time is left to accept]=]},
+    {GW.Enum.ChangelogType.change, [=[Group invitation with a role choice (all but Classic Era and TBC): same look, the roles are large fields]=]},
     {GW.Enum.ChangelogType.feature, [=[Pet page (all but Retail): shows the damage bonus, the loyalty trend and the abilities, a click on a food from your bags feeds the pet]=]},
     {GW.Enum.ChangelogType.change, [=[Character page: the stats show their name instead of an icon and are sorted into groups you can collapse and move, a right-click on the cog or the settings switch back to icons]=]},
     {GW.Enum.ChangelogType.change, [=[Character page (Forever and Retail): a missing enchant shows as a small icon and only at max level]=]},
