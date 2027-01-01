@@ -408,6 +408,7 @@ local function reskinMicroButton(btn, name, mbf, hook)
 
     if btn.PushedBackground then btn.PushedBackground:SetTexture() end
     if btn.PushedShadow then btn.PushedShadow:SetTexture() end
+    if btn.FlashBorder then btn.FlashBorder:SetTexture() end
     if btn.FlashContent then btn.FlashContent:SetTexture() end
     if btn.Background then btn.Background:SetTexture() end
     if btn.Flash then btn.Flash:SetTexture() end
@@ -421,12 +422,6 @@ local function reskinMicroButton(btn, name, mbf, hook)
         btn.Portrait:GwSetInside()
         btn.Portrait:SetAlpha(0)
         btn.Portrait:SetScale(0.00001)
-    end
-
-    if btn.FlashBorder then
-        btn.FlashBorder:GwSetInside()
-        btn.FlashBorder:SetAlpha(0)
-        btn.FlashBorder:SetScale(0.00001)
     end
 
     if not btn.GwNotify then
