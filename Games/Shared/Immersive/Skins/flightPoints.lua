@@ -13,7 +13,7 @@ local NODES = {
     UNREACHABLE = {sprite = 2, size = 20, color = GW.Colors.SkinColors.Disabled},
 }
 
-local bar
+local bar, flightBar
 local routes, flight = {}, {}
 
 local function SetWaypoint(texture, node, isHovered)
@@ -54,16 +54,58 @@ local function GetFlightTime(index)
     return seconds and format("|T%s:14:14|t %s", CLOCK, SecondsToClock(seconds))
 end
 
+-- nothing can be cast during a flight, so the time left takes the place of the cast bar
+local function CreateFlightBar()
+    flightBar = GW.CreateTimerBar(UIParent, GW.Colors.SkinColors.Waypoint)
+    flightBar:Hide()
+    flightBar:SetSize(240, 6)
+    if GwCastingBarPlayer then
+        flightBar:SetPoint("CENTER", GwCastingBarPlayer)
+    else
+        flightBar:SetPoint("BOTTOM", 0, 300)
+    end
+
+    flightBar.time = flightBar:CreateFontString(nil, "OVERLAY")
+    flightBar.time:SetPoint("BOTTOMRIGHT", flightBar, "TOPRIGHT", 0, 4)
+    flightBar.name = flightBar:CreateFontString(nil, "OVERLAY")
+    flightBar.name:SetPoint("BOTTOMLEFT", flightBar, "TOPLEFT", 0, 4)
+    flightBar.name:SetPoint("RIGHT", flightBar.time, "LEFT", -8, 0)
+    flightBar.name:SetJustifyH("LEFT")
+    flightBar.name:SetWordWrap(false)
+    for _, text in ipairs({flightBar.name, flightBar.time}) do
+        text:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small, "SHADOW")
+        text:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    end
+
+    flightBar:SetScript("OnUpdate", function(self)
+        local left = max(0, self.endTime - GetTime())
+        self:SetValue(self.seconds - left)
+        self.time:SetText(SecondsToClock(left))
+    end)
+end
+
+local function ShowFlightBar()
+    local seconds = GW.global.flightTimes and GW.global.flightTimes[flight.route]
+    if not seconds then return end
+    flightBar.seconds = seconds
+    flightBar.endTime = flight.start + seconds
+    flightBar:SetMinMaxValues(0, seconds)
+    flightBar.name:SetText(flight.route:match("[^>]+$"))
+    flightBar:Show()
+end
+
 local function FlightTimer_OnEvent(_, event)
     if event == "PLAYER_CONTROL_LOST" then
         -- a stun on the way or long after a failed start is no take off
         if flight.route and GetTime() - flight.taken < 5 then
             flight.start = GetTime()
+            ShowFlightBar()
         end
     elseif flight.start then
         GW.global.flightTimes = GW.global.flightTimes or {}
         GW.global.flightTimes[flight.route] = Round(GetTime() - flight.start)
         wipe(flight)
+        flightBar:Hide()
     end
 end
 
@@ -75,7 +117,10 @@ local function LoadFlightTimer()
     hooksecurefunc("TakeTaxiNode", function(index)
         flight = {route = routes[index], taken = GetTime()}
     end)
-    hooksecurefunc("TaxiRequestEarlyLanding", function() wipe(flight) end)
+    hooksecurefunc("TaxiRequestEarlyLanding", function()
+        wipe(flight)
+        flightBar:Hide()
+    end)
 end
 
 local function Node_OnEnter(self)
@@ -147,6 +192,7 @@ function GW.SkinFlightPoints(map)
     bar.name:SetWordWrap(false)
 
     TaxiFrame:HookScript("OnShow", UpdateNodes)
+    CreateFlightBar()
     LoadFlightTimer()
 end
 

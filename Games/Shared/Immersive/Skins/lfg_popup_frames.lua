@@ -39,19 +39,13 @@ local function SkinAnswerButton(button, scheme, point, x)
 end
 
 local function CreateTimeBar(frame, y)
-    local bar = CreateFrame("StatusBar", nil, frame)
+    local bar = GW.CreateTimerBar(frame, GW.Colors.SkinColors.TalentGold)
     bar:SetPoint("BOTTOMLEFT", 20, y)
     bar:SetPoint("BOTTOMRIGHT", -52, y)
     bar:SetHeight(6)
-    bar:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png")
-    bar:SetStatusBarColor(GW.Colors.SkinColors.TalentGold:GetRGB())
     bar:SetMinMaxValues(0, PROPOSAL_TIME)
     bar.endTime = 0
     frame.gwTimeBar = bar
-
-    local track = bar:CreateTexture(nil, "BACKGROUND")
-    track:SetAllPoints()
-    track:SetColorTexture(GW.Colors.SkinColors.TimerTrack:GetRGBA())
 
     local seconds = bar:CreateFontString(nil, "OVERLAY")
     StyleText(seconds, "Small", GW.Colors.TextColors.LightHeader)

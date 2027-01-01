@@ -255,6 +255,17 @@ local function SkinArrowDropdown(dropdown)
 end
 GW.SkinArrowDropdown = SkinArrowDropdown
 
+function GW.CreateTimerBar(parent, color)
+    local bar = CreateFrame("StatusBar", nil, parent)
+    bar:SetStatusBarTexture("Interface/AddOns/GW2_UI/textures/uistuff/gwstatusbar.png")
+    bar:SetStatusBarColor(color:GetRGB())
+
+    local track = bar:CreateTexture(nil, "BACKGROUND")
+    track:SetAllPoints()
+    track:SetColorTexture(GW.Colors.SkinColors.TimerTrack:GetRGBA())
+    return bar
+end
+
 local function HandleIcon(icon, backdrop, backdropTexture, isBorder)
     icon:SetTexCoord(0.07, 0.93, 0.07, 0.93)
     local parent = icon:GetParent()

@@ -19,7 +19,7 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.feature, [=[Zone name: a large banner like in Guild Wars 2 with the area, the level range, the PvP status and how much you have explored, a fully explored zone is celebrated; can be moved and turned off in the settings]=]},
     {GW.Enum.ChangelogType.feature, [=[Death screen: the screen darkens for a moment when you die and shows what killed you, if the game tells it; can be turned off in the settings]=]},
     {GW.Enum.ChangelogType.feature, [=[Level up: a large celebration in the middle of the screen with your gains and the new spells at the trainer replaces our notifications and Blizzard's level banner; can be turned off in the notification settings]=]},
-    {GW.Enum.ChangelogType.change, [=[Flight map: way points like in Guild Wars 2, a bar below the map shows the destination, the stopovers, the price and, once you have flown a route, the flight time]=]},
+    {GW.Enum.ChangelogType.change, [=[Flight map: way points like in Guild Wars 2, a bar below the map shows the destination, the stopovers, the price and, once you have flown a route, the flight time; during the flight a bar in place of the cast bar shows the time left]=]},
     {GW.Enum.ChangelogType.change, [=[Loot window: slim rows with the quality at the edge, a mark on quest items and a button that takes everything]=]},
     {GW.Enum.ChangelogType.change, [=[Dungeon finder (Retail, Mists and Wrath): the windows for a ready group and the role check look like our ready check, a bar shows how much time is left to accept]=]},
     {GW.Enum.ChangelogType.change, [=[Group invitation with a role choice (all but Classic Era and TBC): same look, the roles are large fields]=]},
