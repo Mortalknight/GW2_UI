@@ -1292,18 +1292,47 @@ function GW.SetButtonRowTexts(row, name, details, value, nameOffset)
 end
 
 -- the old list windows draw a frame in their art, our window covers what lies inside it
-function GW.SkinClassicListWindow(frame, title, icon, closeButton)
+-- right: how far blizzards unused texture border reaches into the frame
+function GW.SkinClassicListWindow(frame, title, icon, closeButton, right)
+    right = right or 34
     frame:GwStripTextures()
     CreateFrameHeaderWithBody(frame, title, icon, nil, nil, nil, true)
     frame.gwHeader:ClearAllPoints()
     frame.gwHeader:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 10, -43)
-    frame.gwHeader:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -34, -43)
-    frame.tex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -34, 75)
+    frame.gwHeader:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -right, -43)
+    frame.tex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -right, 75)
 
     closeButton:GwSkinButton(true)
     closeButton:SetSize(20, 20)
     closeButton:ClearAllPoints()
-    closeButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -39, -16)
+    closeButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -right - 5, -16)
+end
+
+-- a player in the pvp score lists, the team color at the left edge
+function GW.UpdateScoreRow(row, isOwn, isEven, r, g, b)
+    if not row.gwEdge then
+        row.gwStripe = row:CreateTexture(nil, "BACKGROUND")
+        row.gwStripe:SetAllPoints()
+        row.gwEdge = row:CreateTexture(nil, "BORDER")
+        row.gwEdge:SetPoint("TOPLEFT")
+        row.gwEdge:SetPoint("BOTTOMLEFT")
+        row.gwEdge:SetWidth(3)
+    end
+    local stripe = isOwn and GW.Colors.SkinColors.ListOwn or isEven and GW.Colors.SkinColors.ListStripe or GW.Colors.Transparent
+    row.gwStripe:SetColorTexture(stripe:GetRGBA())
+    row.gwEdge:SetColorTexture(r, g, b)
+end
+
+function GW.ColorScoreValue(text, value, bestValue)
+    local color = GW.Colors.FallbackWhite
+    if GW.NotSecretValue(value) then
+        if value == 0 then
+            color = GW.Colors.SkinColors.Disabled
+        elseif value and value == bestValue then
+            color = GW.Colors.SkinColors.QuestGold
+        end
+    end
+    text:SetVertexColor(color:GetRGB())
 end
 
 function GW.SkinClassicCollapseAllButton(button)

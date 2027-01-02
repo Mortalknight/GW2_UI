@@ -969,6 +969,7 @@ local function evLoadSkins()
     elseif not GW.Forever then
         GW.LoadQuestLogFrameSkin()
         GW.LoadTradeSkillSkin()
+        GW.LoadWorldStateScoreSkin()
     end
 
     GW.LoadQuestFrameSkin()

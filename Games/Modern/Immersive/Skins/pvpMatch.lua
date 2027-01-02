@@ -24,18 +24,9 @@ local function UpdateRow(row, rowData, index)
         for _, background in ipairs(row.Backgrounds) do
             background:Hide()
         end
-        row.gwStripe = row:CreateTexture(nil, "BACKGROUND")
-        row.gwStripe:SetAllPoints()
-        row.gwEdge = row:CreateTexture(nil, "BORDER")
-        row.gwEdge:SetPoint("TOPLEFT")
-        row.gwEdge:SetPoint("BOTTOMLEFT")
-        row.gwEdge:SetWidth(3)
     end
-    local isOwn = rowData.name == GW.myname
-    local stripe = isOwn and GW.Colors.SkinColors.ListOwn or index % 2 == 0 and GW.Colors.SkinColors.ListStripe or GW.Colors.Transparent
-    row.gwStripe:SetColorTexture(stripe:GetRGBA())
     local team = row.backgroundColor or PVPMatchUtil.GetCellColor(rowData.faction, row.useAlternateColor)
-    row.gwEdge:SetColorTexture(team:GetRGB())
+    GW.UpdateScoreRow(row, rowData.name == GW.myname, index % 2 == 0, team:GetRGB())
 end
 
 local function UpdateName(cell, rowData)
@@ -43,15 +34,7 @@ local function UpdateName(cell, rowData)
 end
 
 local function ColorValue(cell, value)
-    local color = GW.Colors.FallbackWhite
-    if GW.NotSecretValue(value) then
-        if value == 0 then
-            color = GW.Colors.SkinColors.Disabled
-        elseif value and value == best[cell.dataProviderKey] then
-            color = GW.Colors.SkinColors.QuestGold
-        end
-    end
-    cell.text:SetVertexColor(color:GetRGB())
+    GW.ColorScoreValue(cell.text, value, best[cell.dataProviderKey])
 end
 
 local function UpdateValue(cell, rowData)
