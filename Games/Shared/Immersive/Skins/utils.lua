@@ -1938,8 +1938,7 @@ local function HandleModelSceneControlFrame(controlFrame)
             if button.NormalTexture then
                 button.NormalTexture:SetAlpha(0)
             end
-            button:SetSize(24, 24)
-            button:GwCreateBackdrop(GW.BackdropTemplates.DefaultWithSmallBorder) -- flush on the button, no outer frame
+            button:GwCreateBackdrop(GW.BackdropTemplates.DefaultWithSmallBorder, true, -4, -4)
             if button.Icon then
                 button.Icon:SetSize(14, 14)
                 button.Icon:SetDesaturated(true)

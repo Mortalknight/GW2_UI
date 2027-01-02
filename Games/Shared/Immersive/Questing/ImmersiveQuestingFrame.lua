@@ -1433,6 +1433,9 @@ function GW.LoadImmersiveQuesting()
         return true
     end
     frame:SetMovable(true)
+    hooksecurefunc("DressUpItemLink", function()
+        DressUpFrame:SetFrameStrata(frame:IsShown() and "DIALOG" or "MEDIUM")
+    end)
     frame.container.playerModel:OnLoad()
     GW.LoadSpokenSync(frame)
 

@@ -199,6 +199,11 @@ local function GwSkinCheckButton(button, isRadio, size, artOnly)
     if button.SetDisabledCheckedTexture then button:SetDisabledCheckedTexture(art.checked) end
     if button.SetPushedTexture then button:SetPushedTexture(art.normal) end
     if button.SetDisabledTexture then button:SetDisabledTexture(art.disabled) end
+    if not isRadio and button.SetHighlightTexture then
+        button:SetHighlightTexture(art.checked, "ADD")
+        button:GetHighlightTexture():SetVertexColor(GW.Colors.Accent:GetRGB())
+        button:GetHighlightTexture():SetAlpha(0.5)
+    end
     -- a disabled but checked button keeps its mark, only dimmed
     local disabledChecked = button.GetDisabledCheckedTexture and button:GetDisabledCheckedTexture()
     if disabledChecked then

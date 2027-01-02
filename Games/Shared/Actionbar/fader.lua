@@ -436,17 +436,20 @@ function GW.TrackActionBarChanges()
     fmActionbar.gw_IsEnabled = true
 end
 
--- after a reconnect blizzards bar toggles can arrive after our load, so login and reload read them again
-local loginWatcher = CreateFrame("Frame")
-loginWatcher:SetScript("OnEvent", function(self, _, isInitialLogin, isReloadingUi)
-    if isInitialLogin or isReloadingUi then
-        self:UnregisterAllEvents()
-        GW.TrackActionBarChanges()
+-- after a reconnect the toggles can arrive long after our load, blizzard reads them again with every bar update
+local function CheckActionBarToggles()
+    local mainBar = GwMainActionBar or MainActionBar
+    local toggles = {GetActionBarToggles()}
+    for i = 1, 7 do
+        if mainBar["gw_Bar" .. i].gw_IsEnabled ~= toggles[i] then
+            GW.TrackActionBarChanges()
+            return
+        end
     end
-end)
+end
 
 function GW.WatchActionBarChanges()
     hooksecurefunc("SetActionBarToggles", function() C_Timer.After(1, GW.TrackActionBarChanges) end)
-    loginWatcher:RegisterEvent("PLAYER_ENTERING_WORLD")
+    hooksecurefunc("MultiActionBar_Update", CheckActionBarToggles)
     GW.TrackActionBarChanges()
 end
