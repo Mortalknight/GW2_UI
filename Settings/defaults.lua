@@ -2077,6 +2077,9 @@ GW.globalDefault = {
             trade = {
                 enabled = true,
             },
+            guildWindows = {
+                enabled = true,
+            },
             stable = {
                 enabled = true,
             },

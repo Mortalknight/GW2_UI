@@ -918,6 +918,7 @@ local function evLoadSkins()
     GW.LoadChatConfigSkin()
     GW.LoadChannelsSkin()
     GW.LoadTradeSkin()
+    GW.LoadGuildWindowsSkin()
     GW.LoadStableSkin()
     GW.LoadClassTrainerSkin()
     GW.LoadTrainAllButton()
@@ -1005,7 +1006,7 @@ local function evLoadSkins()
     GW.LoadQuestTimersSkin()
     GW.LoadInspectFrameSkin()
 
-    if not (GW.Classic or GW.TBC or GW.Wrath or GW.Forever) then
+    if not (GW.Classic or GW.Forever) then
         GW.LoadSocketUISkin()
     end
 end

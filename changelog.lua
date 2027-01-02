@@ -26,6 +26,7 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.change, [=[Merchant: one row per item with the price on the right, the second line shows the item level, the type, the stock or what you lack to use it]=]},
     {GW.Enum.ChangelogType.change, [=[Trade window: both offers as rows, each side shows whether it has accepted, an item your partner changes or removes is marked with what was there before]=]},
     {GW.Enum.ChangelogType.change, [=[Trainer: one row per spell with the price on the right, what you can not learn yet is grey and tells what is missing; the Classic clients get the icons and the description as a tooltip]=]},
+    {GW.Enum.ChangelogType.change, [=[Guild windows: founding a guild, the petition, the tabard designer and the guild ranks have our look; the socket window too, now also on TBC and Wrath]=]},
     {GW.Enum.ChangelogType.change, [=[Dungeon finder (Retail, Mists and Wrath): the windows for a ready group and the role check look like our ready check, a bar shows how much time is left to accept]=]},
     {GW.Enum.ChangelogType.change, [=[Group invitation with a role choice (all but Classic Era and TBC): same look, the roles are large fields]=]},
     {GW.Enum.ChangelogType.feature, [=[Pet page (all but Retail): shows the damage bonus, the loyalty trend and the abilities, a click on a food from your bags feeds the pet]=]},

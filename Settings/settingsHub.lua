@@ -335,6 +335,7 @@ end
 
 local function Search(text, keepScroll)
     local q = S.Norm(text)
+    local findNew = q == "new" or q == S.Norm(NEW)
     local dp, all = CreateDataProvider(), {}
     for _, area in ipairs(areas) do
         for _, section in ipairs(area.shownSections) do
@@ -344,7 +345,7 @@ local function Search(text, keepScroll)
                 if IsHeader(opt) then
                     if opt.optionType == "header" then wipe(headers) end
                     headers[opt.optionType] = opt.name ~= section.name and opt or nil
-                elseif opt.optionType ~= "tabs" and opt.gwSearchText:find(q, 1, true) then
+                elseif opt.optionType ~= "tabs" and (opt.gwSearchText:find(q, 1, true) or findNew and (S.IsNewOption(opt) or S.IsSeenThisVersion(opt))) then
                     tinsert(all, opt)
                     if S.IsOptionVisible(opt) then
                         -- the headers above the hit, once per group

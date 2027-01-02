@@ -1,75 +1,62 @@
 ---@class GW2
 local GW = select(2, ...)
+
+local function SkinSocket(socket)
+    -- the frame stays, it carries the color name for the colorblind mode
+    socket.BracketFrame.ClosedBracket:SetAlpha(0)
+    socket.BracketFrame.OpenBracket:SetAlpha(0)
+    socket.Icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
+    GW.HandleItemButtonCrop(socket)
+    for _, region in ipairs({socket:GetRegions()}) do
+        local layer = region:GetDrawLayer()
+        if layer == "BACKGROUND" or layer == "BORDER" and region ~= socket.Background then
+            region:SetAlpha(0)
+        end
+    end
+end
+
+local function MakeMovable(frame)
+    local header = frame.gwHeader
+    frame:SetMovable(true)
+    frame:SetClampedToScreen(true)
+    header:EnableMouse(true)
+    header:SetHitRectInsets(0, 35, 0, 0) -- the close button
+    header:RegisterForDrag("LeftButton")
+    header:SetScript("OnDragStart", function() frame:StartMoving() end)
+    header:SetScript("OnDragStop", function() frame:StopMovingOrSizing() end)
+end
+
 local function ApplySocketUISkin()
     if not GW.settings.skins.socket.enabled then return end
 
-    ItemSocketingFrame:SetFrameStrata("DIALOG")
-
-    ItemSocketingFramePortrait:Hide()
-    ItemSocketingFrame:GwStripTextures()
-    ItemSocketingFrameCloseButton:GwSkinButton(true)
-    ItemSocketingFrameCloseButton:SetSize(20, 20)
-
-    local regions = {ItemSocketingFrame:GetRegions()}
-    for _,region in pairs(regions) do
-        if region:IsObjectType("FontString") then
-            if region:GetText() then
-                region:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.BigHeader, nil, 2)
-                break
-            end
+    local frame = ItemSocketingFrame
+    local title
+    for _, region in ipairs({frame:GetRegions()}) do
+        if region:IsObjectType("FontString") and region:GetText() == ITEM_SOCKETING then
+            title = region
         end
     end
 
-    local tex = ItemSocketingFrame:CreateTexture(nil, "BACKGROUND", nil, 0)
-    tex:SetPoint("TOP", ItemSocketingFrame, "TOP", 0, 20)
-    local w, h = ItemSocketingFrame:GetSize()
-    tex:SetSize(w + 50, h + 70)
-    tex:SetTexture("Interface/AddOns/GW2_UI/textures/party/manage-group-bg.png")
-    ItemSocketingFrame.tex = tex
-
+    frame:SetFrameStrata("DIALOG")
+    frame:GwStripTextures()
+    GW.HandlePortraitFrameArt(frame)
+    frame.Inset:Hide()
+    GW.SkinSmallWindow(frame, title, "Interface/AddOns/GW2_UI/textures/character/questlog-window-icon.png", frame.CloseButton)
+    MakeMovable(frame)
 
     ItemSocketingDescription:DisableDrawLayer("BORDER")
     ItemSocketingDescription:DisableDrawLayer("BACKGROUND")
     ItemSocketingScrollFrame:GwStripTextures()
-
+    ItemSocketingScrollFrame:SetPoint("TOPLEFT", 22, -44)
+    ItemSocketingScrollFrame:SetHeight(288)
+    GW.AddDetailsBackground(ItemSocketingScrollFrame)
     GW.HandleTrimScrollBar(ItemSocketingScrollFrame.ScrollBar)
     GW.HandleScrollControls(ItemSocketingScrollFrame)
 
-    for i = 1, MAX_NUM_SOCKETS  do
-        local button = ItemSocketingFrame.SocketingContainer["Socket" .. i]
-
-        if button then
-            if button.BracketFrame then
-                button.BracketFrame:GwKill()
-            end
-            if button.Icon then
-                button.Icon:SetTexCoord(0.1, 0.9, 0.1, 0.9)
-                GW.HandleItemButtonCrop(button)
-            end
-        end
+    for _, socket in ipairs(frame.SocketingContainer.SocketFrames) do
+        SkinSocket(socket)
     end
-
-    local ApplySocketsButton = ItemSocketingFrame.SocketingContainer.ApplySocketsButton
-    if ApplySocketsButton then
-        ApplySocketsButton:ClearAllPoints()
-        ApplySocketsButton:SetPoint("BOTTOMRIGHT", ItemSocketingFrame, "BOTTOMRIGHT", -5, -10)
-        ApplySocketsButton:GwSkinButton(false, true)
-    end
-
-    ItemSocketingFrame.mover = CreateFrame("Frame", nil, ItemSocketingFrame)
-    ItemSocketingFrame.mover:EnableMouse(true)
-    ItemSocketingFrame:SetMovable(true)
-    ItemSocketingFrame.mover:SetSize(w, 30)
-    ItemSocketingFrame.mover:SetPoint("BOTTOMLEFT", ItemSocketingFrame, "TOPLEFT", 0, -20)
-    ItemSocketingFrame.mover:SetPoint("BOTTOMRIGHT", ItemSocketingFrame, "TOPRIGHT", 0, 20)
-    ItemSocketingFrame.mover:RegisterForDrag("LeftButton")
-    ItemSocketingFrame:SetClampedToScreen(true)
-    ItemSocketingFrame.mover:SetScript("OnDragStart", function(self)
-        self:GetParent():StartMoving()
-    end)
-    ItemSocketingFrame.mover:SetScript("OnDragStop", function(self)
-        self:GetParent():StopMovingOrSizing()
-    end)
+    frame.SocketingContainer.ApplySocketsButton:GwSkinButton(false, true)
 end
 
 local function LoadSocketUISkin()

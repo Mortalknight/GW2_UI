@@ -537,5 +537,6 @@ GW.SettingsRows = {
     AnchorFullWidth = AnchorFullWidth,
     SetRowMasterToggleSeparatorShown = SetRowMasterToggleSeparatorShown,
     IsNewOption = IsNewOption,
+    IsSeenThisVersion = IsSeenThisVersion,
     MarkOptionsSeen = MarkOptionsSeen,
 }
