@@ -180,7 +180,7 @@ local function UpdateMasterToggleStyle(of, hovered)
     local r, g, b = GW.Colors.TextColors.LightHeader:GetRGB()
 
     if of.masterToggleBg then
-        local textWidth = of.title:GetStringWidth()
+        local textWidth = of.title:GetStringWidth() + (of.gwNewLabelWidth or 0)
         of.masterToggleBg:SetWidth(math.max(80, math.min(textWidth + 22, of:GetWidth() - 36)))
         of.masterToggleBg:SetColorTexture(r, g, b, hovered and 0.16 or (checked and 0.08 or 0))
     end
@@ -234,7 +234,8 @@ end
 -- =========================
 local NEVER_NEW = {header = true, subHeader = true, note = true, tabs = true}
 
-local NEW_SIGN_SPACE = [[|TInterface\Common\spacer:14:14|t]]
+local NEW_LABEL_SCALE = 0.8
+local NEW_LABEL_GAP = 6
 
 -- lists and multiple choices with entries of our own, spell lists and lists built by a function change on their own
 local function HasFixedEntries(opt)
@@ -265,19 +266,35 @@ local function PanelHasNewOptions(panel)
     return false
 end
 
-local function SetOptionTitle(of)
-    local isNew, isSeen = IsNewOption(of), IsSeenThisVersion(of)
-    of.title:SetText(((isNew or isSeen) and NEW_SIGN_SPACE or "") .. (of.displayName or ""))
-    if (isNew or isSeen) and not of.gwNewSign then
-        of.gwNewSign = of:CreateTexture(nil, "OVERLAY")
-        of.gwNewSign:SetTexture("Interface/OptionsFrame/UI-OptionsFrame-NewFeatureIcon")
-        of.gwNewSign:SetSize(14, 14)
-        of.gwNewSign:SetPoint("LEFT", of.title, "LEFT")
+local function PlaceNewLabel(of)
+    local title = of.title
+    local isCentered = title:GetJustifyH() == "CENTER"
+    local offset = title:GetWrappedWidth() / (isCentered and 2 or 1) + NEW_LABEL_GAP
+    of.gwNewLabel:SetPoint("LEFT", title, isCentered and "CENTER" or "LEFT", offset / NEW_LABEL_SCALE, 0)
+end
+
+local function CreateNewLabel(of)
+    local label = CreateFrame("Frame", nil, of, "NewFeatureLabelTemplate")
+    label:SetScale(NEW_LABEL_SCALE)
+    of.gwNewLabel = label
+    of.gwNewLabelWidth = label:GetTextWidth() * NEW_LABEL_SCALE + NEW_LABEL_GAP
+    -- a long name wraps earlier, the label would run into the controls
+    of.title:SetWidth(of.title:GetWidth() - of.gwNewLabelWidth)
+    hooksecurefunc(of.title, "SetText", function() PlaceNewLabel(of) end)
+    PlaceNewLabel(of)
+end
+
+-- glows until the option was seen, then stays dimmed for the rest of this version
+local function UpdateNewLabel(of)
+    local isNew = IsNewOption(of)
+    local isMarked = (isNew or IsSeenThisVersion(of)) and of.title:IsShown()
+    if isMarked and not of.gwNewLabel then
+        CreateNewLabel(of)
     end
-    if of.gwNewSign then
-        of.gwNewSign:SetShown(isNew or isSeen)
-        local brightness = isNew and 1 or 120 / 255
-        of.gwNewSign:SetVertexColor(brightness, brightness, brightness)
+    if of.gwNewLabel then
+        of.gwNewLabel:SetShown(isMarked)
+        of.gwNewLabel.Glow:SetShown(isNew)
+        of.gwNewLabel:SetAlpha(isNew and 1 or 0.5)
     end
 end
 
@@ -316,7 +333,7 @@ local function MarkOptionsSeen(opts)
                 entries[value] = true
             end
             if opt.__widget then
-                SetOptionTitle(opt.__widget)
+                UpdateNewLabel(opt.__widget)
             end
         end
     end
@@ -355,7 +372,7 @@ CreateOrGetOptionWidget = function(opt)
     -- Basistitle (falls vorhanden im Template)
     of.title:SetFont(DAMAGE_TEXT_FONT, 12)
     of.title:SetShadowColor(0, 0, 0, 1)
-    SetOptionTitle(of)
+    of.title:SetText(of.displayName or "")
     if of.isMasterToggle then
         of.title:SetTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
     else
@@ -363,6 +380,7 @@ CreateOrGetOptionWidget = function(opt)
     end
     -- Deine vorhandene Typ-spezifische Logik hier hinein:
     GW.SettingsInitOptionWidget(of, opt)
+    UpdateNewLabel(of)
     SetupMasterToggleStyle(of)
 
     -- subtle hover feedback on every interactive row (master toggles have their own)

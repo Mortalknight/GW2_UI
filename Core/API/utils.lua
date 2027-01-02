@@ -1400,6 +1400,10 @@ end
 local NEW_MENUS = {spellbook = true}
 local NEW_MENU_ENTRIES = {["bags.autoOpenContexts.guildBank"] = true}
 
+local function AddNewText(label)
+    return label .. "  " .. GW.Colors.SkinColors.QuestGold:WrapTextInColorCode(NEW_CAPS)
+end
+
 function GW.CreateMenuNewTracker(menuID, button)
     local tracker = {keys = {}}
     local badge = button:CreateTexture(nil, "OVERLAY")
@@ -1439,14 +1443,14 @@ function GW.CreateMenuNewTracker(menuID, button)
         if key then
             tinsert(self.keys, key)
         end
-        return IsNew(key) and (GW.NewSign .. label) or label
+        return IsNew(key) and AddNewText(label) or label
     end
 
     -- the label of a submenu, new when one of its entries is
     function tracker:GroupLabel(label, keys)
         for _, key in ipairs(keys) do
             if IsNew(key) then
-                return GW.NewSign .. label
+                return AddNewText(label)
             end
         end
         return label
