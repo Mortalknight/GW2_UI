@@ -30,6 +30,7 @@ addChange("13.4.0", {
     {GW.Enum.ChangelogType.change, [=[Guild windows: founding a guild, the petition, the tabard designer and the guild ranks have our look; the socket window too, now also on TBC and Wrath]=]},
     {GW.Enum.ChangelogType.change, [=[Dungeon finder (Retail, Mists and Wrath): the windows for a ready group and the role check look like our ready check, a bar shows how much time is left to accept]=]},
     {GW.Enum.ChangelogType.change, [=[Group invitation with a role choice (all but Classic Era and TBC): same look, the roles are large fields]=]},
+    {GW.Enum.ChangelogType.change, [=[PvP scoreboard (Forever and Retail): names in class color, the team at the edge, your own row stands out; after the match the best value of each column is gold]=]},
     {GW.Enum.ChangelogType.feature, [=[Pet page (all but Retail): shows the damage bonus, the loyalty trend and the abilities, a click on a food from your bags feeds the pet]=]},
     {GW.Enum.ChangelogType.change, [=[Character page: the stats show their name instead of an icon and are sorted into groups you can collapse and move, a right-click on the cog or the settings switch back to icons]=]},
     {GW.Enum.ChangelogType.change, [=[Character page (Forever and Retail): a missing enchant shows as a small icon and only at max level]=]},
