@@ -1771,6 +1771,16 @@ local function LoadMicroMenu()
         end
     ]=])
     mbf.cf:HookScript("OnLeave", mbf_OnLeave)
+    -- blizzards auto hide can keep the bar shown after our fade out, its buttons would work unseen
+    local function ShowFadedBar()
+        if fo:IsPlaying() or mbf.cf:GetAlpha() == 0 then
+            mbf.cf:fadeIn()
+        end
+    end
+    mbf.cf:HookScript("OnEnter", ShowFadedBar)
+    for _, button in pairs(slotButtons) do
+        button:HookScript("OnEnter", ShowFadedBar)
+    end
     mbf.cf:SetShown(not GW.settings.micromenu.fade)
 
     if GW.isModern then
