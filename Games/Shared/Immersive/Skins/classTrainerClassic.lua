@@ -42,38 +42,10 @@ local function GetMissingRequirements(index)
     return #missing > 0 and GW.Colors.SkinColors.Negative:WrapTextInColorCode(REQUIRES_LABEL .. " " .. table.concat(missing, ", ")) or nil
 end
 
-local function ShowRowTooltip(row)
-    if row.gwButton:IsShown() then
-        GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
-        GameTooltip:SetTrainerService(row:GetID())
-        if row.gwDetails:IsTruncated() then
-            local r, g, b = GW.Colors.SkinColors.SubText:GetRGB()
-            GameTooltip:AddLine(row.gwDetails:GetText(), r, g, b, true)
-        end
-        GameTooltip:Show()
-    else
-        GameTooltip:Hide()
-    end
-end
-
 local function SkinRow(row)
     row:SetHeight(ROW_HEIGHT)
-    row.gwButton = CreateFrame("Frame", nil, row)
-    row.gwIcon = row.gwButton:CreateTexture(nil, "ARTWORK")
-    row.gwIcon:SetAllPoints()
-    GW.HandleIcon(row.gwIcon, true, GW.BackdropTemplates.ColorableBorderOnly)
-    row.gwIcon.backdrop:SetBackdropBorderColor(GW.Colors.SkinColors.IconBorder:GetRGBA())
-    row.gwName = row:CreateFontString(nil, "ARTWORK")
-    GW.SkinItemRow(row, row.gwButton, row.gwName)
+    GW.SkinButtonRow(row, "SetTrainerService")
     row.gwQuality:Hide()
-    row.gwDetails:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
-
-    row.gwPrice = row:CreateFontString(nil, "ARTWORK")
-    row.gwPrice:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
-    row.gwName:SetPoint("RIGHT", row.gwPrice, "LEFT", -6, 0)
-
-    row:HookScript("OnEnter", ShowRowTooltip)
-    row:HookScript("OnLeave", GameTooltip_Hide)
     row:HookScript("OnClick", function() HandleModifiedItemClick(GetTrainerServiceItemLink(row:GetID())) end)
 end
 
@@ -86,7 +58,6 @@ local function UpdateRow(row)
 
     row.gwStripe:SetShown(index % 2 == 1)
     row.gwButton:SetShown(not isHeader)
-    row.gwName:SetText(name or UNKNOWN)
     row.gwName:SetTextColor((isHeader and GW.Colors.TextColors.LightHeader or isAvailable and GW.Colors.FallbackWhite or GW.Colors.SkinColors.Disabled):GetRGB())
 
     local details, price = {}, ""
@@ -105,17 +76,10 @@ local function UpdateRow(row)
             price = cost > 0 and GW.FormatPrice(cost) or ""
         end
     end
-    row.gwDetails:SetText(table.concat(details, ", "))
-    row.gwPrice:SetText(price)
-    local y = #details > 0 and 7 or 0
-    row.gwName:SetPoint("LEFT", row, "LEFT", isHeader and 24 or 44, y)
-    row.gwPrice:SetPoint("RIGHT", -6, y)
+    GW.SetButtonRowTexts(row, name or UNKNOWN, table.concat(details, ", "), price, isHeader and 24 or nil)
 
     if GetTrainerSelectionIndex() == index then
         ClassTrainerSkillHighlightFrame:SetPoint("BOTTOMRIGHT", row)
-    end
-    if row.gwHover:IsShown() then
-        ShowRowTooltip(row)
     end
 end
 
@@ -192,18 +156,9 @@ end
 local function ApplyClassTrainerSkin()
     local frame = ClassTrainerFrame
     isList = not (_G.LeaPlusDB and _G.LeaPlusDB.EnhanceTrainers == "On")
-    frame:GwStripTextures()
+    GW.SkinClassicListWindow(frame, ClassTrainerNameText, nil, ClassTrainerFrameCloseButton)
     ClassTrainerFramePortrait:Hide()
     ClassTrainerExpandButtonFrame:GwStripTextures()
-
-    -- the old window draws a frame in its art, our window covers what lies inside it
-    GW.CreateFrameHeaderWithBody(frame, ClassTrainerNameText, nil, nil, nil, nil, true)
-    frame.gwHeader:ClearAllPoints()
-    frame.gwHeader:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 10, -43)
-    frame.gwHeader:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -34, -43)
-    frame.tex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -34, 75)
-    ClassTrainerNameText:GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.BigHeader, nil, 2)
-    ClassTrainerNameText:SetJustifyH("LEFT")
     frame.gwHeader.windowIcon:SetSize(48, 48)
     frame.gwHeader.windowIcon:ClearAllPoints()
     frame.gwHeader.windowIcon:SetPoint("CENTER", frame.gwHeader, "BOTTOMLEFT", 30, 19)
@@ -220,10 +175,6 @@ local function ApplyClassTrainerSkin()
     ClassTrainerGreetingText:SetWordWrap(true)
     ClassTrainerGreetingText:SetMaxLines(2)
 
-    ClassTrainerFrameCloseButton:GwSkinButton(true)
-    ClassTrainerFrameCloseButton:SetSize(20, 20)
-    ClassTrainerFrameCloseButton:ClearAllPoints()
-    ClassTrainerFrameCloseButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -39, -16)
     ClassTrainerTrainButton:GwSkinButton(false, true)
     ClassTrainerCancelButton:GwSkinButton(false, true)
     if frame.FilterDropdown then
@@ -253,14 +204,7 @@ local function ApplyClassTrainerSkin()
     hooksecurefunc("ClassTrainerFrame_Update", SkinRows)
     ClassTrainerSkillHighlight:SetTexture(MENU_HOVER)
 
-    GW.HookClassicCollapseTexture(ClassTrainerCollapseAllButton)
-    -- blizzard disables it while the trainer has nothing to show
-    ClassTrainerCollapseAllButton:SetDisabledTexture("Interface/AddOns/GW2_UI/Textures/uistuff/arrow_right.png")
-    ClassTrainerCollapseAllButton:GetDisabledTexture():SetDesaturated(true)
-    ClassTrainerCollapseAllButton:GetDisabledTexture():SetSize(16, 16)
-    ClassTrainerCollapseAllButton:ClearHighlightTexture()
-    ClassTrainerCollapseAllButton:GetFontString():GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Normal)
-    ClassTrainerCollapseAllButton:GetFontString():GwLockTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+    GW.SkinClassicCollapseAllButton(ClassTrainerCollapseAllButton)
 
     ClassTrainerSkillIcon:GwStripTextures()
     ClassTrainerSkillIcon:GwCreateBackdrop(GW.BackdropTemplates.DefaultWithColorableBorder, true)

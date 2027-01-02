@@ -32,6 +32,7 @@
     <Script file="inspectFrame.lua"/>
     <Script file="dressUpFrameClassic.lua"/>
     <Script file="classTrainerClassic.lua"/>
+    <Script file="tradeSkillClassic.lua"/>
     <Script file="questTimers.lua"/>
     <Script file="flightPoints.lua"/>
     <Script file="flightmapClassic.lua"/>

@@ -2062,6 +2062,9 @@ GW.globalDefault = {
             classTrainer = {
                 enabled = true,
             },
+            tradeSkill = {
+                enabled = true,
+            },
             addonList = {
                 enabled = true,
             },

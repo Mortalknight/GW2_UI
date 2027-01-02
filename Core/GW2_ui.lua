@@ -968,6 +968,7 @@ local function evLoadSkins()
         GW.LoadTalkingHeadSkin()
     elseif not GW.Forever then
         GW.LoadQuestLogFrameSkin()
+        GW.LoadTradeSkillSkin()
     end
 
     GW.LoadQuestFrameSkin()

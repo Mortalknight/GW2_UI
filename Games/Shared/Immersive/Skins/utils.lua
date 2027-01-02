@@ -1238,6 +1238,85 @@ function GW.SkinItemRow(slot, button, name)
     hoverFrame:HookScript("OnHide", function() slot.gwHover:Hide() end)
 end
 
+-- blizzards buttons of the trainer and the professions as item rows with a value on the right;
+-- tooltipMethod gets the id of the button
+function GW.SkinButtonRow(row, tooltipMethod, icon, name, value)
+    row.gwButton = CreateFrame("Frame", nil, row)
+    row.gwIcon = icon or row.gwButton:CreateTexture()
+    row.gwIcon:SetParent(row.gwButton)
+    row.gwIcon:SetDrawLayer("ARTWORK")
+    row.gwIcon:SetAllPoints(row.gwButton)
+    HandleIcon(row.gwIcon, true, GW.BackdropTemplates.ColorableBorderOnly)
+    row.gwIcon.backdrop:SetBackdropBorderColor(GW.Colors.SkinColors.IconBorder:GetRGBA())
+    row.gwName = name or row:CreateFontString()
+    GW.SkinItemRow(row, row.gwButton, row.gwName)
+    row.gwDetails:SetTextColor(GW.Colors.SkinColors.SubText:GetRGB())
+
+    row.gwValue = value or row:CreateFontString()
+    row.gwValue:SetDrawLayer("ARTWORK")
+    row.gwValue:GwSetFontTemplate(UNIT_NAME_FONT, GW.Enum.TextSizeType.Small)
+    row.gwValue:ClearAllPoints()
+    row.gwName:SetPoint("RIGHT", row.gwValue, "LEFT", -6, 0)
+
+    if tooltipMethod then
+        row.gwTooltipMethod = tooltipMethod
+        row:HookScript("OnEnter", GW.ShowButtonRowTooltip)
+        row:HookScript("OnLeave", GameTooltip_Hide)
+    end
+end
+
+function GW.ShowButtonRowTooltip(row)
+    if not row.gwButton:IsShown() then
+        GameTooltip:Hide()
+        return
+    end
+    GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
+    GameTooltip[row.gwTooltipMethod](GameTooltip, row:GetID())
+    if row.gwDetails:IsTruncated() then
+        local r, g, b = GW.Colors.SkinColors.SubText:GetRGB()
+        GameTooltip:AddLine(row.gwDetails:GetText(), r, g, b, true)
+    end
+    GameTooltip:Show()
+end
+
+function GW.SetButtonRowTexts(row, name, details, value, nameOffset)
+    local y = details ~= "" and 7 or 0
+    row.gwName:SetText(name)
+    row.gwName:SetPoint("LEFT", row, "LEFT", nameOffset or 44, y)
+    row.gwDetails:SetText(details)
+    row.gwValue:SetText(value)
+    row.gwValue:SetPoint("RIGHT", -6, y)
+    if row.gwTooltipMethod and row.gwHover:IsShown() then
+        GW.ShowButtonRowTooltip(row)
+    end
+end
+
+-- the old list windows draw a frame in their art, our window covers what lies inside it
+function GW.SkinClassicListWindow(frame, title, icon, closeButton)
+    frame:GwStripTextures()
+    CreateFrameHeaderWithBody(frame, title, icon, nil, nil, nil, true)
+    frame.gwHeader:ClearAllPoints()
+    frame.gwHeader:SetPoint("BOTTOMLEFT", frame, "TOPLEFT", 10, -43)
+    frame.gwHeader:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -34, -43)
+    frame.tex:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -34, 75)
+
+    closeButton:GwSkinButton(true)
+    closeButton:SetSize(20, 20)
+    closeButton:ClearAllPoints()
+    closeButton:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -39, -16)
+end
+
+function GW.SkinClassicCollapseAllButton(button)
+    GW.HookClassicCollapseTexture(button)
+    -- blizzard disables it while the list is empty
+    button:SetDisabledTexture("Interface/AddOns/GW2_UI/Textures/uistuff/arrow_right.png")
+    button:GetDisabledTexture():SetDesaturated(true)
+    button:GetDisabledTexture():SetSize(16, 16)
+    button:ClearHighlightTexture()
+    button:GetFontString():GwSetFontTemplate(DAMAGE_TEXT_FONT, GW.Enum.TextSizeType.Normal)
+    button:GetFontString():GwLockTextColor(GW.Colors.TextColors.LightHeader:GetRGB())
+end
+
 -- item name and border in quality color, white without one
 function GW.ColorByQuality(item, name, backdrop)
     local quality = item and C_Item.GetItemQualityByID(item)
@@ -1255,8 +1334,9 @@ end
 -- amount: optional text in front of the item level and the item type
 function GW.GetItemRowDetails(link, amount)
     local details = {amount}
-    if link and GW.IsItemEligibleForItemLevelDisplay(link) then
-        tinsert(details, format(ITEM_LEVEL, C_Item.GetDetailedItemLevelInfo(link) or 0))
+    local itemLevel = link and GW.IsItemEligibleForItemLevelDisplay(link) and C_Item.GetDetailedItemLevelInfo(link)
+    if itemLevel then
+        tinsert(details, format(ITEM_LEVEL, itemLevel))
     end
     local subType = link and select(3, C_Item.GetItemInfoInstant(link))
     if subType and subType ~= "" then
